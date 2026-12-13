@@ -75,11 +75,19 @@ MAIN_REQUIRED_PARTS = [
     "plaza_fan", "plaza_ring", "hall_body", "hall_glass", "hall_roof", "hall_door",
     "zong_glass", "zong_badge", "zong_lobby", "zong_band_0", "zong_fin_0",
     # library
-    "library", "library_bands", "library_windows", "library_glass",
+    "library", "library_spandrel", "library_glass",
     "library_mullion", "library_orange", "library_roof", "library_sign",
     "library_sign_wall", "library_door", "library_canopy", "library_planter",
     "library_trellis_post", "library_trellis_beam", "library_trellis_beam2",
     "library_trellis_cross", "library_roof_tower",
+    # library A-detail kit (ticket 01)
+    "library_canopy_glass", "library_steps", "library_pergola_cap",
+    "library_pergola_brace", "library_pergola_slat", "library_roof_railing",
+    "library_roof_ac", "library_slot_transom",
+    # round hall A-detail kit (ticket 01)
+    "hall_upper", "hall_colonnade", "hall_belt_maroon", "hall_belt_blue",
+    "hall_cornice", "hall_dome", "hall_dome_ribs", "hall_finial",
+    "hall_canopy", "hall_canopy_glass", "hall_steps",
     # training centre
     "training_center", "training_center_bands",
     "training_center_ribs", "training_center_ribs_s", "training_center_stair",
@@ -152,11 +160,14 @@ GATE_REQUIRED_PARTS = [
 ]
 
 LIBRARY_REQUIRED_PARTS = [
-    "library", "library_bands", "library_windows", "library_door",
+    "library", "library_spandrel", "library_door",
     "library_glass", "library_mullion", "library_orange", "library_roof",
     "library_sign", "library_sign_wall", "library_trellis_post", "library_trellis_beam",
     "library_trellis_beam2", "library_trellis_cross", "library_roof_tower",
-    "library_canopy", "library_planter", "training_center",
+    "library_canopy", "library_planter", "library_canopy_glass",
+    "library_steps", "library_slot_transom", "library_pergola_cap", "library_pergola_brace",
+    "library_pergola_slat", "library_roof_railing", "library_roof_ac",
+    "training_center",
     "training_center_bands", "training_center_ribs", "training_center_ribs_s",
     "training_center_stair",
 ]
@@ -783,6 +794,82 @@ def verify_title_compass(report: Report, glb: dict) -> None:
     )
 
 
+def verify_a_detail(report: Report, glb: dict) -> None:
+    """Ticket 01: reusable A-level facade detail is present and correctly scaled."""
+    bounds = glb["node_bounds"]
+    names = glb["names"]
+
+    def inst_count(prefix: str) -> int:
+        return sum(1 for name in names if name.startswith(prefix + "_"))
+
+    counts = {
+        "library windows": inst_count("library_win_frame"),
+        "library panes": inst_count("library_win_glass"),
+        "top small windows": inst_count("library_top_window"),
+        "top small panes": inst_count("library_top_glass"),
+    }
+    count_ok = (
+        counts["library windows"] >= 60
+        and counts["library panes"] >= 60
+        and counts["top small windows"] >= 10
+        and counts["top small panes"] >= 10
+    )
+
+    exact = (
+        "library_spandrel", "library_canopy_glass", "library_steps",
+        "library_pergola_cap", "library_pergola_brace", "library_pergola_slat",
+        "library_roof_railing", "library_roof_ac",
+        "hall_body", "hall_colonnade", "hall_belt_maroon", "hall_belt_blue",
+        "hall_cornice", "hall_roof", "hall_dome", "hall_dome_ribs",
+        "hall_finial", "hall_canopy", "hall_steps",
+    )
+    missing = [name for name in exact if name not in bounds]
+    if missing:
+        report.add("model.a_detail", False, "missing: " + ", ".join(missing))
+        return
+
+    def width(name: str) -> float:
+        low, high = bounds[name]
+        return max(high[0] - low[0], high[2] - low[2])
+
+    def top(name: str) -> float:
+        return bounds[name][1][1]
+
+    def bottom(name: str) -> float:
+        return bounds[name][0][1]
+
+    hall_diameter = width("hall_cornice")
+    hall_height = top("hall_dome") - bottom("hall_body")
+    dome_width = width("hall_dome")
+    dome_rise = top("hall_dome") - bottom("hall_dome")
+    spandrel_top = top("library_spandrel")
+    spandrel_bottom = bottom("library_spandrel")
+    top_bound_names = [
+        name for name in names
+        if name.startswith("library_top_window_") and name in bounds
+    ]
+    top_window_bottom = min((bounds[name][0][1] for name in top_bound_names), default=-1.0)
+    geometry_ok = (
+        15.0 <= hall_diameter <= 20.0
+        and 10.0 <= hall_height <= 15.0
+        and 8.0 <= dome_width <= 12.0
+        and 2.0 <= dome_rise <= 3.8
+        and spandrel_bottom <= 1.0
+        and spandrel_top >= 12.5
+        and top_window_bottom >= 16.0
+    )
+    report.add(
+        "model.a_detail",
+        count_ok and geometry_ok,
+        f"{counts['library windows']} window frames + {counts['library panes']} panes, "
+        f"{counts['top small windows']} top-window groups; "
+        f"library spandrel z {spandrel_bottom:.2f}..{spandrel_top:.2f}, "
+        f"top windows from z {top_window_bottom:.2f}; "
+        f"hall dia {hall_diameter:.1f} m, height {hall_height:.1f} m, "
+        f"dome {dome_width:.1f} m / rise {dome_rise:.1f} m",
+    )
+
+
 def verify_model(report: Report, metrics: dict) -> None:
     # 1. scene lint ---------------------------------------------------------
     lint = run([*SCULTA, "lint", "--unit", "m", "gzwpc.sculta"], "model-lint", timeout=300)
@@ -870,12 +957,13 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_props(report, glb)
             verify_landscape(report, glb)
             verify_title_compass(report, glb)
+            verify_a_detail(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
             report.add("model.bbox", False, "GLB could not be parsed")
             report.add("model.landmarks", False, "GLB could not be parsed")
             for check in ("model.greenery", "model.props", "model.landscape",
-                          "model.title_compass"):
+                          "model.title_compass", "model.a_detail"):
                 report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------
