@@ -10,7 +10,7 @@ sculta-3d 0.4.6（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与
 
 | 文件 | 说明 |
 |---|---|
-| `gzwpc-showcase.html` | **单文件、完全离线的展示页**（约 2.4 MB）：内嵌 GLB、查看器（three.js 打包）、4 张图集、7 个热点、项目说明与「示意 · 非测绘」声明；响应式，桌面/手机可用。 |
+| `gzwpc-showcase.html` | **单文件、完全离线的展示页**（约 2.5 MB）：内嵌 GLB、查看器（three.js 打包）、4 张图集、7 个热点、项目说明与「示意 · 非测绘」声明；响应式，桌面/手机可用。 |
 
 展示页由 `scripts/build-showcase.py` 从模板、`gzwpc.glb`、`assets/campus-viewer.bundle.js` 与 `assets/gallery/*.webp` 组装；不要手改生成的 HTML。
 
@@ -18,8 +18,8 @@ sculta-3d 0.4.6（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与
 
 | 文件 | 说明 |
 |---|---|
-| `gzwpc.sculta` | 参数化源脚本（152 个命名部件 + 186 个实例） |
-| `gzwpc.glb` | glTF 2.0 模型（约 605 KB） |
+| `gzwpc.sculta` | 参数化源脚本（182 个命名部件 + 194 个实例） |
+| `gzwpc.glb` | glTF 2.0 模型（约 649 KB） |
 | `gzwpc-iso.png` | ISO 主渲染（2000 px；南侧/运动区视角） |
 | `gzwpc-quad.png` | 四视图（2000 px） |
 | `gzwpc-top.png` | 顶视图（1800 px） |
