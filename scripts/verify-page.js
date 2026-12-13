@@ -3,11 +3,12 @@
  * Headless page-seam smoke test for the built campus showcase page.
  *
  * Usage: node scripts/verify-page.js /absolute/path/to/page.html \
- *          [--parts=229] [--insts=300] [--glb-kb=816]
+ *          [--parts=422] [--insts=1904] [--glb-kb=2970]
  *
- * Emits one JSON object on stdout (checks + metrics) and exits 1 if any
- * check fails. Uses the ?noshadow viewer query only to keep SwiftShader from
- * losing the WebGL context; no 3D pixel output is asserted.
+ * Expected counts/hotspots/images default to scripts/showcase-meta.json (the
+ * same source used by build-showcase.py and rebuild.py). The Python harness
+ * passes the freshly evaluated counts explicitly. Emits one JSON object on
+ * stdout (checks + metrics) and exits 1 if any check fails.
  *
  * Three passes:
  *   desktop   1440x900  content, interactions, layout, screenshots
@@ -24,6 +25,14 @@
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+
+const metaPath = path.join(__dirname, 'showcase-meta.json');
+let meta = {};
+try {
+  meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+} catch (err) {
+  meta = {};
+}
 
 const playwrightPath = process.env.PLAYWRIGHT_PATH || '/root/pw/node_modules/playwright';
 let chromium;
@@ -47,9 +56,19 @@ function option(name, fallback) {
 const pageArg = rawArgs.find((arg) => !arg.startsWith('--'))
   || path.join(__dirname, '..', '.verify', 'gzwpc-showcase.html');
 const pagePath = path.resolve(pageArg);
-const expectParts = Number(option('parts', '229'));
-const expectInsts = Number(option('insts', '300'));
-const expectGlbKb = Number(option('glb-kb', '0'));
+const expectParts = Number(option('parts', String(meta.parts ?? 0)));
+const expectInsts = Number(option('insts', String(meta.insts ?? 0)));
+const expectGlbKb = Number(option('glb-kb', String(meta.glb_kb ?? 0)));
+const expectHotspots = Number(option('hotspots', String(meta.hotspots ?? 0)));
+const expectImages = Number(option('images', String(meta.images ?? 0)));
+if (![expectParts, expectInsts, expectHotspots, expectImages].every((value) => value > 0)) {
+  console.log(JSON.stringify({
+    ok: false,
+    checks: [{ name: 'runner', ok: false, detail: `cannot read expectations from ${metaPath}` }],
+    metrics: {},
+  }));
+  process.exit(1);
+}
 const shotDir = process.env.SCREENSHOT_DIR
   || path.join(process.cwd(), '.verify', 'screenshots');
 
@@ -175,7 +194,7 @@ async function runDesktop(browser, metrics) {
   page.setDefaultNavigationTimeout(60000);
   attachDiagnostics(page, bucket);
 
-  const pageUrl = pathToFileURL(pagePath).href + '?noshadow';
+  const pageUrl = pathToFileURL(pagePath).href;
   await page.goto(pageUrl, { waitUntil: 'load', timeout: 60000 });
   check('load', true, 'file:// page loaded');
 
@@ -187,7 +206,7 @@ async function runDesktop(browser, metrics) {
 
   const hotspotCount = await page.locator('.hotspot').count();
   metrics.hotspots = hotspotCount;
-  check('hotspots', hotspotCount === 7, `${hotspotCount} hotspot buttons`);
+  check('hotspots', hotspotCount === expectHotspots, `${hotspotCount} hotspot buttons`);
 
   const initialVisible = await page.evaluate(() => (
     [...document.querySelectorAll('.hotspot')].filter((b) => getComputedStyle(b).display !== 'none').length
@@ -196,8 +215,8 @@ async function runDesktop(browser, metrics) {
 
   const gallery = await galleryState(page);
   metrics.images = gallery.images;
-  const imagesOk = gallery.images.length === 5
-    && gallery.shots === 5
+  const imagesOk = gallery.images.length === expectImages
+    && gallery.shots === expectImages
     && gallery.images.every((img) => img.complete && img.width > 0 && img.height > 0);
   check(
     'gallery-images',
@@ -238,7 +257,7 @@ async function runDesktop(browser, metrics) {
       label: (fig.querySelector('figcaption')?.textContent || '').replace(/\s+/g, ' ').trim(),
     }))
   ));
-  const captionsOk = captions.length === 5
+  const captionsOk = captions.length === expectImages
     && captions.every((item) => item.caption.length > 0 && item.label.length > 0)
     && captions[0].caption.includes('总体')
     && captions[0].caption.includes('运动区')
@@ -299,6 +318,41 @@ async function runDesktop(browser, metrics) {
     afterLegend.desc.includes(dormNames)
       && ['蕙园', '芷园', '兰园', '馨园', '睿园'].every((name) => afterLegend.desc.includes(name)),
     afterLegend.desc || 'dorm panel empty',
+  );
+
+  // High-detail positioning replaces the superseded low-poly wording, and the
+  // teaching copy must describe the corrected cornice/stair-end/motto facade.
+  const title = await page.title();
+  const footer = await page.evaluate(() => (
+    (document.querySelector('footer')?.innerText || '').replace(/\s+/g, ' ').trim()
+  ));
+  check(
+    'content-title',
+    title.includes('高模') && !title.includes('低模示意沙盘'),
+    title,
+  );
+  const metaDesc = await page.evaluate(() => (
+    document.querySelector('meta[name="description"]')?.content || ''
+  ));
+  check(
+    'content-meta',
+    metaDesc.includes('高模') && metaDesc.includes('A 级') && !metaDesc.includes('低模示意'),
+    metaDesc || 'meta description missing',
+  );
+  await page.locator('.lm-btn[data-landmark="teaching"]').click();
+  await page.waitForTimeout(250);
+  const teachingPanel = await readPanel(page);
+  const teachingCopyOk = teachingPanel.desc.includes('檐口')
+    && teachingPanel.desc.includes('楼梯')
+    && teachingPanel.desc.includes('校训')
+    && !teachingPanel.desc.includes('红横带');
+  check('content-teaching-copy', teachingCopyOk, teachingPanel.desc || 'teaching panel empty');
+  check(
+    'content-footer',
+    footer.includes('高模校园沙盘')
+      && footer.includes('A 级全校')
+      && footer.includes('C 教学切片'),
+    footer || 'footer missing',
   );
 
   const bodyText = await page.locator('body').innerText();
@@ -426,7 +480,7 @@ async function runMobile(browser, metrics) {
   page.setDefaultNavigationTimeout(60000);
   attachDiagnostics(page, bucket);
 
-  await page.goto(pathToFileURL(pagePath).href + '?noshadow', { waitUntil: 'load', timeout: 60000 });
+  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
   check('mobile-load', true, 'file:// page loaded at 390x844 (touch)');
 
   const viewerState = await waitForViewer(page);
@@ -464,7 +518,7 @@ async function runMobile(browser, metrics) {
       spots,
     };
   });
-  const spotsInside = !!hotspotFrame.stage && hotspotFrame.spots.length === 7
+  const spotsInside = !!hotspotFrame.stage && hotspotFrame.spots.length === expectHotspots
     && hotspotFrame.spots.every((s) => (
       s.left >= hotspotFrame.stage.left
       && s.right <= hotspotFrame.stage.right
@@ -475,8 +529,8 @@ async function runMobile(browser, metrics) {
   metrics.mobile.hotspot_frame = hotspotFrame;
   check(
     'mobile-hotspot-frame',
-    hotspotCount === 7 && spotsInside,
-    `${hotspotFrame.spots.length}/7 visible; stage ${hotspotFrame.stage?.width}x${hotspotFrame.stage?.height}; `
+    hotspotCount === expectHotspots && spotsInside,
+    `${hotspotFrame.spots.length}/${expectHotspots} visible; stage ${hotspotFrame.stage?.width}x${hotspotFrame.stage?.height}; `
       + hotspotFrame.spots.map((s) => `${s.key}:${s.left}-${s.right}`).join(', '),
   );
 
@@ -583,8 +637,8 @@ async function runMobile(browser, metrics) {
   ));
   check(
     'mobile-toggle',
-    beforeToggle.includes('隐藏') && afterToggle.includes('隐藏') && hidden === 7 && shown === 7,
-    `hidden ${hidden}/7, shown ${shown}/7`,
+    beforeToggle.includes('隐藏') && afterToggle.includes('隐藏') && hidden === expectHotspots && shown === expectHotspots,
+    `hidden ${hidden}/${expectHotspots}, shown ${shown}/${expectHotspots}`,
   );
 
   await page.locator('.lm-btn[data-landmark="gym"]').tap();
@@ -652,7 +706,7 @@ async function runMobile(browser, metrics) {
   metrics.mobile.readable = readable;
   check(
     'mobile-readable',
-    readable.shot_widths.length === 5
+    readable.shot_widths.length === expectImages
       && readable.shot_widths.every((width) => width >= 300)
       && readable.panel_widths.length === 2
       && readable.panel_widths.every((width) => width >= 300)
@@ -713,7 +767,7 @@ async function runFallback(browser, metrics) {
     };
   });
 
-  await page.goto(pathToFileURL(pagePath).href + '?noshadow', { waitUntil: 'load', timeout: 60000 });
+  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
   check('fallback-load', true, 'file:// page loaded with WebGL disabled');
 
   let message = '';
@@ -754,8 +808,8 @@ async function runFallback(browser, metrics) {
   const gallery = await galleryState(page);
   check(
     'fallback-gallery',
-    gallery.images.length === 5
-      && gallery.shots === 5
+    gallery.images.length === expectImages
+      && gallery.shots === expectImages
       && gallery.images.every((img) => img.complete && img.width > 0 && img.height > 0),
     gallery.images.map((img) => `${img.width}x${img.height}`).join(', ') || 'no gallery images',
   );

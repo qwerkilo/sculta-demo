@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>广东女子职业技术学院 · 番禺主校区校园沙盘</title>
-<meta name="description" content="广东女子职业技术学院番禺主校区的低模示意沙盘：可在浏览器中旋转查看的 GLB 模型、图集与建模说明。示意沙盘，非测绘。">
+<title>广东女子职业技术学院 · 番禺主校区高模校园沙盘</title>
+<meta name="description" content="广东女子职业技术学院番禺主校区的高模校园沙盘：A 级全校立面/屋顶细节与 C 级教学组团近景，含可旋转 GLB 模型、5 张图集与建模说明。示意沙盘，非测绘。">
 <style>
   :root{
     --paper:#f5efe4;
@@ -231,8 +231,8 @@
     <div class="wrap intro-grid">
       <div>
         <p class="kicker">GUANGDONG WOMEN'S POLYTECHNIC COLLEGE</p>
-        <h1>广东女子职业技术学院<span>番禺主校区 · 低模示意沙盘</span></h1>
-        <p class="lead">北门白墙上的红字、扇形广场与弧形综合楼、五层图书馆、三组 U 形宿舍，以及南侧的运动区——用低模彩色体块搭出一座可以转动的校园；图书馆与圆形展厅已补上 A 级立面细节（窗框、橙色窗下墙、屋顶花架、绿色穹顶与柱廊），教学组团与五段连廊也做了 C 级近景细节（红色檐口、楼梯端墙校训、白瓷砖柱、不锈钢栏杆）。</p>
+        <h1>广东女子职业技术学院<span>番禺主校区 · A 级全校 + C 教学切片</span></h1>
+        <p class="lead">北门白墙上的红字、扇形广场与弧形综合楼、五层图书馆、三组 U 形宿舍，以及南侧的运动区——用体块与纯色材质搭出一座可以转动的校园；全校已补 A 级立面/屋顶细节（窗框、橙色窗下墙、屋顶花架、绿色穹顶与柱廊），行政楼、三栋教学楼与五段连廊为 C 级近景细节（红色檐口、楼梯端墙校训、白瓷砖柱、不锈钢栏杆），是页面放大查看的重点。</p>
       </div>
       <div class="intro-side">
         <div class="chip-row">
@@ -258,7 +258,7 @@
         </div>
         <div class="stage" id="stage">
           <div class="loading" id="loading" role="status" aria-live="polite"><div><div class="spinner"></div>正在载入沙盘…</div></div>
-          <div class="viewer3d" id="viewer3d" role="img" aria-label="广东女子职业技术学院番禺主校区低模校园沙盘"></div>
+          <div class="viewer3d" id="viewer3d" role="img" aria-label="广东女子职业技术学院番禺主校区高模校园沙盘"></div>
           <span class="stage-hint"><i></i>默认从北门方向看 · 拖动旋转沙盘</span>
         </div>
         <div class="landmark-bar">
@@ -327,7 +327,7 @@
     <div class="wrap">
       <div class="section-head">
         <div><span class="eyebrow">ABOUT</span><h2 class="section-title">关于这座沙盘</h2></div>
-        <p>一座 216 亩校园的低模示意模型。重点不是测绘，而是把入口、分区与地标的关系讲清楚。</p>
+        <p>一座 216 亩校园的高模示意模型。重点不是测绘，而是把入口、分区与地标的关系讲清楚。</p>
       </div>
       <div class="about-grid">
         <div class="panel">
@@ -341,7 +341,7 @@
         </div>
         <div class="panel">
           <h3>模型</h3>
-          <p>低模彩色风格：简化体块 + 纯色材质，靠体量、配色和光影辨认。所有几何由 sculta 的声明式管道语言写成，同一份脚本导出 GLB、PNG 与 SVG。图书馆、圆形展厅与校园其余部分已补 A 级立面/屋顶细节；行政楼、三栋教学楼、五段连廊与报告厅为 C 级近景细节，是页面放大查看的重点。</p>
+          <p>高模细节 + 低模体量：简化体块与纯色材质打底，靠体量、配色和光影辨认。所有几何由 sculta 的声明式管道语言写成，同一份脚本导出 GLB、PNG 与 SVG。图书馆、圆形展厅与校园其余建筑已补 A 级立面/屋顶细节；行政楼、三栋教学楼、五段连廊与报告厅为 C 级近景细节，是页面放大查看的重点。</p>
           <p>配景中的白色半身像是按公开照片做的低模示意：第三方配文称其为宋庆龄，但身份与位置均未获一手确认；吹笛铜像与水景牌坊的位置同样是示意，池形也非测绘。模型内不放中文刻字；配景人物与车辆仅作点缀，比例偏大。</p>
           <div class="factline"><span>引擎</span><b>sculta 0.4.6</b></div>
           <div class="factline"><span>脚本</span><b>gzwpc.sculta</b></div>
@@ -360,34 +360,21 @@
         </div>
       </div>
       <details class="rebuild" id="rebuild">
-        <summary>重建命令 · 从 .sculta 到 GLB / PNG / SVG</summary>
-        <pre>npx -y sculta-3d eval --scene --strict --unit m \
-  --out gzwpc.glb \
-  --render gzwpc-iso.png --view iso --size 2000 \
-  --draw gzwpc.svg gzwpc.sculta
+        <summary>重建命令 · 一条命令重建模型 / GLB / 渲染 / 图集 / 页面</summary>
+        <pre># 重建全部正式产物（模型 / GLB / 渲染 / 特写 / 图集 / 单文件页面）
+python3 scripts/rebuild.py
 
-npx -y sculta-3d render --scene --size 1800 --view top  --out gzwpc-top.png  gzwpc.sculta
-npx -y sculta-3d render --scene --size 2000 --view quad --out gzwpc-quad.png gzwpc.sculta
-
-npx -y sculta-3d eval --scene --strict --unit m \
-  --out gate.glb --render gate.png --view iso --size 2000 gate.sculta
-npx -y sculta-3d eval --scene --strict --unit m \
-  --out library.glb --render library.png --view iso --size 2000 library.sculta
-npx -y sculta-3d eval --scene --strict --unit m \
-  --out teach-closeup.glb --render teach-closeup.png --view iso --size 2000 teach-closeup.sculta
-npx -y sculta-3d render --scene --size 2000 --view top --out teach-closeup-top.png teach-closeup.sculta
-
-python3 scripts/prepare-images.py
-python3 scripts/build-showcase.py</pre>
+# 只校验：在 .rebuild/ 内重建并与仓库产物逐字节比对
+python3 scripts/rebuild.py --check</pre>
       </details>
-      <p class="intro-note" style="margin-top:14px">已知限制：沙盘为示意布局，不承诺真实朝向与比例；模型内中文无法直接刻字，校门以英文校名与红色字符块示意；白色半身像身份与位置待核实，吹笛铜像、水景牌坊位置为示意；体育馆、泳池与操场为 P0 级近似；C 切片沿用低模体量，连廊通行标高与开敞度无地面照片核实、按单层开敞廊示意；人物与车辆比例偏大；渲染器使用固定棚拍光，无昼夜与天气变化。</p>
+      <p class="intro-note" style="margin-top:14px">已知限制：沙盘为示意布局，不承诺真实朝向与比例；模型内中文无法直接刻字，校门以英文校名与红色字符块示意；白色半身像身份与位置待核实，吹笛铜像、水景牌坊位置为示意；体育馆、泳池与操场为 P0 级近似；C 切片沿用低模体量（教学楼 60×15 m、行政楼 34×14 m），行政楼保持在 P0 位置 (-78,38)，调研的“先东 20–25 m、再东南 15–20 m”连廊受 P0 楼距限制无法到达第三教学楼（20–25 m 东段会穿过第二教学楼），实际为 8 m 东 + 41.6 m 南的 L 形并记录于 ADR 0003；连廊通行标高与开敞度无地面照片核实、按单层开敞廊示意；人物与车辆比例偏大；渲染器使用固定棚拍光，无昼夜与天气变化。</p>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap foot-in">
-    <span><b>示意沙盘 · 非测绘</b> · 广东女子职业技术学院番禺主校区 · 低模彩色风格</span>
+    <span><b>示意沙盘 · 非测绘</b> · 广东女子职业技术学院番禺主校区 · <b>高模校园沙盘</b> · A 级全校 + C 教学切片</span>
     <span class="foot-mark">SCULTA 0.4.6 · THREE.JS · __DATE__</span>
   </div>
 </footer>
@@ -404,7 +391,7 @@ const LANDMARKS = {
   gate: { i: '01', name: '北门 · 白墙红字与彩色钢架塔', desc: '正门开在市莲路，隔路是地铁 4 号线石碁站。白色长墙上是红色校名与英文校名（模型以字符块示意），左侧彩色钢架塔是入口第一地标。' },
   plaza: { i: '02', name: '扇形广场 · 放射铺装', desc: '进门后的半圆形广场，铺装呈放射状；广场南端是圆形展厅（白柱廊 + 枣红/蓝色腰带 + 绿色穹顶），弧形综合楼围合出入口对景。' },
   library: { i: '03', name: '图书馆 · 5 层', desc: '白墙 + 橙色窗下墙与四排大窗，顶层小方窗，西端橙色实墙，通高玻璃槽与竖排标识，屋顶白色花架；位于入口东南侧。' },
-  teaching: { i: '04', name: '教学楼群 · 3 栋 5 层', desc: '三栋平行、斜向错位的条形楼，白墙红横带，开敞外廊；旁边是行政楼与报告厅组团。' },
+  teaching: { i: '04', name: '教学楼群 · 3 栋 5 层', desc: '三栋平行、斜向错位的条形楼，红色檐口带、红色楼梯间端墙与竖排校训，开敞外廊；旁边是行政楼与报告厅组团。' },
   dorms: { i: '05', name: '宿舍群 · 8 栋', desc: '共 8 栋：3 组 U 形双栋 + 2 栋条形，6 层，白墙红横带；屋顶有太阳能板、水塔、空调机组与白色拱架，庭院有绿化。蕙园 1/2、芷园 3/4、兰园 5/6、馨园 7、睿园 8。' },
   gym: { i: '06', name: '体育馆与泳池', desc: '白色钢桁架、波浪形檐口与大悬挑，正面通高玻璃幕墙、绿色横带与红色基座；露天泳池在馆西侧，8 道（约 50 m）。' },
   track: { i: '07', name: '操场 · 约 300 m', desc: '红色塑胶跑道（6 道）+ 中央草地，位于校园西南角；北侧是球场与蓝色健身区，医务室在泳池西侧。' }
