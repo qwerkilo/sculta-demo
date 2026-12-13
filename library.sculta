@@ -18,6 +18,79 @@ plaza_line = box(110, 0.4, 0.05)
   | move(0, -14, 0)
   | mat("inlay", color=(0.66, 0.50, 0.36), roughness=0.85)
 
+# ---------- A-level facade detail kit ----------
+# Reusable low-poly detail vocabulary for the campus-wide A pass (ticket 01;
+# tickets 02/03 reuse these defs). Geometry carries the detail, not textures:
+#   a_win_frame / a_win_glass  2.4 x 2.2 m window, 2x2 panes + projecting sill
+#   a_top_group / a_top_glass  0.62 m top-floor vent windows, 2x2 group
+#   a_spandrel                 0.9 m orange under-window panel
+#   a_rail                     stainless railing: top/mid tubes + close posts
+#   a_canopy / a_canopy_glass  entrance canopy slab + glass top
+#   a_steps                    3-step entrance stoop
+#   a_roof_ac                  roof AC unit
+#   a_col                      square white column with cap
+# Callers assign the shared palette with mat(); these functions only build form.
+def a_win_frame(w=2.4, h=2.2)=box(w,0.16,0.09)
+  | align_z0(0)
+  | add(box(w,0.16,0.09) | align_z0(h-0.09), at=(0,0,0))
+  | add(box(0.09,0.16,h-0.18) | align_z0(0.09), at=(-(w/2-0.045),0,0))
+  | add(box(0.09,0.16,h-0.18) | align_z0(0.09), at=(w/2-0.045,0,0))
+  | add(box(0.07,0.12,h-0.18) | align_z0(0.09), at=(0,0,0))
+  | add(box(w-0.18,0.12,0.07) | align_z0(h*0.55), at=(0,0,0))
+  | add(box(w+0.24,0.24,0.08) | align_z0(-0.08) | move(0,0.06,0), at=(0,0,0))
+
+def a_win_glass(w=2.4, h=2.2)=box(w-0.16,0.05,h-0.16) | align_z0(0.08)
+
+def a_spandrel(w=2.4, h=0.9)=box(w+0.16,0.12,h) | align_z0(0)
+
+def a_top_frame(s=0.62)=box(s,0.12,0.08)
+  | align_z0(0)
+  | add(box(s,0.12,0.08) | align_z0(s-0.08), at=(0,0,0))
+  | add(box(0.07,0.12,s-0.16) | align_z0(0.08), at=(-(s/2-0.035),0,0))
+  | add(box(0.07,0.12,s-0.16) | align_z0(0.08), at=(s/2-0.035,0,0))
+  | add(box(s+0.12,0.16,0.06) | align_z0(-0.06) | move(0,0.04,0), at=(0,0,0))
+
+def a_top_glass(s=0.62)=box(s-0.14,0.04,s-0.14) | align_z0(0.07)
+
+def a_top_group()=a_top_frame(0.62)
+  | add(a_top_frame(0.62), at=(-0.45,0,0))
+  | add(a_top_frame(0.62), at=(0.45,0,0))
+  | add(a_top_frame(0.62), at=(-0.45,0,0.9))
+  | add(a_top_frame(0.62), at=(0,0,0.9))
+  | add(a_top_frame(0.62), at=(0.45,0,0.9))
+
+def a_top_glass_group()=a_top_glass(0.62)
+  | add(a_top_glass(0.62), at=(-0.45,0,0))
+  | add(a_top_glass(0.62), at=(0.45,0,0))
+  | add(a_top_glass(0.62), at=(-0.45,0,0.9))
+  | add(a_top_glass(0.62), at=(0,0,0.9))
+  | add(a_top_glass(0.62), at=(0.45,0,0.9))
+
+def a_rail(len=10, n=11, h=1.05)=box(len,0.06,0.06)
+  | align_z0(h)
+  | add(box(len,0.045,0.045) | align_z0(h*0.72), at=(0,0,0))
+  | add(box(len,0.04,0.04) | align_z0(0.08), at=(0,0,0))
+  | add(box(0.04,0.04,h) | align_z0(0) | array(n,(len/(n-1),0,0)), at=(-(len/2-0.02),0,0))
+
+def a_canopy(w=7, d=3.2)=box(w,d,0.22) | align_z0(0)
+  | add(box(w+0.2,d+0.2,0.08) | align_z0(0.22), at=(0,0,0))
+
+def a_canopy_glass(w=6.4, d=2.7)=box(w,d,0.06) | align_z0(0)
+
+def a_steps(w=6, d=0.5)=box(w,d,0.15)
+  | align_z0(0)
+  | add(box(w,d,0.15) | align_z0(0.15) | move(0,d,0), at=(0,0,0))
+  | add(box(w,d,0.15) | align_z0(0.30) | move(0,2*d,0), at=(0,0,0))
+
+def a_roof_ac(w=1.6, d=0.9, h=0.8)=box(w,d,h) | align_z0(0)
+  | add(box(w*0.62,d*0.55,0.05) | align_z0(h), at=(0,0,0))
+  | add(cyl(0.3,0.06,segs=16) | align_z0(h), at=(0,0,0))
+
+def a_col(s=0.5, h=4.4)=box(s,s,h) | align_z0(0)
+  | add(box(s+0.16,s+0.16,0.14) | align_z0(h-0.14), at=(0,0,0))
+
+# ---------- library (same A-detail vocabulary as gzwpc.sculta) ----------
+# Front is -y in this close-up: 5 window bays + the glass slot + the sign wall.
 library = box(55, 36, 20)
   | align_z0(0.5)
   | move(0, 5, 0)
@@ -28,27 +101,105 @@ library_orange = box(10, 37, 20.2)
   | move(-26, 5, 0)
   | mat("orange", color=(0.82, 0.38, 0.20), roughness=0.75)
 
-library_windows = box(48.5, 36.4, 1.6)
-  | align_z0(1.0)
-  | move(3.25, 5, 0)
-  | array(5, (0, 0, 3.9))
+_a_lib_frame = a_win_frame(2.4, 2.2)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+_a_lib_glass = a_win_glass(2.4, 2.2)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+_a_lib_top = a_top_group()
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+_a_lib_top_glass = a_top_glass_group()
   | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
 
-library_bands = box(55.8, 36.8, 0.8)
-  | align_z0(3.9)
-  | move(0, 5, 0)
-  | array(5, (0, 0, 3.9))
-  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+# big windows: 5 bays on the front, 10 on the rear, 5 on the east
+inst(_a_lib_frame, at=[(-17.8+i*4.7, -13.06, 1.4) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_win_frame_s0")
+inst(_a_lib_frame, at=[(-17.8+i*4.7, -13.06, 5.3) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_win_frame_s1")
+inst(_a_lib_frame, at=[(-17.8+i*4.7, -13.06, 9.2) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_win_frame_s2")
+inst(_a_lib_frame, at=[(-17.8+i*4.7, -13.06, 13.1) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_win_frame_s3")
+inst(_a_lib_frame, at=[(-18.5+i*4.7, 23.06, 1.4) for i in range(10)],
+  name="library_win_frame_n0")
+inst(_a_lib_frame, at=[(-18.5+i*4.7, 23.06, 5.3) for i in range(10)],
+  name="library_win_frame_n1")
+inst(_a_lib_frame, at=[(-18.5+i*4.7, 23.06, 9.2) for i in range(10)],
+  name="library_win_frame_n2")
+inst(_a_lib_frame, at=[(-18.5+i*4.7, 23.06, 13.1) for i in range(10)],
+  name="library_win_frame_n3")
+inst(_a_lib_frame, at=[(27.56, -9.0+i*6.2, 1.4) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_win_frame_e0")
+inst(_a_lib_frame, at=[(27.56, -9.0+i*6.2, 5.3) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_win_frame_e1")
+inst(_a_lib_frame, at=[(27.56, -9.0+i*6.2, 9.2) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_win_frame_e2")
+inst(_a_lib_frame, at=[(27.56, -9.0+i*6.2, 13.1) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_win_frame_e3")
 
-library_glass = box(6, 1, 18)
-  | align_z0(1)
+inst(_a_lib_glass, at=[(-17.8+i*4.7, -13.06, 1.4) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_win_glass_s0")
+inst(_a_lib_glass, at=[(-17.8+i*4.7, -13.06, 5.3) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_win_glass_s1")
+inst(_a_lib_glass, at=[(-17.8+i*4.7, -13.06, 9.2) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_win_glass_s2")
+inst(_a_lib_glass, at=[(-17.8+i*4.7, -13.06, 13.1) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_win_glass_s3")
+inst(_a_lib_glass, at=[(-18.5+i*4.7, 23.06, 1.4) for i in range(10)],
+  name="library_win_glass_n0")
+inst(_a_lib_glass, at=[(-18.5+i*4.7, 23.06, 5.3) for i in range(10)],
+  name="library_win_glass_n1")
+inst(_a_lib_glass, at=[(-18.5+i*4.7, 23.06, 9.2) for i in range(10)],
+  name="library_win_glass_n2")
+inst(_a_lib_glass, at=[(-18.5+i*4.7, 23.06, 13.1) for i in range(10)],
+  name="library_win_glass_n3")
+inst(_a_lib_glass, at=[(27.56, -9.0+i*6.2, 1.4) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_win_glass_e0")
+inst(_a_lib_glass, at=[(27.56, -9.0+i*6.2, 5.3) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_win_glass_e1")
+inst(_a_lib_glass, at=[(27.56, -9.0+i*6.2, 9.2) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_win_glass_e2")
+inst(_a_lib_glass, at=[(27.56, -9.0+i*6.2, 13.1) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_win_glass_e3")
+
+# top floor: 2x2 groups of 0.62 m vent windows under the roof
+inst(_a_lib_top, at=[(-17.8+i*4.7, -13.06, 17.15) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_top_window_s")
+inst(_a_lib_top, at=[(-18.5+i*4.7, 23.06, 17.15) for i in range(10)],
+  name="library_top_window_n")
+inst(_a_lib_top, at=[(27.56, -9.0+i*6.2, 17.15) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_top_window_e")
+inst(_a_lib_top_glass, at=[(-17.8+i*4.7, -13.06, 17.15) for i in range(5)],
+  rot=[(0,0,180) for i in range(5)], name="library_top_glass_s")
+inst(_a_lib_top_glass, at=[(-18.5+i*4.7, 23.06, 17.15) for i in range(10)],
+  name="library_top_glass_n")
+inst(_a_lib_top_glass, at=[(27.56, -9.0+i*6.2, 17.15) for i in range(5)],
+  rot=[(0,0,-90) for i in range(5)], name="library_top_glass_e")
+
+# orange spandrel bands replace the old continuous red bands
+library_spandrel = box(23, 0.14, 0.9)
+  | align_z0(0.5)
+  | move(-9.5, -13.0, 0)
+  | array(4, (0, 0, 3.9))
+  | add(box(48.5, 0.14, 0.9) | align_z0(0.5) | move(3.25, 23.0, 0) | array(4, (0,0,3.9)), at=(0,0,0))
+  | add(box(0.14, 36, 0.9) | align_z0(0.5) | move(27.5, 5, 0) | array(4, (0,0,3.9)), at=(0,0,0))
+  | mat("orange", color=(0.82, 0.38, 0.20), roughness=0.75)
+
+# glass slot above the entrance; mullions stop above the canopy
+library_glass = box(6, 1, 16)
+  | align_z0(4.5)
   | move(9, -13.2, 0)
   | mat("glass_slot", color=(0.30, 0.50, 0.52), metallic=0.25, roughness=0.3)
 
-library_mullion = box(0.16, 0.3, 18)
-  | align_z0(1)
-  | move(6.4, -12.55, 0)
+library_mullion = box(0.16, 0.3, 16)
+  | align_z0(4.5)
+  | move(6.4, -13.75, 0)
   | array(5, (1.3, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+library_slot_transom = box(6, 0.3, 0.12)
+  | align_z0(8.3)
+  | move(9, -13.75, 0)
+  | array(3, (0, 0, 3.9))
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
 library_roof = box(56, 37, 0.6)
@@ -78,6 +229,35 @@ library_trellis_cross = box(0.45, 9, 0.45)
   | array(6, (9, 0, 0))
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
+library_pergola_cap = box(0.72, 0.72, 0.16)
+  | align_z0(23.62)
+  | move(-25, -12, 0)
+  | array(6, (9, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+library_pergola_brace = box(0.12, 0.12, 1.5)
+  | rot(0, 45, 0)
+  | move(-24.45, -12.0, 23.0)
+  | array(6, (9, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+library_pergola_slat = box(0.06, 4.6, 0.06)
+  | align_z0(24.05)
+  | move(-25, -9.75, 0)
+  | array(20, (2.3, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+library_roof_railing = a_rail(47, 43)
+  | move(3.5, 22.5, 20.5)
+  | add(a_rail(34, 31) | rot(0,0,-90) | move(27.2, 5, 20.5), at=(0,0,0))
+  | mat("arm", color=(0.35, 0.36, 0.38), roughness=0.55, metallic=0.3)
+
+library_roof_ac = a_roof_ac()
+  | move(20.0, -3.0, 20.8)
+  | add(a_roof_ac() | move(23.5, -3.0, 20.8), at=(0,0,0))
+  | add(a_roof_ac() | move(20.0, 0.5, 20.8), at=(0,0,0))
+  | mat("ac", color=(0.84, 0.84, 0.82), roughness=0.65, metallic=0.1)
+
 library_roof_tower = box(5, 5, 4.2)
   | align_z0(20.8)
   | add(box(5.8, 5.8, 0.4) | align_z0(25.0), at=(0, 0, 0))
@@ -95,17 +275,30 @@ library_sign = box(1.8, 0.15, 2.4)
   | array(3, (0, 0, 2.9))
   | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
 
-library_door = box(8, 0.4, 4)
+# entrance under the glass slot (photo), 3-step stoop + framed glass canopy
+library_door = box(6, 0.4, 4)
   | align_z0(0.5)
-  | move(21, -13.2, 0)
+  | move(9, -13.2, 0)
   | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
 
-library_canopy = box(12, 4.5, 0.4)
+library_canopy = box(7, 3.2, 0.3)
   | align_z0(4.5)
-  | add(box(0.3, 0.3, 4.0) | align_z0(0.5), at=(-5.8, -2.0, 0))
-  | add(box(0.3, 0.3, 4.0) | align_z0(0.5), at=(5.8, -2.0, 0))
-  | move(21, -15.5, 0)
+  | add(box(0.25, 0.25, 4.0) | align_z0(0.5) | move(-3.2, 2.6, 0), at=(0, 0, 0))
+  | add(box(0.25, 0.25, 4.0) | align_z0(0.5) | move(3.2, 2.6, 0), at=(0, 0, 0))
+  | rot(0, 0, 180)
+  | move(9, -15.5, 0)
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+library_canopy_glass = a_canopy_glass(6.7, 2.9)
+  | align_z0(4.8)
+  | rot(0, 0, 180)
+  | move(9, -15.5, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+library_steps = a_steps(6.4, 0.5)
+  | rot(0, 0, 180)
+  | move(9, -13.75, 0.7)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85)
 
 library_planter = pipe(2.8, 2.3, 0.7)
   | align_z0(0.5)
