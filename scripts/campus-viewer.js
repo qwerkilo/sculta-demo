@@ -112,7 +112,13 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.z, size.y * 2.4);
-    const dist = maxDim / (2 * Math.tan((camera.fov * Math.PI) / 360)) * 1.12;
+    const vFov = (camera.fov * Math.PI) / 180;
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(camera.aspect, 0.01));
+    // Fit both axes: a narrow phone stage crops a distance chosen only from
+    // vertical FOV, so widen the default view until the campus width fits.
+    const fitHeight = maxDim / (2 * Math.tan(vFov / 2)) * 1.12;
+    const fitWidth = Math.max(size.x, size.z) / (2 * Math.tan(hFov / 2)) * 1.16;
+    const dist = Math.max(fitHeight, fitWidth);
 
     homeTarget = new THREE.Vector3(center.x, center.y * 0.45, center.z);
     homePos = new THREE.Vector3(center.x, center.y + dist * 0.42, center.z - dist * 0.9);
