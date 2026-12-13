@@ -201,6 +201,94 @@ LIBRARY_REQUIRED_PARTS = [
     "training_center_stair",
 ]
 
+# Ticket 03: the C close-up slice (admin + teaching bars + five corridor
+# segments + lecture hall/tiered classrooms). Named parts are the contract.
+C_SLICE_REQUIRED_PARTS = [
+    # teaching bars: corrected facade + C kit
+    "teach_1_cornice", "teach_2_cornice", "teach_3_cornice",
+    "teach_1_stair_red", "teach_2_stair_red", "teach_3_stair_red",
+    "teach_1_stair_win_frame_0", "teach_2_stair_win_frame_0", "teach_3_stair_win_frame_0",
+    "teach_1_stair_win_glass_0", "teach_2_stair_win_glass_0", "teach_3_stair_win_glass_0",
+    "teach_1_motto_0", "teach_2_motto_0", "teach_3_motto_0",
+    "teach_1_portal_canopy", "teach_2_portal_canopy", "teach_3_portal_canopy",
+    "teach_1_portal_door", "teach_2_portal_door", "teach_3_portal_door",
+    "teach_1_portal_step", "teach_2_portal_step", "teach_3_portal_step",
+    "teach_1_parapet", "teach_2_parapet", "teach_3_parapet",
+    "teach_1_pergola_slat", "teach_2_pergola_slat", "teach_3_pergola_slat",
+    "teach_1_pergola_cap", "teach_2_pergola_cap", "teach_3_pergola_cap",
+    "teach_1_roof_circle_0", "teach_2_roof_circle_0", "teach_3_roof_circle_0",
+    "teach_1_roof_ac_0", "teach_2_roof_ac_0", "teach_3_roof_ac_0",
+    "teach_1_downpipe_0", "teach_2_downpipe_0", "teach_3_downpipe_0",
+    # admin C kit
+    "admin_cornice", "admin_canopy", "admin_canopy_glass", "admin_step",
+    "admin_door", "admin_door_frame", "admin_porch", "admin_annex",
+    "admin_annex_cornice", "admin_annex_door",
+    "admin_ext_stair", "admin_ext_stair_rail",
+    "admin_roof_parapet", "admin_roof_ac_0", "admin_roof_tank",
+    "admin_col", "admin_lamp_0", "admin_downpipe_0",
+    # lecture hall + stepped classrooms
+    "hall_report_cornice", "hall_report_canopy", "hall_report_canopy_glass",
+    "hall_report_step", "hall_report_door", "hall_report_louver",
+    "hall_report_roof_2", "hall_report_roof_3",
+    "hall_report_win_frame_n1_0", "hall_report_win_glass_n1_0",
+    "hall_report_mullion",
+    "step_1_glass", "step_2_glass", "step_3_glass",
+    "step_1_louver", "step_2_louver", "step_3_louver",
+    "step_1_mullion", "step_2_mullion", "step_3_mullion",
+    "step_first", "step_first_roof", "step_first_roof_2",
+    "step_first_glass", "step_first_glass_frame", "step_first_louver",
+    "step_first_canopy", "step_first_step",
+    # corridors: five segments, turn platform, construction kit
+    "cor_1a_floor", "cor_1a_roof", "cor_1a_fascia", "cor_1a_beam",
+    "cor_1a_strip", "cor_1a_rail", "cor_1a_col_0",
+    "cor_1_platform", "cor_1_platform_roof", "cor_1_platform_rail",
+    "cor_1_platform_col_0",
+    "cor_1b_floor", "cor_1b_roof", "cor_1b_fascia", "cor_1b_beam",
+    "cor_1b_strip", "cor_1b_rail", "cor_1b_col_0",
+    "cor_2_floor", "cor_2_roof", "cor_2_strip", "cor_2_rail", "cor_2_col_0",
+    "cor_3_floor", "cor_3_roof", "cor_3_strip", "cor_3_rail", "cor_3_col_0",
+    "cor_4_floor", "cor_4_roof", "cor_4_strip", "cor_4_rail", "cor_4_col_0",
+    "cor_5_floor", "cor_5_roof", "cor_5_strip", "cor_5_rail", "cor_5_col_0",
+]
+
+# Corridor centreline endpoints in model (x, y) metres.  The floors are built
+# from local x=0..length; the angle is the local +x heading.  Each end names
+# the building part it must land on (within ENDPOINT_GAP).
+CORRIDOR_SPECS = {
+    "cor_1a": {
+        "start": (-90.0, 17.2), "end": (-82.0, 17.2),
+        "length": 8.0, "width": 5.0, "angle": 0.0,
+        "touch_start": "admin", "touch_end": "cor_1_platform",
+    },
+    "cor_1b": {
+        "start": (-82.0, 17.2), "end": (-82.0, -14.4),
+        "length": 31.6, "width": 5.0, "angle": -90.0,
+        "touch_start": "cor_1_platform", "touch_end": "teach_3",
+    },
+    "cor_2": {
+        "start": (-30.56, -8.38), "end": (-11.06, 9.53),
+        "length": 26.5, "width": 5.0, "angle": 42.6,
+        "touch_start": "teach_3_stair", "touch_end": "teach_2",
+    },
+    "cor_3": {
+        "start": (-11.06, 9.53), "end": (5.94, 32.53),
+        "length": 28.6, "width": 5.0, "angle": 53.5,
+        "touch_start": "teach_2", "touch_end": "teach_1",
+    },
+    "cor_4": {
+        "start": (-36.0, -17.6), "end": (-36.0, -32.0),
+        "length": 14.4, "width": 5.0, "angle": -90.0,
+        "touch_start": "teach_3", "touch_end": "hall_report",
+    },
+    "cor_5": {
+        "start": (3.44, 39.62), "end": (16.76, 38.06),
+        "length": 13.4, "width": 5.0, "angle": -6.7,
+        "touch_start": "teach_1_stair", "touch_end": "step_first",
+    },
+}
+
+ENDPOINT_GAP = 2.2  # metres between a corridor endpoint and the target part
+
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 GLB_MAGIC = 0x46546C67  # "glTF"
 GLB_JSON_CHUNK = 0x4E4F534A  # "JSON"
@@ -1162,6 +1250,218 @@ def verify_a_rest(report: Report, glb: dict) -> None:
         )
 
 
+def _rotated_extent(length: float, width: float, angle_deg: float) -> tuple[float, float]:
+    """AABB extents (x, z) of a length x width rectangle rotated by angle."""
+    theta = math.radians(angle_deg)
+    return (
+        abs(length * math.cos(theta)) + abs(width * math.sin(theta)),
+        abs(length * math.sin(theta)) + abs(width * math.cos(theta)),
+    )
+
+
+def _point_in_bounds(bounds, point, pad: float = 0.0) -> bool:
+    low, high = bounds
+    return (
+        low[0] - pad <= point[0] <= high[0] + pad
+        and low[2] - pad <= point[1] <= high[2] + pad
+    )
+
+
+def _point_aabb_gap(point, bounds) -> float:
+    low, high = bounds
+    dx = max(low[0] - point[0], 0.0, point[0] - high[0])
+    dz = max(low[2] - point[1], 0.0, point[1] - high[2])
+    return math.hypot(dx, dz)
+
+
+def verify_c_slice(report: Report, glb: dict) -> None:
+    """Ticket 03: C close-up slice, corrected teaching facade and 5 corridors."""
+    bounds = glb["node_bounds"]
+    names = glb["names"]
+
+    def inst_count(prefix: str) -> int:
+        return sum(1 for name in names if name.startswith(prefix + "_"))
+
+    def size(name: str) -> tuple[float, float, float]:
+        low, high = bounds[name]
+        return (high[0] - low[0], high[1] - low[1], high[2] - low[2])
+
+    def top(name: str) -> float:
+        return bounds[name][1][1]
+
+    def bottom(name: str) -> float:
+        return bounds[name][0][1]
+
+    # --- named C-slice parts ----------------------------------------------
+    missing = _missing_parts(bounds, C_SLICE_REQUIRED_PARTS)
+    details = []
+    if missing:
+        details.append("missing: " + ", ".join(missing[:10]))
+
+    teach_win = {bar: inst_count(f"teach_{bar}_win_frame") for bar in (1, 2, 3)}
+    teach_pane = {bar: inst_count(f"teach_{bar}_win_glass") for bar in (1, 2, 3)}
+    admin_win = inst_count("admin_win_frame")
+    hall_win = inst_count("hall_report_win_frame")
+    teach_motto = {bar: inst_count(f"teach_{bar}_motto") for bar in (1, 2, 3)}
+    roof_circles = {bar: inst_count(f"teach_{bar}_roof_circle") for bar in (1, 2, 3)}
+    roof_ac = {bar: inst_count(f"teach_{bar}_roof_ac") for bar in (1, 2, 3)}
+    downpipes = {bar: inst_count(f"teach_{bar}_downpipe") for bar in (1, 2, 3)}
+
+    counts_ok = (
+        all(teach_win[bar] >= 100 and teach_pane[bar] >= 100 for bar in (1, 2, 3))
+        and admin_win >= 70
+        and hall_win >= 24
+        and all(teach_motto[bar] == 8 for bar in (1, 2, 3))
+        and all(roof_circles[bar] == 6 for bar in (1, 2, 3))
+        and all(roof_ac[bar] >= 2 for bar in (1, 2, 3))
+        and all(downpipes[bar] == 4 for bar in (1, 2, 3))
+    )
+    details.append(
+        f"windows teach={teach_win[1]}/{teach_win[2]}/{teach_win[3]} admin={admin_win} "
+        f"hall={hall_win}; motto={teach_motto[1]}; roof circles={roof_circles[1]}"
+    )
+
+    # --- corrected teaching facade / roofs --------------------------------
+    facade_ok = True
+    facade_bits = []
+    if not missing:
+        if any(f"teach_{bar}_bands" in bounds for bar in (1, 2, 3)):
+            facade_ok = False
+            facade_bits.append("continuous per-floor red bands still present")
+        for bar in (1, 2, 3):
+            cornice_h = size(f"teach_{bar}_cornice")[1]
+            stair_h = size(f"teach_{bar}_stair_red")[1]
+            circle_d = max(size(f"teach_{bar}_roof_circle_0")[0],
+                           size(f"teach_{bar}_roof_circle_0")[2])
+            if not (0.35 <= cornice_h <= 0.75 and 19.7 <= bottom(f"teach_{bar}_cornice") <= 20.2):
+                facade_ok = False
+                facade_bits.append(f"teach_{bar} cornice h {cornice_h:.2f}")
+            if not (stair_h >= 15.0 and 19.6 <= top(f"teach_{bar}_stair_red") <= 20.7):
+                facade_ok = False
+                facade_bits.append(f"teach_{bar} stair red h {stair_h:.1f}")
+            if not (1.8 <= circle_d <= 2.5 and 21.0 <= top(f"teach_{bar}_roof_circle_0") <= 21.8):
+                facade_ok = False
+                facade_bits.append(f"teach_{bar} roof circle d {circle_d:.1f}")
+            motto_z = [bottom(f"teach_{bar}_motto_{i}") for i in range(8)]
+            motto_h = [size(f"teach_{bar}_motto_{i}")[1] for i in range(8)]
+            if not (max(motto_z) - min(motto_z) >= 6.0
+                    and all(0.55 <= h <= 0.95 for h in motto_h)
+                    and min(motto_z) >= 4.0):
+                facade_ok = False
+                facade_bits.append(f"teach_{bar} motto blocks")
+        details.append("; ".join(facade_bits) if facade_bits else
+                       "cornice + red stair wall + 2x4 motto blocks on all bars")
+
+    # --- admin / lecture hall / tiered classroom C kit --------------------
+    kit_ok = True
+    kit_bits = []
+    if not missing:
+        admin_annex_w = size("admin_annex")[0]
+        admin_w = size("admin")[0]
+        roof_tank_top = top("admin_roof_tank")
+        stair_top = top("admin_ext_stair")
+        hall_2_top = top("hall_report_roof_2")
+        hall_3_top = top("hall_report_roof_3")
+        first_w, _, first_d = size("step_first")
+        kit_ok = (
+            33.0 <= admin_w <= 38.0
+            and 9.0 <= admin_annex_w <= 13.0
+            and 21.0 <= top("admin_roof_parapet") <= 21.8
+            and 22.5 <= roof_tank_top <= 25.5
+            and bottom("admin_canopy") <= 4.5
+            and top("admin_canopy") >= 3.6
+            and bottom("admin_step") <= 0.7
+            and 3.5 <= stair_top <= 6.0
+            and bottom("hall_report_canopy") <= 4.5
+            and top("hall_report_canopy") >= 3.6
+            and bottom("hall_report_step") <= 0.7
+            and hall_2_top <= 10.8 and hall_3_top <= 11.6
+            and top("hall_report_louver") <= 9.6
+            and 18.5 <= first_w <= 21.0 and 22.0 <= first_d <= 24.5
+            and top("step_first_roof_2") <= 8.2
+            and bottom("step_first_canopy") <= 4.2
+        )
+        if not kit_ok:
+            kit_bits.append(
+                f"admin {admin_w:.0f} m annex {admin_annex_w:.1f} m parapet "
+                f"{top('admin_roof_parapet'):.1f} tank {roof_tank_top:.1f} "
+                f"stair {stair_top:.1f}; hall roofs {hall_2_top:.1f}/{hall_3_top:.1f}; "
+                f"first classroom {first_w:.0f}x{first_d:.0f} m"
+            )
+        details.append("; ".join(kit_bits) if kit_bits else
+                       "admin annex/porch/stair/roof kit + hall tiers + first classroom present")
+
+    # --- five corridor segments -------------------------------------------
+    seg_ok = True
+    seg_bits = []
+    total_1 = 0.0
+    for key, spec in CORRIDOR_SPECS.items():
+        floor = f"{key}_floor"
+        roof = f"{key}_roof"
+        if floor not in bounds or roof not in bounds:
+            seg_ok = False
+            seg_bits.append(f"{key} missing floor/roof")
+            continue
+        low, high = bounds[floor]
+        got = (high[0] - low[0], high[2] - low[2])
+        want = _rotated_extent(spec["length"], spec["width"], spec["angle"])
+        start_glb = (spec["start"][0], -spec["start"][1])
+        end_glb = (spec["end"][0], -spec["end"][1])
+        endpoint_ok = (
+            _point_in_bounds(bounds[floor], start_glb, 0.8)
+            and _point_in_bounds(bounds[floor], end_glb, 0.8)
+        )
+        target = spec.get("touch_start")
+        touch_ok = target is None or (
+            target in bounds and _point_aabb_gap(start_glb, bounds[target]) <= ENDPOINT_GAP
+        )
+        target = spec.get("touch_end")
+        touch_ok = touch_ok and (target is None or (
+            target in bounds and _point_aabb_gap(end_glb, bounds[target]) <= ENDPOINT_GAP
+        ))
+        extent_ok = abs(got[0] - want[0]) <= 0.6 and abs(got[1] - want[1]) <= 0.6
+        roof_ok = (
+            abs(bottom(roof) - 4.05) <= 0.25
+            and size(roof)[1] >= 0.2
+            and max(size(roof)[0], size(roof)[2]) >= 5.4
+        )
+        cols = inst_count(f"{key}_col")
+        want_cols = 2 * (int(spec["length"] // 4.5) + 1)
+        col_ok = cols == want_cols
+        col_top = top(f"{key}_col_0") if f"{key}_col_0" in bounds else -1.0
+        rail_top = top(f"{key}_rail") if f"{key}_rail" in bounds else -1.0
+        rail_ok = 1.3 <= rail_top <= 2.0
+        if key == "cor_1a":
+            total_1 += spec["length"]
+        if key == "cor_1b":
+            total_1 += spec["length"]
+        if not (endpoint_ok and touch_ok and extent_ok and roof_ok and col_ok and rail_ok):
+            seg_ok = False
+            seg_bits.append(
+                f"{key} ext {got[0]:.1f}x{got[1]:.1f} vs {want[0]:.1f}x{want[1]:.1f} "
+                f"endpoints={endpoint_ok} touch={touch_ok} roof={roof_ok} "
+                f"cols={cols}/{want_cols} rail={rail_ok}"
+            )
+        elif key in ("cor_1b", "cor_2", "cor_3"):
+            seg_bits.append(f"{key} {spec['length']:.1f} m × {cols} cols @4.5, rail {rail_top:.1f}")
+    platform_ok = False
+    if "cor_1_platform" in bounds:
+        p_w, _, p_d = size("cor_1_platform")
+        platform_ok = 5.8 <= p_w <= 6.3 and 5.8 <= p_d <= 6.3
+    if not platform_ok:
+        seg_ok = False
+        seg_bits.append("turn platform is not 6x6 m")
+    if not (35.0 <= total_1 <= 45.0):
+        seg_ok = False
+        seg_bits.append(f"admin→teach_3 L total {total_1:.1f} m (want 35-45)")
+    details.append("; ".join(seg_bits) if seg_bits else
+                   f"5 segments + 6x6 platform; admin L {total_1:.1f} m")
+
+    report.add("model.c_detail", not missing and counts_ok and facade_ok and kit_ok,
+               " | ".join(details[:3]))
+    report.add("model.corridors", seg_ok, details[-1])
+
+
 def verify_model(report: Report, metrics: dict) -> None:
     # 1. scene lint ---------------------------------------------------------
     lint = run([*SCULTA, "lint", "--unit", "m", "gzwpc.sculta"], "model-lint", timeout=300)
@@ -1251,6 +1551,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)
             verify_a_rest(report, glb)
+            verify_c_slice(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
             report.add("model.bbox", False, "GLB could not be parsed")
@@ -1258,7 +1559,8 @@ def verify_model(report: Report, metrics: dict) -> None:
             for check in ("model.greenery", "model.props", "model.landscape",
                           "model.title_compass", "model.a_detail",
                           "model.a_dorm", "model.a_canteen", "model.a_gym",
-                          "model.a_west", "model.a_gates", "model.a_landscape"):
+                          "model.a_west", "model.a_gates", "model.a_landscape",
+                          "model.c_detail", "model.corridors"):
                 report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------
