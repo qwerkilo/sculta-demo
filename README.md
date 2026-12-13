@@ -18,8 +18,8 @@ sculta-3d 0.4.6（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与
 
 | 文件 | 说明 |
 |---|---|
-| `gzwpc.sculta` | 参数化源脚本（182 个命名部件 + 194 个实例） |
-| `gzwpc.glb` | glTF 2.0 模型（约 649 KB） |
+| `gzwpc.sculta` | 参数化源脚本（190 个命名部件 + 232 个实例） |
+| `gzwpc.glb` | glTF 2.0 模型（约 668 KB） |
 | `gzwpc-iso.png` | ISO 主渲染（2000 px；南侧/运动区视角） |
 | `gzwpc-quad.png` | 四视图（2000 px） |
 | `gzwpc-top.png` | 顶视图（1800 px） |
