@@ -3,7 +3,7 @@
  * Headless page-seam smoke test for the built campus showcase page.
  *
  * Usage: node scripts/verify-page.js /absolute/path/to/page.html \
- *          [--parts=422] [--insts=1904] [--glb-kb=2970]
+ *          [--parts=422] [--insts=1904] [--glb-kb=2971]
  *
  * Expected counts/hotspots/images default to scripts/showcase-meta.json (the
  * same source used by build-showcase.py and rebuild.py). The Python harness

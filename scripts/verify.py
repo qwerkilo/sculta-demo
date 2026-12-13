@@ -1505,6 +1505,56 @@ def verify_c_slice(report: Report, glb: dict) -> None:
     report.add("model.corridors", seg_ok, details[-1])
 
 
+ROOF_AC_SPECS = {
+    "teach_1": {"centre": (-25.0, 32.0), "size": (60.0, 15.0)},
+    "teach_2": {"centre": (-42.0, 8.0), "size": (60.0, 15.0)},
+    "teach_3": {"centre": (-59.0, -16.0), "size": (60.0, 15.0)},
+    "admin": {"centre": (-78.0, 38.0), "size": (34.0, 14.0)},
+}
+
+
+def verify_roof_ac(report: Report, glb: dict) -> None:
+    """Roof AC units must sit on their building roof, inset from the parapet.
+
+    The instances are placed in world coordinates; this guards against the
+    local-offset-as-absolute bug that left units hovering over courtyards.
+    """
+    bounds = glb["node_bounds"]
+    names = glb["names"]
+    cos15, sin15 = math.cos(math.radians(15)), math.sin(math.radians(15))
+    issues = []
+    counts = []
+    for building, spec in ROOF_AC_SPECS.items():
+        instances = sorted(name for name in names if name.startswith(f"{building}_roof_ac_"))
+        counts.append(f"{building}={len(instances)}")
+        if not instances:
+            issues.append(f"{building}: no roof AC instances")
+            continue
+        cx0, cy0 = spec["centre"]
+        half_length, half_width = spec["size"][0] / 2, spec["size"][1] / 2
+        for name in instances:
+            cx, cy = inner_centre(model_xy_range(glb, name))
+            dx, dy = cx - cx0, cy - cy0
+            local_x = dx * cos15 + dy * sin15
+            local_y = -dx * sin15 + dy * cos15
+            base = part_bottom(bounds, name)
+            if (
+                abs(local_x) > half_length - 1.0
+                or abs(local_y) > half_width - 1.0
+                or not 21.0 <= base <= 21.2
+            ):
+                issues.append(
+                    f"{name} at ({cx:.1f},{cy:.1f}) local ({local_x:.1f},{local_y:.1f}) "
+                    f"base {base:.1f}"
+                )
+    report.add(
+        "model.roof_ac",
+        not issues,
+        "roof AC on teach_1/2/3 + admin roofs, inset from parapets; " + ", ".join(counts)
+        if not issues
+        else "; ".join(issues[:6]),
+    )
+
 def verify_model(report: Report, metrics: dict) -> None:
     # 1. scene lint ---------------------------------------------------------
     lint = run([*SCULTA, "lint", "--unit", "m", "gzwpc.sculta"], "model-lint", timeout=300)
@@ -1639,6 +1689,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_a_gates(report, glb)
             verify_a_landscape(report, glb)
             verify_c_slice(report, glb)
+            verify_roof_ac(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
             report.add("model.bbox", False, "GLB could not be parsed")
@@ -1647,7 +1698,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.title_compass", "model.a_detail",
                           "model.a_dorm", "model.a_canteen", "model.a_gym",
                           "model.a_west", "model.a_gates", "model.a_landscape",
-                          "model.c_detail", "model.corridors"):
+                          "model.c_detail", "model.corridors", "model.roof_ac"):
                 report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------
