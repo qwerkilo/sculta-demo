@@ -1,0 +1,50 @@
+units("m")
+
+ground = box(80, 46, 0.4)
+  | align_z0(0)
+  | mat("lawn", color=(0.52, 0.64, 0.44), roughness=0.95)
+
+boulevard = box(18, 40, 0.2)
+  | align_z0(0.4)
+  | move(0, -12, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+pier_l = box(4, 4, 10)
+  | align_z0(0.4)
+  | move(-13, 8, 0)
+  | mat("gate", color=(0.86, 0.83, 0.76), roughness=0.7)
+
+pier_r = box(4, 4, 10)
+  | align_z0(0.4)
+  | move(13, 8, 0)
+  | mat("gate", color=(0.86, 0.83, 0.76), roughness=0.7)
+
+beam = box(30, 3.5, 3.4)
+  | align_z0(10.4)
+  | move(0, 8, 0)
+  | mat("gate", color=(0.86, 0.83, 0.76), roughness=0.7)
+
+text = text3d("GDWPC 1981", height=3, depth=0.35)
+  | rot(90, 0, 0)
+  | move(0, 6.3, 12.1)
+  | mat("gate_text", color=(0.24, 0.20, 0.16), roughness=0.6)
+
+fence_l = box(20, 1.2, 3)
+  | align_z0(0.4)
+  | move(-25, 8, 0)
+  | mat("fence", color=(0.80, 0.78, 0.72), roughness=0.8)
+
+fence_r = box(20, 1.2, 3)
+  | align_z0(0.4)
+  | move(25, 8, 0)
+  | mat("fence", color=(0.80, 0.78, 0.72), roughness=0.8)
+
+house_l = box(9, 9, 4.2)
+  | align_z0(0.4)
+  | move(-26, 14, 0)
+  | mat("gate", color=(0.86, 0.83, 0.76), roughness=0.7)
+
+house_r = box(9, 9, 4.2)
+  | align_z0(0.4)
+  | move(26, 14, 0)
+  | mat("gate", color=(0.86, 0.83, 0.76), roughness=0.7)

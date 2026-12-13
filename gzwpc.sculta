@@ -1,0 +1,801 @@
+units("m")
+
+# ---------- base ----------
+base = box(420, 320, 4)
+  | align_z0(-4)
+  | mat("base", color=(0.72, 0.58, 0.40), roughness=0.85)
+
+ground = box(380, 280, 0.5)
+  | align_z0(0)
+  | mat("lawn", color=(0.52, 0.64, 0.44), roughness=0.95)
+
+# ---------- roads ----------
+road_drive = box(7, 40, 0.2)
+  | align_z0(0.45)
+  | move(4, 120, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+road_ew = box(220, 7, 0.2)
+  | align_z0(0.45)
+  | move(10, 60, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+road_w = box(7, 110, 0.2)
+  | align_z0(0.45)
+  | move(-102, 5, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+road_e = box(7, 110, 0.2)
+  | align_z0(0.45)
+  | move(122, 5, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+road_ns = box(7, 115, 0.2)
+  | align_z0(0.45)
+  | move(10, 2.5, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+road_s = box(190, 7, 0.2)
+  | align_z0(0.45)
+  | move(25, -55, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+road_dorm = box(30, 7, 0.2)
+  | align_z0(0.45)
+  | move(137, 30, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+road_west = box(45, 7, 0.2)
+  | align_z0(0.45)
+  | move(-117, 30, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+parking = box(40, 30, 0.12)
+  | align_z0(0.5)
+  | move(-155, 5, 0)
+  | mat("road", color=(0.46, 0.46, 0.47), roughness=0.9)
+
+park_lines = box(4, 0.2, 0.03)
+  | align_z0(0.63)
+  | move(-172, -6, 0)
+  | array(8, (0, 3, 0))
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+# ---------- entrance fan plaza ----------
+plaza_fan = extrude2d([(-42, 140), (-40, 128), (-35, 116), (-27, 106), (-15, 100), (0, 98), (15, 100), (27, 106), (35, 116), (40, 128), (42, 140)], 0.5, 0.7)
+  | mat("plaza", color=(0.80, 0.77, 0.70), roughness=0.9)
+
+_stripe = box(0.7, 40, 0.05)
+  | align_z0(0.72)
+  | move(0, -20, 0)
+  | mat("inlay", color=(0.66, 0.50, 0.36), roughness=0.85)
+
+inst(_stripe, at=[(0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0)], rot=[(0, 0, -75), (0, 0, -56.25), (0, 0, -37.5), (0, 0, -18.75), (0, 0, 0), (0, 0, 18.75), (0, 0, 37.5), (0, 0, 56.25), (0, 0, 75)])
+
+# ---------- north gate: white name wall + colour tower ----------
+gate_wall = box(36, 0.8, 4.5)
+  | align_z0(0.5)
+  | move(-20, 140, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+gate_wall_cap = box(36.8, 1.2, 0.3)
+  | align_z0(5)
+  | move(-20, 140, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+gate_fence_r = box(20, 0.8, 2.5)
+  | align_z0(0.5)
+  | move(20, 140, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+gate_fence_l = box(5, 0.8, 2.5)
+  | align_z0(0.5)
+  | move(-50, 140, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+tower_base = box(4, 4, 10)
+  | align_z0(0.5)
+  | move(-44, 140, 0)
+  | mat("tower_red", color=(0.72, 0.18, 0.14), roughness=0.7)
+
+tower_col_1 = box(0.5, 0.5, 13.5)
+  | align_z0(10.5)
+  | move(-45.75, 138.25, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+tower_col_2 = box(0.5, 0.5, 13.5)
+  | align_z0(10.5)
+  | move(-42.25, 138.25, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+tower_col_3 = box(0.5, 0.5, 13.5)
+  | align_z0(10.5)
+  | move(-45.75, 141.75, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+tower_col_4 = box(0.5, 0.5, 13.5)
+  | align_z0(10.5)
+  | move(-42.25, 141.75, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+tower_bar_1 = box(4.2, 4.2, 1.2)
+  | align_z0(12)
+  | move(-44, 140, 0)
+  | mat("tower_yellow", color=(0.91, 0.70, 0.23), roughness=0.7)
+
+tower_bar_2 = box(4.2, 4.2, 1.2)
+  | align_z0(15)
+  | move(-44, 140, 0)
+  | mat("tower_green", color=(0.37, 0.62, 0.42), roughness=0.7)
+
+tower_bar_3 = box(4.2, 4.2, 1.2)
+  | align_z0(18)
+  | move(-44, 140, 0)
+  | mat("tower_blue", color=(0.29, 0.50, 0.65), roughness=0.7)
+
+tower_bar_4 = box(4.2, 4.2, 1.2)
+  | align_z0(21)
+  | move(-44, 140, 0)
+  | mat("tower_red", color=(0.72, 0.18, 0.14), roughness=0.7)
+
+tower_cap = box(4.6, 4.6, 0.4)
+  | align_z0(24)
+  | move(-44, 140, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+gate_zh = box(1.8, 0.15, 1.0)
+  | align_z0(3.8)
+  | move(-32.8, 140.65, 0)
+  | array(8, (3.4, 0, 0))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+gate_en = text3d("GUANGDONG WOMENS POLYTECHNIC", height=0.7, depth=0.15)
+  | rot(90, 0, 0)
+  | move(-20, 140.65, 2.6)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+gatehouse_l = box(3, 3, 3.5)
+  | align_z0(0.5)
+  | move(-2, 135, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+gatehouse_r = box(3, 3, 3.5)
+  | align_z0(0.5)
+  | move(10, 135, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+gate_boom = box(12, 0.35, 0.35)
+  | align_z0(1.1)
+  | move(4, 139, 0)
+  | mat("boom", color=(0.92, 0.92, 0.90), roughness=0.6)
+
+# ---------- curved comprehensive building + round hall ----------
+_zong_seg = box(13.7, 14, 24)
+  | align_z0(0.5)
+  | move(0, -52, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+inst(_zong_seg, at=[(0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0)], rot=[(0, 0, -50), (0, 0, -37.5), (0, 0, -25), (0, 0, -12.5), (0, 0, 0), (0, 0, 12.5), (0, 0, 25), (0, 0, 37.5), (0, 0, 50)])
+
+_zong_band = box(13.8, 14.4, 0.9)
+  | align_z0(4)
+  | move(0, -52, 0)
+  | array(6, (0, 0, 3.6))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+inst(_zong_band, at=[(0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0)], rot=[(0, 0, -50), (0, 0, -37.5), (0, 0, -25), (0, 0, -12.5), (0, 0, 0), (0, 0, 12.5), (0, 0, 25), (0, 0, 37.5), (0, 0, 50)])
+
+_zong_roof = box(13.8, 14.4, 0.8)
+  | align_z0(24.5)
+  | move(0, -52, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+inst(_zong_roof, at=[(0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0)], rot=[(0, 0, -50), (0, 0, -37.5), (0, 0, -25), (0, 0, -12.5), (0, 0, 0), (0, 0, 12.5), (0, 0, 25), (0, 0, 37.5), (0, 0, 50)])
+
+_zong_fin = box(0.6, 0.5, 7)
+  | align_z0(0.5)
+  | move(0, -45.4, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+inst(_zong_fin, at=[(0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0)], rot=[(0, 0, -50), (0, 0, -40), (0, 0, -30), (0, 0, -20), (0, 0, -10), (0, 0, 0), (0, 0, 10), (0, 0, 20), (0, 0, 30), (0, 0, 40), (0, 0, 50)])
+
+_zong_slogan = box(1.2, 0.4, 1.8)
+  | align_z0(25.3)
+  | move(0, -45.6, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+inst(_zong_slogan, at=[(0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0), (0, 140, 0)], rot=[(0, 0, -35), (0, 0, -25), (0, 0, -15), (0, 0, -5), (0, 0, 5), (0, 0, 15), (0, 0, 25), (0, 0, 35)])
+
+zong_glass = cyl(6, 24, segs=32)
+  | align_z0(0.5)
+  | move(42.6, 110.2, 0)
+  | mat("green_glass", color=(0.40, 0.60, 0.52), metallic=0.2, roughness=0.35)
+
+zong_badge = cyl(2.6, 0.5, segs=32)
+  | align_z0(25.3)
+  | move(0, 88, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+hall_body = cyl(6.5, 7, segs=48)
+  | align_z0(0.5)
+  | move(0, 104, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+hall_glass = cyl(5.9, 1.4, segs=48)
+  | align_z0(5.2)
+  | move(0, 104, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+hall_roof = cyl(7, 0.5, segs=48)
+  | align_z0(7.5)
+  | move(0, 104, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+# ---------- library ----------
+library = box(55, 36, 20)
+  | align_z0(0.5)
+  | move(82, 86, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+library_orange = box(6, 37, 20.2)
+  | align_z0(0.5)
+  | move(53, 86, 0)
+  | mat("orange", color=(0.82, 0.38, 0.20), roughness=0.75)
+
+library_bands = box(55.8, 36.8, 0.8)
+  | align_z0(3.9)
+  | move(82, 86, 0)
+  | array(5, (0, 0, 3.9))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+library_glass = box(6, 1, 18)
+  | align_z0(1)
+  | move(82, 104.2, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+library_roof = box(56, 37, 0.6)
+  | align_z0(20.5)
+  | move(82, 86, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+library_trellis_post = box(0.5, 0.5, 3)
+  | align_z0(20.8)
+  | move(57, 103, 0)
+  | array(6, (9, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+library_trellis_beam = box(47, 0.6, 0.6)
+  | align_z0(23.8)
+  | move(80.5, 103, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+library_sign = box(1.4, 0.15, 1.8)
+  | align_z0(8)
+  | move(106, 104.2, 0)
+  | array(3, (0, 0, 2.4))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+# ---------- teaching bars + admin ----------
+teach_1 = box(60, 15, 20)
+  | align_z0(0.5)
+  | rot(0, 0, 15)
+  | move(-25, 32, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+teach_1_bands = box(60.8, 15.8, 0.8)
+  | align_z0(3.9)
+  | rot(0, 0, 15)
+  | move(-25, 32, 0)
+  | array(4, (0, 0, 3.9))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+teach_1_roof = box(61, 16, 0.6)
+  | align_z0(20.5)
+  | rot(0, 0, 15)
+  | move(-25, 32, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+teach_2 = box(60, 15, 20)
+  | align_z0(0.5)
+  | rot(0, 0, 15)
+  | move(-42, 8, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+teach_2_bands = box(60.8, 15.8, 0.8)
+  | align_z0(3.9)
+  | rot(0, 0, 15)
+  | move(-42, 8, 0)
+  | array(4, (0, 0, 3.9))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+teach_2_roof = box(61, 16, 0.6)
+  | align_z0(20.5)
+  | rot(0, 0, 15)
+  | move(-42, 8, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+teach_3 = box(60, 15, 20)
+  | align_z0(0.5)
+  | rot(0, 0, 15)
+  | move(-59, -16, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+teach_3_bands = box(60.8, 15.8, 0.8)
+  | align_z0(3.9)
+  | rot(0, 0, 15)
+  | move(-59, -16, 0)
+  | array(4, (0, 0, 3.9))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+teach_3_roof = box(61, 16, 0.6)
+  | align_z0(20.5)
+  | rot(0, 0, 15)
+  | move(-59, -16, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+admin = box(30, 20, 20)
+  | align_z0(0.5)
+  | move(-78, 35, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+admin_bands = box(30.8, 20.8, 0.8)
+  | align_z0(3.9)
+  | move(-78, 35, 0)
+  | array(4, (0, 0, 3.9))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+admin_roof = box(31, 21, 0.6)
+  | align_z0(20.5)
+  | move(-78, 35, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+# ---------- art building + training centre ----------
+art = box(44, 26, 23)
+  | align_z0(0.5)
+  | move(-135, 65, 0)
+  | mat("orange", color=(0.82, 0.38, 0.20), roughness=0.75)
+
+art_roof = box(45, 27, 0.6)
+  | align_z0(23.5)
+  | move(-135, 65, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+art_windows = box(0.4, 1.2, 18)
+  | align_z0(2)
+  | move(-112.8, 54, 0)
+  | array(8, (0, 3, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+shixun = box(30, 22, 22)
+  | align_z0(0.5)
+  | move(-135, 105, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+shixun_roof = box(31, 23, 0.6)
+  | align_z0(22.5)
+  | move(-135, 105, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+shixun_louvers = box(0.3, 18, 0.5)
+  | align_z0(2)
+  | move(-119.8, 96, 0)
+  | array(10, (0, 0, 1.8))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+training_center = box(20, 18, 22)
+  | align_z0(0.5)
+  | move(108, 55, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+training_center_roof = box(21, 19, 0.6)
+  | align_z0(22.5)
+  | move(108, 55, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+training_center_ribs = box(0.4, 1.0, 18)
+  | align_z0(2)
+  | move(97.8, 47.5, 0)
+  | array(6, (0, 2.8, 0))
+  | mat("orange", color=(0.82, 0.38, 0.20), roughness=0.75)
+
+# ---------- dormitories: 3 U pairs + 2 bars ----------
+_dorm_body = box(45, 12, 23)
+  | align_z0(0.5)
+  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75)
+
+_dorm_bands = box(45.8, 12.8, 1.1)
+  | align_z0(3.6)
+  | array(6, (0, 0, 3.6))
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
+
+_dorm_roof = box(45.6, 12.6, 0.6)
+  | align_z0(23.5)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+inst(_dorm_body, at=[(155, 110, 0), (155, 70, 0), (155, 50, 0), (155, 10, 0), (155, -10, 0), (155, -50, 0), (155, -72, 0), (155, -90, 0)])
+inst(_dorm_bands, at=[(155, 110, 0), (155, 70, 0), (155, 50, 0), (155, 10, 0), (155, -10, 0), (155, -50, 0), (155, -72, 0), (155, -90, 0)])
+inst(_dorm_roof, at=[(155, 110, 0), (155, 70, 0), (155, 50, 0), (155, 10, 0), (155, -10, 0), (155, -50, 0), (155, -72, 0), (155, -90, 0)])
+
+conn_1 = box(6, 52, 23)
+  | align_z0(0.5)
+  | move(180.5, 90, 0)
+  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75)
+
+conn_1_bands = box(6.8, 52.8, 1.1)
+  | align_z0(3.6)
+  | move(180.5, 90, 0)
+  | array(6, (0, 0, 3.6))
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
+
+conn_1_roof = box(7, 53, 0.6)
+  | align_z0(23.5)
+  | move(180.5, 90, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+conn_2 = box(6, 52, 23)
+  | align_z0(0.5)
+  | move(180.5, 30, 0)
+  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75)
+
+conn_2_bands = box(6.8, 52.8, 1.1)
+  | align_z0(3.6)
+  | move(180.5, 30, 0)
+  | array(6, (0, 0, 3.6))
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
+
+conn_2_roof = box(7, 53, 0.6)
+  | align_z0(23.5)
+  | move(180.5, 30, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+conn_3 = box(6, 52, 23)
+  | align_z0(0.5)
+  | move(180.5, -30, 0)
+  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75)
+
+conn_3_bands = box(6.8, 52.8, 1.1)
+  | align_z0(3.6)
+  | move(180.5, -30, 0)
+  | array(6, (0, 0, 3.6))
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
+
+conn_3_roof = box(7, 53, 0.6)
+  | align_z0(23.5)
+  | move(180.5, -30, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+# ---------- dorm roof equipment ----------
+_solar = box(16, 7, 0.2)
+  | align_z0(24.2)
+  | mat("solar", color=(0.12, 0.16, 0.22), roughness=0.5)
+
+inst(_solar, at=[(144, 110, 0), (166, 110, 0), (144, 70, 0), (166, 70, 0), (144, 50, 0), (166, 50, 0), (144, 10, 0), (166, 10, 0), (144, -10, 0), (166, -10, 0), (144, -50, 0), (166, -50, 0), (144, -72, 0), (166, -72, 0), (144, -90, 0), (166, -90, 0)])
+
+_tank = cyl(1.2, 3, segs=16)
+  | align_z0(23.8)
+  | mat("tank", color=(0.78, 0.78, 0.76), metallic=0.5, roughness=0.4)
+
+inst(_tank, at=[(155, 110, 0), (155, 50, 0), (155, -10, 0), (155, -72, 0)])
+
+_dorm_arch = arc_tube(center=(0, 0, 0), rx=3, rz=2, start=0, end=180, r=0.18)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+inst(_dorm_arch, at=[(180.5, 75, 23.7), (180.5, 90, 23.7), (180.5, 105, 23.7), (180.5, 15, 23.7), (180.5, 30, 23.7), (180.5, 45, 23.7), (180.5, -45, 23.7), (180.5, -30, 23.7), (180.5, -15, 23.7)])
+
+# ---------- canteens ----------
+canteen = box(24, 28, 9)
+  | align_z0(0.5)
+  | move(104, 15, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+canteen_bands = box(24.8, 28.8, 0.8)
+  | align_z0(3.5)
+  | move(104, 15, 0)
+  | array(2, (0, 0, 3.5))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+canteen_roof = box(25, 29, 0.6)
+  | align_z0(9.5)
+  | move(104, 15, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+canteen_wing = box(12, 18, 9)
+  | align_z0(0.5)
+  | move(87, 27, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+canteen_wing_bands = box(12.8, 18.8, 0.8)
+  | align_z0(3.5)
+  | move(87, 27, 0)
+  | array(2, (0, 0, 3.5))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+canteen_wing_roof = box(13, 19, 0.6)
+  | align_z0(9.5)
+  | move(87, 27, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+canteen3 = box(16, 12, 7)
+  | align_z0(0.5)
+  | move(104, -8, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+canteen3_roof = box(17, 13, 0.6)
+  | align_z0(7.5)
+  | move(104, -8, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+# ---------- east / west gates ----------
+east_pier_1 = box(3, 3, 6)
+  | align_z0(0.5)
+  | move(188, -22, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+east_pier_2 = box(3, 3, 6)
+  | align_z0(0.5)
+  | move(188, -8, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+east_beam = box(3, 14, 2)
+  | align_z0(6)
+  | move(188, -15, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+west_pier_1 = box(3, 3, 6)
+  | align_z0(0.5)
+  | move(-188, 48, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+west_pier_2 = box(3, 3, 6)
+  | align_z0(0.5)
+  | move(-188, 62, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+west_beam = box(3, 14, 2)
+  | align_z0(6)
+  | move(-188, 55, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+# ---------- gymnasium + pool ----------
+gym = box(70, 55, 16)
+  | align_z0(0.5)
+  | move(25, -95, 0)
+  | mat("wall_gray", color=(0.80, 0.80, 0.78), roughness=0.8)
+
+gym_base = box(70, 55, 1.2)
+  | align_z0(0.5)
+  | move(25, -95, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+gym_glass = box(60, 1, 13)
+  | align_z0(1)
+  | move(25, -67.6, 0)
+  | mat("gym_glass", color=(0.30, 0.45, 0.50), metallic=0.2, roughness=0.4)
+
+gym_ribs = box(0.4, 0.6, 13)
+  | align_z0(1)
+  | move(-3, -67.0, 0)
+  | array(12, (5, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+gym_roof = box(80, 62, 1.5)
+  | align_z0(16.5)
+  | move(25, -95, 0)
+  | mat("roof", color=(0.78, 0.78, 0.76), roughness=0.75)
+
+gym_fascia_c = box(40, 1.4, 1.4)
+  | align_z0(16.0)
+  | move(25, -64.3, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+gym_fascia_l = box(18, 1.4, 1.4)
+  | align_z0(17.2)
+  | move(2, -64.3, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+gym_fascia_r = box(18, 1.4, 1.4)
+  | align_z0(17.2)
+  | move(48, -64.3, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+gym_truss = box(0.4, 58, 0.4)
+  | align_z0(16.2)
+  | move(-5, -95, 0)
+  | array(7, (10, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+gym_sign = box(1.2, 0.15, 1.6)
+  | align_z0(11.5)
+  | move(18, -67.2, 0)
+  | array(3, (2.6, 0, 0))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+pool_deck = box(48, 28, 0.4)
+  | align_z0(0.5)
+  | move(-35, -95, 0)
+  | mat("deck", color=(0.86, 0.84, 0.78), roughness=0.85)
+
+pool_water = box(44, 22, 0.35)
+  | align_z0(0.7)
+  | move(-35, -95, 0)
+  | mat("water", color=(0.25, 0.55, 0.62), metallic=0.1, roughness=0.25)
+
+pool_lanes = box(43, 0.15, 0.06)
+  | align_z0(0.9)
+  | move(-35, -105, 0)
+  | array(8, (0, 2.8, 0))
+  | mat("lane", color=(0.92, 0.92, 0.88), roughness=0.6)
+
+# ---------- track + courts ----------
+track = cyl(1, 0.3, segs=72)
+  | scale(45, 30, 1)
+  | align_z0(0.5)
+  | move(-125, -95, 0)
+  | mat("track", color=(0.62, 0.30, 0.24), roughness=0.9)
+
+field = cyl(1, 0.34, segs=72)
+  | scale(37, 23, 1)
+  | align_z0(0.5)
+  | move(-125, -95, 0)
+  | mat("field", color=(0.36, 0.55, 0.32), roughness=0.95)
+
+field_line = box(0.3, 46, 0.06)
+  | align_z0(0.85)
+  | move(-125, -95, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+field_circle = pipe(6, 5.8, 0.06)
+  | align_z0(0.85)
+  | move(-125, -95, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+track_lane_1 = pipe(1, 0.985, 0.05)
+  | scale(44, 29, 1)
+  | align_z0(0.82)
+  | move(-125, -95, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+track_lane_2 = pipe(1, 0.985, 0.05)
+  | scale(42.5, 28, 1)
+  | align_z0(0.82)
+  | move(-125, -95, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+track_lane_3 = pipe(1, 0.985, 0.05)
+  | scale(41, 27, 1)
+  | align_z0(0.82)
+  | move(-125, -95, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+track_lane_4 = pipe(1, 0.985, 0.05)
+  | scale(39.5, 26, 1)
+  | align_z0(0.82)
+  | move(-125, -95, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+stand1 = box(5, 44, 1.5)
+  | align_z0(0.5)
+  | move(-176, -95, 0)
+  | mat("stand", color=(0.70, 0.69, 0.65), roughness=0.85)
+
+stand2 = box(5, 44, 3)
+  | align_z0(0.5)
+  | move(-180.5, -95, 0)
+  | mat("stand", color=(0.70, 0.69, 0.65), roughness=0.85)
+
+stand3 = box(5, 44, 4.5)
+  | align_z0(0.5)
+  | move(-185, -95, 0)
+  | mat("stand", color=(0.70, 0.69, 0.65), roughness=0.85)
+
+court1_border = box(29, 17, 0.12)
+  | align_z0(0.5)
+  | move(70, -30, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+
+court1 = box(27, 15, 0.14)
+  | align_z0(0.62)
+  | move(70, -30, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+
+court1_line = box(27, 0.2, 0.04)
+  | align_z0(0.78)
+  | move(70, -30, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+court2_border = box(29, 17, 0.12)
+  | align_z0(0.5)
+  | move(100, -30, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+
+court2 = box(27, 15, 0.14)
+  | align_z0(0.62)
+  | move(100, -30, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+
+court2_line = box(27, 0.2, 0.04)
+  | align_z0(0.78)
+  | move(100, -30, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+fitness = box(12, 8, 0.14)
+  | align_z0(0.5)
+  | move(85, -45, 0)
+  | mat("fitness_blue", color=(0.45, 0.68, 0.78), roughness=0.9)
+
+clinic = box(14, 10, 6)
+  | align_z0(0.5)
+  | move(-72, -72, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+clinic_roof = box(15, 11, 0.5)
+  | align_z0(6.5)
+  | move(-72, -72, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+# ---------- trees ----------
+_tree_round = cyl(0.35, 5, segs=24)
+  | align_z0(0.5)
+  | add(sphere(3), at=(0, 0, 6.5))
+  | mat("tree", color=(0.30, 0.45, 0.28), roughness=0.95)
+
+inst(_tree_round, at=[(-50, 128, 0), (48, 128, 0), (55, 62, 0), (75, 62, 0), (95, 62, 0), (114, 80, 0), (114, 100, 0), (-15, 55, 0), (-35, 55, 0), (-55, 55, 0), (-75, 52, 0), (-5, -5, 0), (-20, -30, 0), (128, 100, 0), (128, 60, 0), (128, 20, 0), (128, -20, 0), (128, -70, 0), (-165, -60, 0), (-140, -60, 0), (-100, -60, 0), (-60, -60, 0), (0, -60, 0), (40, -60, 0), (70, -8, 0), (-160, 85, 0), (-120, 88, 0), (-160, 115, 0), (90, 40, 0), (112, 40, 0), (60, -8, 0)])
+
+_tree_pine = cyl(0.3, 4, segs=20)
+  | align_z0(0.5)
+  | add(cone(3, 0.3, 6.5), at=(0, 0, 3.6))
+  | mat("pine", color=(0.24, 0.38, 0.26), roughness=0.95)
+
+inst(_tree_pine, at=[(-180, 0, 0), (-180, 100, 0), (186, 0, 0), (180, -100, 0), (-100, 125, 0), (120, 125, 0), (72, -125, 0), (-60, -125, 0), (150, 130, 0), (-150, 130, 0)])
+
+# ---------- people + cars ----------
+_person_a = cyl(0.55, 3, segs=16)
+  | align_z0(0.5)
+  | add(sphere(0.62), at=(0, 0, 3.9))
+  | mat("person_a", color=(0.62, 0.35, 0.42), roughness=0.9)
+
+inst(_person_a, at=[(0, 120, 0), (10, 115, 0), (20, 125, 0), (10, 112, 0), (30, 130, 0), (18, 70, 0), (12, 132, 0), (26, 110, 0), (-15, 122, 0), (8, 70, 0), (155, 90, 0), (155, 30, 0)])
+
+_person_b = cyl(0.55, 3, segs=16)
+  | align_z0(0.5)
+  | add(sphere(0.62), at=(0, 0, 3.9))
+  | mat("person_b", color=(0.30, 0.45, 0.60), roughness=0.9)
+
+inst(_person_b, at=[(5, 118, 0), (-8, 112, 0), (25, 118, 0), (12, 105, 0), (18, 132, 0), (24, 105, 0), (4, 128, 0), (35, 120, 0), (0, 70, 0), (80, 110, 0), (155, 80, 0), (155, 20, 0)])
+
+_car = box(1.9, 4.6, 1.4)
+  | align_z0(0.5)
+  | add(box(1.8, 2.6, 1.1), at=(0, -0.3, 1.9))
+  | mat("car", color=(0.78, 0.78, 0.76), metallic=0.3, roughness=0.4)
+
+inst(_car, at=[(4, 132, 0), (4, 124, 0), (-160, 10, 0), (-160, -2, 0), (150, 30, 0), (118, -20, 0), (85, -20, 0)])
+
+# ---------- title plaque + compass ----------
+title_plaque = box(180, 12, 0.5)
+  | align_z0(0)
+  | move(0, -150, 0)
+  | mat("plaque", color=(0.22, 0.21, 0.19), roughness=0.7)
+
+title_text = text3d("GDWPC 1981", height=5, depth=0.3)
+  | align_z0(0.5)
+  | move(0, -150, 0)
+  | mat("title_text", color=(0.82, 0.70, 0.46), roughness=0.5)
+
+compass_ring = cyl(7, 0.3, segs=48)
+  | align_z0(0)
+  | move(200, -150, 0)
+  | mat("compass", color=(0.28, 0.27, 0.25), roughness=0.7)
+
+compass_face = cyl(6.2, 0.32, segs=48)
+  | align_z0(0)
+  | move(200, -150, 0)
+  | mat("compass_face", color=(0.72, 0.66, 0.54), roughness=0.8)
+
+compass_arrow = extrude2d([(-0.9, -2.2), (0.9, -2.2), (0.9, 0.8), (1.8, 0.8), (0, 4), (-1.8, 0.8), (-0.9, 0.8)], 0, 0.18)
+  | move(200, -150, 0.32)
+  | mat("compass_arrow", color=(0.60, 0.20, 0.16), roughness=0.6)
+
+compass_n = text3d("N", height=3, depth=0.2)
+  | align_z0(0.32)
+  | move(200, -141.5, 0)
+  | mat("compass_n", color=(0.20, 0.19, 0.17), roughness=0.6)

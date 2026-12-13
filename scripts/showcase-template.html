@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>广东女子职业技术学院 · 番禺主校区校园沙盘</title>
+<meta name="description" content="广东女子职业技术学院番禺主校区的低模示意沙盘：可在浏览器中旋转查看的 GLB 模型、图集与建模说明。示意沙盘，非测绘。">
+<style>
+  :root{
+    --paper:#f5efe4;
+    --paper-deep:#efe6d6;
+    --card:#fffdf8;
+    --ink:#2b2620;
+    --ink-2:#5f574b;
+    --muted:#8a7e6c;
+    --line:#e6dccb;
+    --line-2:#d5c6af;
+    --wood:#c8a878;
+    --wood-ink:#8a6236;
+    --brick:#a9553c;
+    --brick-2:#8f4430;
+    --green:#5f7a4e;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  img{max-width:100%;display:block}
+  a{color:inherit}
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--brick);outline-offset:3px}
+  .wrap{width:min(1180px,calc(100% - 40px));margin:0 auto}
+  .mono{font-family:var(--mono)}
+
+  /* header */
+  .site-head{position:sticky;top:0;z-index:20;background:rgba(245,239,228,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .site-head .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:64px}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;min-width:0}
+  .brand-mark{width:38px;height:38px;flex:none;border:1px solid var(--line-2);border-radius:11px;background:var(--card);display:grid;place-items:center}
+  .brand-mark svg{width:22px;height:22px;stroke:var(--wood-ink);fill:none;stroke-width:1.2}
+  .brand-text b{display:block;font-size:14px;letter-spacing:.01em;line-height:1.25;white-space:nowrap}
+  .brand-text span{display:block;font-family:var(--mono);font-size:9.5px;color:var(--muted);letter-spacing:.08em;margin-top:2px;white-space:nowrap}
+  .head-nav{display:flex;gap:20px;align-items:center}
+  .head-nav a{font-size:12.5px;color:var(--ink-2);text-decoration:none;padding:5px 0;border-bottom:1px solid transparent}
+  .head-nav a:hover{color:var(--ink);border-color:var(--wood)}
+  .head-chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-2);border:1px solid var(--line-2);background:rgba(255,253,248,.6);padding:5px 9px;border-radius:999px;white-space:nowrap}
+  .head-chip i{width:5px;height:5px;border-radius:50%;background:var(--brick)}
+  @media (max-width:760px){.head-nav{display:none}.head-chip{display:none}}
+
+  /* intro */
+  .intro{padding:58px 0 34px;border-bottom:1px solid var(--line)}
+  .intro-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:56px;align-items:end}
+  .kicker{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--wood-ink);margin:0 0 14px}
+  h1{font-family:var(--serif);font-weight:600;font-size:clamp(32px,4.6vw,58px);line-height:1.16;letter-spacing:-.01em;margin:0 0 13px}
+  h1 span{display:block;color:var(--wood-ink);font-size:.62em;margin-top:8px;letter-spacing:.02em}
+  .lead{font-size:15px;line-height:1.85;color:var(--ink-2);margin:0;max-width:540px}
+  .intro-side{padding-bottom:4px}
+  .chip-row{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 16px}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:var(--ink-2);border:1px solid var(--line-2);background:rgba(255,253,248,.55);padding:5px 9px;border-radius:999px}
+  .chip.warn{color:var(--brick-2);border-color:#d8b3a6;background:#fbf1ec}
+  .chip i{width:5px;height:5px;border-radius:50%;background:var(--wood)}
+  .chip.warn i{background:var(--brick)}
+  .intro-note{font-size:11.5px;line-height:1.7;color:var(--muted);margin:0}
+  @media (max-width:860px){.intro{padding:40px 0 26px}.intro-grid{grid-template-columns:1fr;gap:24px}}
+
+  /* viewer */
+  .viewer-section{padding:34px 0 10px}
+  .viewer-card{background:var(--card);border:1px solid var(--line-2);border-radius:20px;overflow:hidden;box-shadow:0 22px 60px -38px rgba(70,52,28,.5)}
+  .viewer-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .viewer-title{display:flex;align-items:baseline;gap:12px;min-width:0}
+  .viewer-title h2{font-size:14px;margin:0;font-weight:600;letter-spacing:.02em}
+  .viewer-title span{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.06em}
+  .viewer-actions{display:flex;gap:7px;flex-wrap:wrap}
+  .v-btn{appearance:none;border:1px solid var(--line-2);background:#fffdf8;color:var(--ink-2);font-size:11.5px;padding:7px 11px;border-radius:8px;cursor:pointer;transition:.15s}
+  .v-btn:hover{background:#f7efe1;color:var(--ink)}
+  .v-btn.primary{background:var(--brick);border-color:var(--brick);color:#fff8f2}
+  .v-btn.primary:hover{background:var(--brick-2)}
+  .stage{position:relative;background:radial-gradient(120% 90% at 50% 8%,#fdfbf6 0%,#f3ecdf 58%,#e9dfcd 100%);height:min(66vh,680px);min-height:520px}
+  .viewer3d{position:absolute;inset:0;overflow:hidden}
+  .hotspot-layer{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+  .stage-hint{position:absolute;left:16px;bottom:14px;z-index:3;display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.88);border:1px solid var(--line-2);padding:6px 9px;border-radius:999px;pointer-events:none}
+  .stage-hint i{width:5px;height:5px;border-radius:50%;background:var(--brick)}
+  .loading{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:linear-gradient(180deg,#fbf8f1,#f1e8d8);transition:opacity .45s,visibility .45s;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+  .loading.done{opacity:0;visibility:hidden}
+  .loading .spinner{width:26px;height:26px;border:2px solid #e1d4bf;border-top-color:var(--brick);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 10px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* hotspots */
+  .hotspot{position:absolute;z-index:2;pointer-events:auto;width:28px;height:28px;border-radius:50%;border:2px solid #fffaf1;background:var(--brick);color:#fff8f2;font-family:var(--mono);font-size:11px;font-weight:600;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 3px 10px rgba(66,38,22,.35);padding:0;transform:translate(-50%,-50%);transition:transform .15s,background .15s}
+  .hotspot:hover,.hotspot.active{background:var(--ink);transform:translate(-50%,-50%) scale(1.12)}
+  .hotspot::after{content:attr(data-name);position:absolute;left:34px;top:50%;transform:translateY(-50%);white-space:nowrap;background:var(--ink);color:#fbf5e9;font-family:var(--sans);font-size:10.5px;font-weight:400;letter-spacing:.02em;padding:4px 8px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .15s}
+  .hotspot:hover::after,.hotspot.active::after{opacity:1}
+  .hotspots-off .hotspot{display:none}
+
+  .landmark-bar{display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr);border-top:1px solid var(--line);background:#fffcf5;min-height:84px}
+  .landmark-copy{padding:15px 20px;border-right:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;min-width:0}
+  .landmark-copy .lm-index{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--wood-ink);margin:0 0 3px;white-space:nowrap}
+  .landmark-copy .lm-name{font-size:14px;font-weight:600;margin:0 0 2px}
+  .landmark-copy .lm-desc{font-size:11.5px;line-height:1.6;color:var(--ink-2);margin:0}
+  .legend{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;padding:13px 18px}
+  .legend-label{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--muted);margin:0 6px 0 2px}
+  .lm-btn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink-2);font-size:11.5px;padding:5px 8px;border-radius:999px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+  .lm-btn b{font-family:var(--mono);font-size:9px;font-weight:500;color:var(--muted)}
+  .lm-btn:hover{background:#f5eee2;color:var(--ink)}
+  .lm-btn.on{background:#f3eadb;border-color:var(--line-2);color:var(--ink)}
+  .lm-btn.on b{color:var(--brick)}
+  @media (max-width:760px){.stage{height:58vh;min-height:390px}.landmark-bar{grid-template-columns:1fr}.landmark-copy{border-right:0;border-bottom:1px solid var(--line)}}
+  @media (max-width:520px){.viewer-head{padding:13px 15px}.viewer-actions .v-btn{padding:6px 9px;font-size:11px}.legend{padding:10px 12px}.wrap{width:calc(100% - 28px)}}
+
+  /* stats */
+  .stats{border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:48px;background:rgba(255,253,248,.4)}
+  .stats .wrap{display:grid;grid-template-columns:repeat(5,1fr);gap:0}
+  .stat{padding:20px 18px;border-right:1px solid var(--line)}
+  .stat:last-child{border-right:0}
+  .stat b{display:block;font-family:var(--serif);font-size:26px;font-weight:600;line-height:1.1;color:var(--ink)}
+  .stat span{display:block;font-size:11px;color:var(--muted);margin-top:5px;letter-spacing:.02em}
+  @media (max-width:860px){.stats .wrap{grid-template-columns:repeat(2,1fr)}.stat{border-bottom:1px solid var(--line)}.stat:nth-child(2n){border-right:0}.stat:last-child{grid-column:1/-1;border-bottom:0}}
+
+  /* sections */
+  section.block{padding:64px 0 0}
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:28px;margin-bottom:22px}
+  .eyebrow{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.17em;color:var(--wood-ink);margin-bottom:8px}
+  h2.section-title{font-family:var(--serif);font-size:clamp(24px,3vw,34px);font-weight:600;line-height:1.25;margin:0}
+  .section-head p{font-size:12.5px;line-height:1.7;color:var(--ink-2);margin:0;max-width:380px;text-align:right}
+  @media (max-width:760px){.section-head{flex-direction:column;align-items:flex-start;gap:8px}.section-head p{text-align:left}}
+
+  /* gallery */
+  .gallery-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .shot{margin:0;position:relative;border:1px solid var(--line-2);background:var(--card);border-radius:14px;overflow:hidden;cursor:zoom-in}
+  .shot img{width:100%;aspect-ratio:4/3;object-fit:cover;transition:transform .5s ease}
+  .shot:hover img{transform:scale(1.02)}
+  .shot figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:10px 13px;border-top:1px solid var(--line);background:#fffcf5}
+  .shot figcaption b{font-size:12.5px;font-weight:600}
+  .shot figcaption span{font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+  @media (max-width:700px){.gallery-grid{grid-template-columns:1fr}}
+
+  /* about */
+  .about-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:16px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px 24px 20px;min-width:0}
+  .panel h3{font-size:15px;margin:0 0 10px;font-weight:600}
+  .panel p{font-size:12.5px;line-height:1.85;color:var(--ink-2);margin:0 0 11px}
+  .panel p:last-child{margin-bottom:0}
+  .factline{display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-top:1px solid var(--line);font-family:var(--mono);font-size:10.5px;color:var(--ink-2)}
+  .factline b{font-weight:600;color:var(--ink)}
+  .swatches{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+  .sw{width:48px}
+  .sw i{display:block;height:22px;border-radius:5px;border:1px solid rgba(60,45,25,.15)}
+  .sw span{display:block;font-family:var(--mono);font-size:8.5px;color:var(--muted);margin-top:3px}
+  details.rebuild{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:#2b2620;color:#e9dfcc;overflow:hidden}
+  details.rebuild summary{cursor:pointer;padding:12px 15px;font-size:11.5px;letter-spacing:.03em;color:#e9dfcc;list-style:none;display:flex;align-items:center;justify-content:space-between}
+  details.rebuild summary::-webkit-details-marker{display:none}
+  details.rebuild summary::after{content:"+";font-family:var(--mono);color:#b3a691}
+  details.rebuild[open] summary::after{content:"−"}
+  details.rebuild pre{margin:0;padding:0 16px 16px;overflow-x:auto;font-family:var(--mono);font-size:10.5px;line-height:1.9;color:#e9dfcc}
+  @media (max-width:860px){.about-grid{grid-template-columns:1fr}}
+
+  /* footer */
+  footer{margin-top:70px;background:var(--paper-deep);border-top:1px solid var(--line-2)}
+  .foot-in{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 28px;padding:28px 0;font-size:10.5px;line-height:1.7;color:var(--muted)}
+  .foot-in b{color:var(--ink-2);font-weight:600}
+  .foot-mark{font-family:var(--mono);letter-spacing:.08em}
+
+  /* lightbox */
+  .lightbox{position:fixed;inset:0;z-index:60;background:rgba(30,25,19,.82);display:none;align-items:center;justify-content:center;padding:24px}
+  .lightbox.open{display:flex}
+  .lightbox figure{margin:0;max-width:min(1200px,96vw);max-height:92vh;display:flex;flex-direction:column;gap:9px}
+  .lightbox img{max-height:82vh;width:auto;object-fit:contain;border-radius:8px;background:#fff}
+  .lightbox figcaption{color:#f3eadb;font-size:12px;display:flex;justify-content:space-between;gap:20px}
+  .lightbox button{position:absolute;top:18px;right:20px;appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);color:#fff;width:38px;height:38px;border-radius:50%;font-size:20px;cursor:pointer}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 8.2 12 4l8 4.2v7.6L12 20l-8-4.2V8.2Z"/><path d="M4 8.2 12 12l8-3.8M12 12v8"/></svg>
+      </span>
+      <span class="brand-text"><b>番禺主校区 · 校园沙盘</b><span>GDWPC · SCULTA 3D</span></span>
+    </a>
+    <nav class="head-nav" aria-label="页面导航">
+      <a href="#viewer">沙盘</a>
+      <a href="#gallery">图集</a>
+      <a href="#about">关于</a>
+      <a href="#rebuild">重建</a>
+    </nav>
+    <span class="head-chip"><i></i>示意 · 非测绘</span>
+  </div>
+</header>
+
+<main id="top">
+  <section class="intro">
+    <div class="wrap intro-grid">
+      <div>
+        <p class="kicker">GUANGDONG WOMEN'S POLYTECHNIC COLLEGE</p>
+        <h1>广东女子职业技术学院<span>番禺主校区 · 低模示意沙盘</span></h1>
+        <p class="lead">北门白墙上的红字、扇形广场与弧形综合楼、五层图书馆、三组 U 形宿舍，以及南侧的运动区——用低模彩色体块搭出一座可以转动的校园。</p>
+      </div>
+      <div class="intro-side">
+        <div class="chip-row">
+          <span class="chip warn"><i></i>示意沙盘 · 非测绘</span>
+          <span class="chip"><i></i>1981 年建校</span>
+          <span class="chip"><i></i>5 个分区</span>
+          <span class="chip"><i></i>8 栋宿舍</span>
+        </div>
+        <p class="intro-note">建筑位置与比例经过简化，用于展示校园的空间关系与地标，不作为真实总平面使用。模型与渲染由 <b>sculta 0.4.6</b> 生成。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="viewer-section" id="viewer">
+    <div class="wrap">
+      <div class="viewer-card">
+        <div class="viewer-head">
+          <div class="viewer-title"><h2>转动沙盘</h2><span>拖动旋转 · 滚轮 / 双指缩放 · 点击热点</span></div>
+          <div class="viewer-actions">
+            <button class="v-btn primary" id="reset-view" type="button">回到北门</button>
+            <button class="v-btn" id="toggle-hotspots" type="button">隐藏热点</button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <div class="loading" id="loading"><div><div class="spinner"></div>正在载入沙盘…</div></div>
+          <div class="viewer3d" id="viewer3d" role="img" aria-label="广东女子职业技术学院番禺主校区低模校园沙盘"></div>
+          <span class="stage-hint"><i></i>默认从北门方向看 · 拖动旋转沙盘</span>
+        </div>
+        <div class="landmark-bar">
+          <div class="landmark-copy" id="landmark-copy">
+            <p class="lm-index">SPOT 01 / 07</p>
+            <p class="lm-name">北门 · 白墙红字与彩色钢架塔</p>
+            <p class="lm-desc">正门开在市莲路，隔路是地铁 4 号线石碁站。白色长墙上是红色校名，左侧彩色钢架塔是入口第一地标。</p>
+          </div>
+          <div class="legend" role="group" aria-label="地标列表">
+            <span class="legend-label">地标</span>
+            <button class="lm-btn on" type="button" data-landmark="gate"><b>01</b>北门</button>
+            <button class="lm-btn" type="button" data-landmark="plaza"><b>02</b>扇形广场</button>
+            <button class="lm-btn" type="button" data-landmark="library"><b>03</b>图书馆</button>
+            <button class="lm-btn" type="button" data-landmark="teaching"><b>04</b>教学楼群</button>
+            <button class="lm-btn" type="button" data-landmark="dorms"><b>05</b>宿舍群</button>
+            <button class="lm-btn" type="button" data-landmark="gym"><b>06</b>体育馆 / 泳池</button>
+            <button class="lm-btn" type="button" data-landmark="track"><b>07</b>操场</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="stats" aria-label="沙盘数据">
+    <div class="wrap">
+      <div class="stat"><b>__PART_COUNT__</b><span>个命名部件</span></div>
+      <div class="stat"><b>__INST_COUNT__</b><span>个实例</span></div>
+      <div class="stat"><b>5</b><span>个功能分区</span></div>
+      <div class="stat"><b>8</b><span>栋宿舍（3 组 U 形 + 2 栋条形）</span></div>
+      <div class="stat"><b>__GLB_KB__ KB</b><span>GLB 模型 · 单文件离线</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="gallery">
+    <div class="wrap">
+      <div class="section-head">
+        <div><span class="eyebrow">GALLERY</span><h2 class="section-title">四张图看懂这座校园</h2></div>
+        <p>从总体到地标。点击任意图片可放大查看；所有图片都由同一份 .sculta 脚本渲染。</p>
+      </div>
+      <div class="gallery-grid">
+        <figure class="shot" data-full="__IMG_OVERVIEW__" data-caption="总体 · 从运动区一侧看校园">
+          <img src="__IMG_OVERVIEW__" alt="校园沙盘总体视图" loading="lazy">
+          <figcaption><b>总体</b><span>ISO · 运动区一侧</span></figcaption>
+        </figure>
+        <figure class="shot" data-full="__IMG_TOP__" data-caption="总平面 · 顶视">
+          <img src="__IMG_TOP__" alt="校园沙盘顶视图" loading="lazy">
+          <figcaption><b>总平面</b><span>TOP · 顶视</span></figcaption>
+        </figure>
+        <figure class="shot" data-full="__IMG_GATE__" data-caption="北门 · 白墙红字与彩色钢架塔">
+          <img src="__IMG_GATE__" alt="北门特写" loading="lazy">
+          <figcaption><b>北门</b><span>入口组团</span></figcaption>
+        </figure>
+        <figure class="shot" data-full="__IMG_LIBRARY__" data-caption="图书馆 · 红横带、橙色端墙与屋顶花架">
+          <img src="__IMG_LIBRARY__" alt="图书馆特写" loading="lazy">
+          <figcaption><b>图书馆</b><span>5 层 · 入口东南侧</span></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="about">
+    <div class="wrap">
+      <div class="section-head">
+        <div><span class="eyebrow">ABOUT</span><h2 class="section-title">关于这座沙盘</h2></div>
+        <p>一座 216 亩校园的低模示意模型。重点不是测绘，而是把入口、分区与地标的关系讲清楚。</p>
+      </div>
+      <div class="about-grid">
+        <div class="panel">
+          <h3>校园</h3>
+          <p>番禺主校区位于广州市番禺区市莲路南浦段 2 号。正门是北门，开在市莲路一侧，隔路就是地铁 4 号线石碁站；进门后是扇形放射广场，弧形综合楼与圆形展厅围合出入口空间。</p>
+          <p>校园没有贯穿全园的严格中轴线，识别度集中在入口组团。生活区在东侧与东南角：8 栋宿舍分三组 U 形双栋加两栋条形，白墙红横带；西侧是艺术楼、实训楼与停车场，教学区居中，运动区在南侧与西南角。</p>
+          <div class="factline"><span>建校</span><b>1981</b></div>
+          <div class="factline"><span>校区面积</span><b>约 216 亩</b></div>
+          <div class="factline"><span>正门</span><b>北门 · 市莲路</b></div>
+          <div class="factline"><span>地铁</span><b>4 号线石碁站</b></div>
+        </div>
+        <div class="panel">
+          <h3>模型</h3>
+          <p>低模彩色风格：简化体块 + 纯色材质，靠体量、配色和光影辨认。所有几何由 sculta 的声明式管道语言写成，同一份脚本导出 GLB、PNG 与 SVG。</p>
+          <div class="factline"><span>引擎</span><b>sculta 0.4.6</b></div>
+          <div class="factline"><span>脚本</span><b>gzwpc.sculta</b></div>
+          <div class="factline"><span>模型</span><b>__PART_COUNT__ 部件 · __INST_COUNT__ 实例</b></div>
+          <div class="factline"><span>GLB</span><b>__GLB_KB__ KB</b></div>
+          <div class="factline"><span>展示页</span><b>单文件 · 完全离线</b></div>
+          <div class="factline"><span>查看器</span><b>three.js + GLTFLoader</b></div>
+          <div class="swatches" aria-label="色板">
+            <span class="sw"><i style="background:#e8e2d6"></i><span>暖白</span></span>
+            <span class="sw"><i style="background:#b32b23"></i><span>砖红</span></span>
+            <span class="sw"><i style="background:#c8a878"></i><span>木色</span></span>
+            <span class="sw"><i style="background:#9cb380"></i><span>草地</span></span>
+            <span class="sw"><i style="background:#4c6575"></i><span>玻璃</span></span>
+            <span class="sw"><i style="background:#c0603a"></i><span>陶土</span></span>
+          </div>
+        </div>
+      </div>
+      <details class="rebuild" id="rebuild">
+        <summary>重建命令 · 从 .sculta 到 GLB / PNG / SVG</summary>
+        <pre>npx -y sculta-3d eval --scene --strict --unit m \
+  --out gzwpc.glb \
+  --render gzwpc-iso.png --view iso --size 2000 \
+  --draw gzwpc.svg gzwpc.sculta
+
+npx -y sculta-3d render --scene --size 1800 --view top  --out gzwpc-top.png  gzwpc.sculta
+npx -y sculta-3d render --scene --size 2000 --view quad --out gzwpc-quad.png gzwpc.sculta</pre>
+      </details>
+      <p class="intro-note" style="margin-top:14px">已知限制：沙盘为示意布局，不承诺真实朝向与比例；模型内中文无法直接刻字，校门以英文校名与红色字符块示意；渲染器使用固定棚拍光，无昼夜与天气变化。</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-in">
+    <span><b>示意沙盘 · 非测绘</b> · 广东女子职业技术学院番禺主校区 · 低模彩色风格</span>
+    <span class="foot-mark">SCULTA 0.4.6 · THREE.JS · __DATE__</span>
+  </div>
+</footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="查看大图">
+  <button type="button" aria-label="关闭" id="lightbox-close">×</button>
+  <figure><img id="lightbox-img" alt=""><figcaption><span id="lightbox-cap"></span><span>点击背景或按 Esc 关闭</span></figcaption></figure>
+</div>
+
+<script id="glb-base64" type="text/plain">__GLB_BASE64__</script>
+<script>__VIEWER_BUNDLE__</script>
+<script>
+const LANDMARKS = {
+  gate: { i: '01', name: '北门 · 白墙红字与彩色钢架塔', desc: '正门开在市莲路，隔路是地铁 4 号线石碁站。白色长墙上是红色校名，左侧彩色钢架塔是入口第一地标。' },
+  plaza: { i: '02', name: '扇形广场 · 放射铺装', desc: '进门后的半圆形广场，铺装呈放射状；广场南端是圆形展厅，弧形综合楼围合出入口对景。' },
+  library: { i: '03', name: '图书馆 · 5 层', desc: '白墙 + 红色横带，西端橙色实墙，中部通高玻璃竖槽，屋顶白色花架；位于入口东南侧。' },
+  teaching: { i: '04', name: '教学楼群 · 3 栋 5 层', desc: '三栋平行、斜向错位的条形楼，白墙红横带，开敞外廊；旁边是行政楼与报告厅组团。' },
+  dorms: { i: '05', name: '宿舍群 · 8 栋', desc: '3 组 U 形双栋 + 2 栋条形，6 层，白墙红横带；屋顶有太阳能板、水塔与白色拱架。蕙园 1/2、芷园 3/4、兰园 5/6、馨园 7、睿园 8。' },
+  gym: { i: '06', name: '体育馆与泳池', desc: '白色钢桁架、波浪形檐口与大悬挑，正面通高玻璃幕墙、红色基座；泳池在馆西侧，8 道 50 m。' },
+  track: { i: '07', name: '操场 · 约 300 m', desc: '红色塑胶跑道 + 中央草地，位于校园西南角；旁边是球场群与蓝色健身区。' }
+};
+
+const loading = document.getElementById('loading');
+const copy = document.getElementById('landmark-copy');
+const legendButtons = [...document.querySelectorAll('.lm-btn')];
+const resetBtn = document.getElementById('reset-view');
+const toggleBtn = document.getElementById('toggle-hotspots');
+let current = 'gate';
+let hotspotsVisible = true;
+let viewerApi = null;
+
+function render(key) {
+  const item = LANDMARKS[key];
+  if (!item) return;
+  copy.innerHTML = '<p class="lm-index">SPOT ' + item.i + ' / 07</p><p class="lm-name">' + item.name + '</p><p class="lm-desc">' + item.desc + '</p>';
+  document.querySelectorAll('.hotspot').forEach((b) => b.classList.toggle('active', b.dataset.landmark === key));
+  legendButtons.forEach((b) => b.classList.toggle('on', b.dataset.landmark === key));
+  current = key;
+}
+
+legendButtons.forEach((b) => b.addEventListener('click', () => render(b.dataset.landmark)));
+
+if (window.CampusViewer) {
+  try {
+    viewerApi = CampusViewer.init({
+      container: document.getElementById('viewer3d'),
+      glbBase64: document.getElementById('glb-base64').textContent.trim(),
+      onSelect: render,
+      onReady: () => loading.classList.add('done'),
+      onError: () => {
+        loading.classList.remove('done');
+        loading.innerHTML = '<div>模型载入失败。请使用支持 WebGL 的浏览器打开；图集仍可正常查看。</div>';
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    loading.classList.remove('done');
+    loading.innerHTML = '<div>查看器初始化失败。请使用支持 WebGL 的浏览器打开；图集仍可正常查看。</div>';
+  }
+} else {
+  loading.innerHTML = '<div>查看器脚本未载入。请刷新页面，或直接查看下方图集。</div>';
+}
+
+resetBtn.addEventListener('click', () => {
+  if (viewerApi) viewerApi.resetView();
+  render('gate');
+});
+
+toggleBtn.addEventListener('click', () => {
+  hotspotsVisible = !hotspotsVisible;
+  if (viewerApi) viewerApi.setHotspotsVisible(hotspotsVisible);
+  toggleBtn.textContent = hotspotsVisible ? '隐藏热点' : '显示热点';
+});
+
+/* lightbox */
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCap = document.getElementById('lightbox-cap');
+function closeLightbox() {
+  lightbox.classList.remove('open');
+  lightboxImg.removeAttribute('src');
+}
+document.querySelectorAll('.shot').forEach((fig) => {
+  fig.addEventListener('click', () => {
+    lightboxImg.src = fig.dataset.full;
+    lightboxImg.alt = fig.dataset.caption;
+    lightboxCap.textContent = fig.dataset.caption;
+    lightbox.classList.add('open');
+  });
+});
+document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+render(current);
+</script>
+</body>
+</html>

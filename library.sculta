@@ -1,0 +1,97 @@
+units("m")
+
+base = box(150, 100, 4)
+  | align_z0(-4)
+  | mat("base", color=(0.72, 0.58, 0.40), roughness=0.85)
+
+ground = box(140, 90, 0.5)
+  | align_z0(0)
+  | mat("lawn", color=(0.52, 0.64, 0.44), roughness=0.95)
+
+plaza = box(110, 34, 0.2)
+  | align_z0(0.5)
+  | move(0, -30, 0)
+  | mat("plaza", color=(0.80, 0.77, 0.70), roughness=0.9)
+
+plaza_line = box(110, 0.4, 0.05)
+  | align_z0(0.72)
+  | move(0, -14, 0)
+  | mat("inlay", color=(0.66, 0.50, 0.36), roughness=0.85)
+
+library = box(55, 36, 20)
+  | align_z0(0.5)
+  | move(0, 5, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+library_orange = box(6, 37, 20.2)
+  | align_z0(0.5)
+  | move(-27, 5, 0)
+  | mat("orange", color=(0.82, 0.38, 0.20), roughness=0.75)
+
+library_bands = box(55.8, 36.8, 0.8)
+  | align_z0(3.9)
+  | move(0, 5, 0)
+  | array(5, (0, 0, 3.9))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+library_glass = box(6, 1, 18)
+  | align_z0(1)
+  | move(0, -13.2, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+library_roof = box(56, 37, 0.6)
+  | align_z0(20.5)
+  | move(0, 5, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+library_trellis_post = box(0.5, 0.5, 3)
+  | align_z0(20.8)
+  | move(-25, -12, 0)
+  | array(6, (9, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+library_trellis_beam = box(47, 0.6, 0.6)
+  | align_z0(23.8)
+  | move(-1.5, -12, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+library_sign = box(1.4, 0.15, 1.8)
+  | align_z0(8)
+  | move(24, -13.2, 0)
+  | array(3, (0, 0, 2.4))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+library_door = box(8, 0.2, 4)
+  | align_z0(0.5)
+  | move(16, -13.2, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+training_center = box(20, 18, 22)
+  | align_z0(0.5)
+  | move(45, -2, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+training_center_roof = box(21, 19, 0.6)
+  | align_z0(22.5)
+  | move(45, -2, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+training_center_ribs = box(0.4, 1.0, 18)
+  | align_z0(2)
+  | move(35, -11.2, 0)
+  | array(6, (3, 0, 0))
+  | mat("orange", color=(0.82, 0.38, 0.20), roughness=0.75)
+
+_tree_round = cyl(0.35, 5, segs=24)
+  | align_z0(0.5)
+  | add(sphere(3), at=(0, 0, 6.5))
+  | mat("tree", color=(0.30, 0.45, 0.28), roughness=0.95)
+
+inst(_tree_round, at=[(-42, 0, 0), (-42, -18, 0), (-42, -36, 0), (24, -24, 0), (10, -28, 0), (50, -24, 0), (62, -5, 0), (-12, -24, 0)])
+
+_tree_pine = cyl(0.3, 4, segs=20)
+  | align_z0(0.5)
+  | add(cone(3, 0.3, 6.5), at=(0, 0, 3.6))
+  | mat("pine", color=(0.24, 0.38, 0.26), roughness=0.95)
+
+inst(_tree_pine, at=[(-32, -22, 0), (32, -22, 0)])

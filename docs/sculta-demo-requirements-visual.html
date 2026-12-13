@@ -1,0 +1,1318 @@
+<!--
+  topic: sculta-demo 项目需求对齐 — 校园沙盘对外展示页（新 UI，无可对照的既有页面）
+  questions reflected:
+    q1 迭代校园沙盘 · q2 对外展示 · q3 沿用现有约束 · q4 先展示后模型
+    q5 交互网页载体 · q6 低模彩色 · q7 本地运行 · q8 完整展示页
+    q9 学校师生 · q10 明显标注示意沙盘 · q11 单文件完全离线 · q12 四张图集
+    q13 七个热点 · q14 桌面与手机响应式 · q15 中文为主 · q16 浅色暖调
+    q17 ≤10 MB · q18 真机走查验收
+  assumed: none — 所有问题均已作答。
+  first cut: 无先前版本。行内 canvas 重绘的是简化后的沙盘场景，不是真实 GLB / PNG；
+  字体使用系统中文字体栈，无网络请求，无外部资源。右下角「预览」切换是设计评审用的，不属于页面本身。
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>番禺主校区 · 校园沙盘</title>
+<style>
+  :root{
+    --paper:#f5efe4;
+    --paper-deep:#efe6d6;
+    --card:#fffdf8;
+    --ink:#2b2620;
+    --ink-2:#5f574b;
+    --muted:#8a7e6c;
+    --line:#e6dccb;
+    --line-2:#d5c6af;
+    --wood:#c8a878;
+    --wood-ink:#8a6236;
+    --brick:#a9553c;
+    --green:#5f7a4e;
+    --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+  }
+  button{font:inherit;color:inherit}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--brick);outline-offset:2px}
+  .page{
+    container-type:inline-size;
+    background:var(--paper);
+    min-height:100vh;
+  }
+  .wrap{width:calc(100% - 56px);max-width:1160px;margin:0 auto}
+  .mono{font-family:var(--mono)}
+
+  /* header */
+  .site-head{border-bottom:1px solid var(--line)}
+  .head-in{height:70px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;min-width:0}
+  .brand-mark{
+    width:36px;height:36px;flex:none;border:1px solid var(--line-2);border-radius:10px;
+    background:var(--card);display:grid;place-items:center;
+  }
+  .brand-mark svg{width:21px;height:21px;stroke:var(--wood-ink);fill:none;stroke-width:1.2}
+  .brand-text{min-width:0}
+  .brand-text strong{display:block;font-size:14px;font-weight:600;letter-spacing:.02em;line-height:1.25}
+  .brand-text span{display:block;font-size:10.5px;color:var(--muted);letter-spacing:.06em;margin-top:3px;white-space:nowrap}
+  .head-nav{display:flex;align-items:center;gap:22px}
+  .head-nav a{
+    font-size:12.5px;color:var(--ink-2);text-decoration:none;padding:5px 0;
+    border-bottom:1px solid transparent;transition:border-color .15s,color .15s;
+  }
+  .head-nav a:hover{color:var(--ink);border-color:var(--wood)}
+
+  /* hero */
+  .hero{padding:46px 0 26px}
+  .hero-in{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.85fr);gap:52px;align-items:end}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:20px}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;
+    border:1px solid var(--line-2);background:rgba(255,253,248,.6);
+    font-size:10.5px;letter-spacing:.07em;color:var(--ink-2);white-space:nowrap;
+  }
+  .chip i{width:5px;height:5px;border-radius:50%;background:var(--wood);display:block}
+  .chip.warn{border-color:#cfae96;background:#fbf1e3;color:#7d4832}
+  .chip.warn i{background:var(--brick)}
+  h1{
+    margin:0;font-size:clamp(40px,6.5cqi,64px);line-height:1.04;letter-spacing:-.025em;font-weight:650;
+  }
+  h1 span{display:block;color:var(--wood-ink);font-weight:600}
+  .hero-side{padding-bottom:5px}
+  .lead{font-size:15px;line-height:1.85;color:var(--ink-2);margin:0 0 14px;max-width:410px}
+  .hero-fine{font-size:11.5px;line-height:1.6;color:var(--muted);margin:0;max-width:380px}
+
+  /* viewer */
+  .viewer{
+    background:var(--card);border:1px solid var(--line-2);border-radius:18px;overflow:hidden;
+    box-shadow:0 34px 60px -56px rgba(70,50,25,.55);
+    scroll-margin-top:16px;
+  }
+  .viewer-head{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    padding:13px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap;
+  }
+  .vh-title{display:flex;align-items:baseline;gap:10px}
+  .vh-title h2{font-size:15.5px;font-weight:600;margin:0;letter-spacing:.01em}
+  .vh-title span{font-size:10px;color:var(--muted);letter-spacing:.13em}
+  .seg{display:flex;gap:2px;padding:3px;background:#f2ebdf;border:1px solid var(--line);border-radius:9px}
+  .seg button{
+    appearance:none;border:0;background:transparent;border-radius:6px;
+    padding:6px 11px;font-size:11.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap;
+  }
+  .seg button:hover{color:var(--ink)}
+  .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(60,45,25,.13)}
+  .stage{
+    position:relative;aspect-ratio:16/9;min-height:360px;max-height:640px;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 16%,#fcf7ed 0%,#f2eadb 60%,#ece1cf 100%);
+    touch-action:none;cursor:grab;
+  }
+  .stage:active{cursor:grabbing}
+  #scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hotspots{position:absolute;inset:0;pointer-events:none;z-index:2}
+  .hotspot{
+    position:absolute;left:-100px;top:-100px;width:28px;height:28px;padding:0;margin:0;
+    border:0;background:transparent;transform:translate(-50%,-50%);pointer-events:auto;
+    cursor:pointer;visibility:hidden;
+  }
+  .hotspot .dot{
+    display:grid;place-items:center;width:26px;height:26px;border-radius:50%;
+    background:rgba(255,253,247,.95);border:1px solid #77644c;color:var(--ink);
+    font-family:var(--mono);font-size:10.5px;font-weight:600;line-height:1;
+    box-shadow:0 2px 0 rgba(60,45,25,.13),0 5px 14px rgba(60,45,25,.2);
+    transition:background .15s,color .15s,scale .15s;
+  }
+  .hotspot:hover .dot,.hotspot:focus-visible .dot{scale:1.09}
+  .hotspot.on .dot{background:var(--brick);border-color:var(--brick);color:#fff}
+  .hotspot .tag{
+    position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);
+    background:var(--ink);color:#fbf5e9;font-size:10.5px;letter-spacing:.03em;
+    padding:4px 8px;border-radius:6px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;
+  }
+  .hotspot:hover .tag,.hotspot:focus-visible .tag{opacity:1}
+  .stage-badge{
+    position:absolute;left:16px;top:15px;z-index:3;display:inline-flex;align-items:center;gap:7px;
+    padding:6px 10px;border-radius:999px;border:1px solid rgba(150,115,70,.32);
+    background:rgba(255,250,240,.84);color:#6a4b2c;font-size:10.5px;letter-spacing:.06em;
+    pointer-events:none;backdrop-filter:blur(6px);
+  }
+  .stage-badge::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--brick)}
+  .stage-hint{
+    position:absolute;right:17px;bottom:13px;z-index:3;pointer-events:none;
+    font-size:10px;letter-spacing:.05em;color:#7b6b56;
+    background:rgba(255,250,240,.62);padding:4px 8px;border-radius:6px;
+  }
+  .hint-touch{display:none}
+  .landmark-bar{
+    display:flex;align-items:baseline;gap:14px;padding:12px 19px;
+    border-top:1px solid var(--line);background:#fffcf5;min-height:60px;
+  }
+  .lb-index{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;color:var(--wood-ink);white-space:nowrap}
+  .lb-main{flex:1;display:flex;align-items:baseline;gap:12px;min-width:0}
+  .lb-name{font-size:13.5px;font-weight:600;white-space:nowrap}
+  .lb-desc{font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+  .lb-close{
+    appearance:none;border:0;background:transparent;color:var(--muted);cursor:pointer;
+    width:26px;height:26px;border-radius:50%;font-size:17px;line-height:1;flex:none;
+    display:grid;place-items:center;margin-left:auto;
+  }
+  .lb-close:hover{background:#f2eadc;color:var(--ink)}
+  .lb-close[hidden]{display:none}
+  .legend{display:flex;flex-wrap:wrap;align-items:center;gap:3px 4px;padding:9px 15px 11px;border-top:1px solid var(--line)}
+  .legend-label{font-size:9.5px;letter-spacing:.14em;color:var(--muted);margin:0 7px 0 4px}
+  .lm{
+    appearance:none;border:1px solid transparent;background:transparent;border-radius:7px;
+    display:inline-flex;align-items:center;gap:6px;padding:5px 8px;
+    font-size:11.5px;color:var(--ink-2);cursor:pointer;white-space:nowrap;
+  }
+  .lm b{font-family:var(--mono);font-size:9px;font-weight:500;color:var(--muted)}
+  .lm:hover{background:#f5eee2;color:var(--ink)}
+  .lm.on{background:#f3eadb;border-color:var(--line-2);color:var(--ink)}
+  .lm.on b{color:var(--brick)}
+
+  /* sections */
+  .section{padding-top:70px;scroll-margin-top:16px}
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:40px;margin-bottom:22px}
+  .section-head > div{max-width:640px}
+  .eyebrow{display:block;font-size:10px;letter-spacing:.17em;color:var(--wood-ink);margin-bottom:10px}
+  .section-head h2{font-size:clamp(23px,3.1cqi,32px);line-height:1.25;letter-spacing:-.015em;margin:0;font-weight:600}
+  .section-head p{font-size:12.5px;line-height:1.75;color:var(--ink-2);margin:0 0 3px;max-width:390px}
+
+  /* gallery */
+  .gallery{display:grid;grid-template-columns:1fr 1fr;gap:26px 18px}
+  .shot{margin:0;min-width:0}
+  .frame{
+    display:block;width:100%;aspect-ratio:3/2;padding:0;border:1px solid var(--line-2);
+    border-radius:12px;overflow:hidden;background:#f0e8da;cursor:zoom-in;position:relative;
+  }
+  .frame:hover{border-color:#b9a58a}
+  .frame canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .shot figcaption{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin-top:9px}
+  .shot figcaption b{font-size:12.5px;font-weight:600}
+  .shot figcaption span{font-size:10px;letter-spacing:.04em;color:var(--muted);white-space:nowrap}
+
+  /* about */
+  .about-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:16px}
+  .panel{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 22px 20px;min-width:0;
+  }
+  .panel h3{font-size:14px;font-weight:600;margin:0 0 12px;letter-spacing:.01em}
+  .panel p{font-size:12.5px;line-height:1.8;color:var(--ink-2);margin:0 0 10px}
+  .panel p:last-child{margin-bottom:0}
+  .factline{
+    display:flex;flex-wrap:wrap;gap:8px 12px;margin:16px 0 14px;padding:12px 0;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    font-family:var(--mono);font-size:10.5px;color:var(--ink-2);
+  }
+  .factline span{display:inline-flex;gap:6px;align-items:baseline}
+  .factline b{font-weight:600;color:var(--ink)}
+  .note{font-size:11px !important;line-height:1.7 !important;color:var(--muted) !important}
+  .swatches{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:4px}
+  .sw{display:flex;align-items:center;gap:9px;min-width:0}
+  .sw i{width:26px;height:26px;border-radius:7px;border:1px solid rgba(60,45,25,.14);flex:none;display:block}
+  .sw b{display:block;font-size:11px;font-weight:500;line-height:1.3}
+  .sw span{display:block;font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px;letter-spacing:.02em}
+  .panel-code{grid-column:1/-1;background:#2c2721;border-color:#2c2721;color:#f3ecdf;padding-bottom:18px}
+  .panel-code h3{color:#f3ecdf}
+  .panel-code .code-meta{font-family:var(--mono);font-size:9.5px;color:#b3a691;letter-spacing:.04em;margin:0 0 11px}
+  .panel-code pre{
+    margin:0;background:#231f1a;border:1px solid #453c31;border-radius:9px;
+    padding:14px 16px;overflow-x:auto;font-family:var(--mono);font-size:11px;line-height:1.8;color:#e9dfcc;
+  }
+  .panel-code pre .cm{color:#9d8f7a}
+  .panel-code .note{color:#b3a691 !important;margin-top:10px}
+
+  /* delivery */
+  .delivery{margin-top:74px;background:var(--paper-deep);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2)}
+  .delivery-in{display:grid;grid-template-columns:1.05fr .95fr;gap:44px;padding:42px 0 46px;align-items:start}
+  .delivery h2{font-size:clamp(23px,3.1cqi,31px);line-height:1.25;letter-spacing:-.015em;margin:0 0 13px;font-weight:600}
+  .delivery p{font-size:13px;line-height:1.8;color:var(--ink-2);margin:0 0 14px;max-width:450px}
+  .delivery .fine{font-size:11px;color:var(--muted);margin:0;max-width:430px;line-height:1.7}
+  .delivery-list{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:8px}
+  .delivery-list li{
+    display:flex;align-items:baseline;gap:13px;padding:11px 14px;border-radius:10px;
+    background:rgba(255,253,248,.62);border:1px solid rgba(180,150,110,.32);
+  }
+  .delivery-list b{font-size:12px;font-weight:600;min-width:78px;white-space:nowrap}
+  .delivery-list span{font-size:11.5px;line-height:1.5;color:var(--ink-2)}
+
+  /* footer */
+  .foot{padding:26px 0 34px}
+  .foot-in{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px;font-size:10.5px;line-height:1.6;color:var(--muted)}
+  .foot b{color:var(--ink-2);font-weight:500}
+  .foot .dotsep{display:inline-block;width:3px;height:3px;border-radius:50%;background:var(--line-2);margin:0 8px;vertical-align:middle}
+
+  /* preview chrome (design review only) */
+  .preview{position:fixed;right:12px;bottom:12px;z-index:60}
+  .preview button{
+    display:inline-flex;align-items:center;gap:7px;
+    background:rgba(43,38,32,.82);color:#f4eddf;border:1px solid rgba(255,255,255,.14);
+    border-radius:999px;padding:6px 11px;font-size:10px;letter-spacing:.07em;cursor:pointer;
+    box-shadow:0 6px 20px rgba(30,22,10,.24);backdrop-filter:blur(6px);
+  }
+  .preview button::before{
+    content:"";display:block;width:9px;height:13px;border:1px solid #d3c6b2;border-radius:2.5px;opacity:.9;
+  }
+  body.phone .preview button::before{width:13px;height:9px;border-radius:2px}
+  .preview button:hover{background:rgba(43,38,32,.96)}
+  body.phone{background:#e5dccb}
+  body.phone .page{
+    width:390px;margin:26px auto 70px;border-radius:26px;overflow:hidden;min-height:0;
+    box-shadow:0 0 0 1px #cdbfa8,0 28px 70px -22px rgba(60,45,25,.5);
+  }
+
+  /* lightbox */
+  .lightbox{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:22px}
+  .lightbox[hidden]{display:none}
+  .lightbox-backdrop{position:absolute;inset:0;border:0;padding:0;background:rgba(32,26,18,.56);cursor:zoom-out}
+  .lightbox-panel{
+    position:relative;z-index:1;width:min(1040px,100%);background:var(--card);
+    border:1px solid var(--line-2);border-radius:16px;padding:14px;
+    box-shadow:0 40px 100px -30px rgba(20,14,6,.6);
+  }
+  .lightbox-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:4px 4px 12px}
+  .lightbox-head b{display:block;font-size:14px;font-weight:600}
+  .lightbox-head span{display:block;font-size:10px;color:var(--muted);margin-top:3px;letter-spacing:.05em}
+  .lightbox-x{
+    appearance:none;border:0;background:transparent;color:var(--muted);width:30px;height:30px;
+    border-radius:50%;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none;
+  }
+  .lightbox-x:hover{background:#f2eadc;color:var(--ink)}
+  #lightboxCanvas{width:100%;height:min(64vh,600px);display:block;background:#f1e9da;border-radius:10px;border:1px solid var(--line)}
+  #lightboxNote{font-size:11.5px;line-height:1.7;color:var(--ink-2);margin:10px 4px 2px}
+
+  /* container breakpoints */
+  @container (max-width:900px){
+    .hero-in{grid-template-columns:1fr;gap:22px;align-items:start}
+    .hero-side{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;max-width:none}
+    .lead{max-width:520px}
+    .hero-fine{max-width:260px;text-align:right;flex:none}
+    .stage{min-height:320px}
+  }
+  @container (max-width:760px){
+    .wrap{width:calc(100% - 36px)}
+    .head-in{height:62px}
+    .head-nav{display:none}
+    .hero{padding:32px 0 20px}
+    .chips{margin-bottom:16px}
+    h1{font-size:clamp(38px,10.5cqi,54px)}
+    .hero-side{display:block}
+    .lead{max-width:none;font-size:13.5px;line-height:1.75}
+    .hero-fine{text-align:left;margin-top:10px;max-width:none}
+    .section{padding-top:52px}
+    .section-head{display:block;margin-bottom:16px}
+    .section-head p{max-width:none;margin-top:10px}
+    .stage{aspect-ratio:4/3;min-height:0;max-height:none}
+    .hint-mouse{display:none}
+    .hint-touch{display:inline}
+    .stage-badge{left:12px;top:12px;font-size:9.5px;padding:5px 8px}
+    .stage-hint{right:12px;bottom:10px;font-size:9px}
+    .landmark-bar{align-items:flex-start;gap:10px;padding:11px 14px;min-height:0}
+    .lb-index{margin-top:2px;font-size:9.5px}
+    .lb-main{display:block}
+    .lb-name{display:block;font-size:12.5px}
+    .lb-desc{display:block;margin-top:2px;font-size:11.5px}
+    .lb-close{margin-top:-3px}
+    .legend{padding:8px 10px 10px}
+    .legend-label{display:none}
+    .lm{font-size:10.5px;padding:4px 6px}
+    .gallery{grid-template-columns:1fr;gap:22px}
+    .about-grid{grid-template-columns:1fr}
+    .panel-code{grid-column:auto}
+    .delivery-in{grid-template-columns:1fr;gap:22px;padding:32px 0 36px}
+    .delivery-list b{min-width:72px;font-size:11px}
+    .delivery-list span{font-size:11px}
+    .foot{padding:22px 0 28px}
+    .foot-in{display:block}
+    .foot-in > span{display:block;margin-top:4px}
+    .lightbox{padding:12px}
+    #lightboxCanvas{height:min(56vh,460px)}
+    .swatches{grid-template-columns:1fr 1fr}
+  }
+  @container (max-width:460px){
+    .wrap{width:calc(100% - 28px)}
+    .chips{gap:5px}
+    .chip{font-size:9.5px;padding:4px 8px}
+    .viewer-head{padding:11px 12px;gap:9px}
+    .vh-title span{display:none}
+    .seg button{padding:5px 9px;font-size:10.5px}
+    .stage{aspect-ratio:4/3}
+    .swatches{grid-template-columns:1fr}
+    .about-grid{gap:12px}
+    .panel{padding:18px 16px}
+    .panel-code pre{font-size:10px;padding:12px}
+    .delivery-list li{gap:10px;align-items:flex-start;flex-direction:column}
+    .delivery-list b{min-width:0}
+  }
+  @media (max-width:720px){
+    .preview{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="page" id="top">
+  <header class="site-head">
+    <div class="wrap head-in">
+      <a class="brand" href="#top" aria-label="回到页首">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" role="presentation">
+            <path d="M12 3.2 20 7.6v8.8L12 20.8 4 16.4V7.6z"></path>
+            <path d="M4.3 7.7 12 12l7.7-4.3M12 12v8.6"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>广东女子职业技术学院</strong>
+          <span>番禺主校区 · 校园沙盘</span>
+        </span>
+      </a>
+      <nav class="head-nav" aria-label="页面导航">
+        <a href="#model">沙盘</a>
+        <a href="#gallery">图集</a>
+        <a href="#about">项目说明</a>
+      </nav>
+    </div>
+  </header>
+
+  <main data-q="q8">
+    <div class="wrap">
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-in">
+          <div class="hero-title" data-q="q1">
+            <div class="chips">
+              <span class="chip warn" data-q="q10"><i></i>示意沙盘 · 非测绘</span>
+              <span class="chip" data-q="q6">低模彩色</span>
+            </div>
+            <h1 id="page-title" data-q="q15">番禺主校区<span>校园沙盘</span></h1>
+          </div>
+          <div class="hero-side">
+            <p class="lead" data-q="q9">转动低模沙盘，从校门沿林荫大道走到图书馆。点开七处地标，认识校园的每一片。</p>
+            <p class="hero-fine">布局依公开资料推断，不用于测绘、导航或任何精确用途。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="viewer" id="model" data-q="q5" aria-labelledby="viewer-title">
+        <div class="viewer-head">
+          <div class="vh-title">
+            <h2 id="viewer-title">校园全景</h2>
+            <span>交互沙盘</span>
+          </div>
+          <div class="seg" role="group" aria-label="视角切换">
+            <button type="button" data-view="iso" class="on">ISO 视角</button>
+            <button type="button" data-view="top">顶视</button>
+            <button type="button" data-view="reset">复位</button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="scene" aria-label="可旋转的校园沙盘：拖动旋转，滚轮或双指缩放。">你的浏览器不支持 canvas。</canvas>
+          <div class="hotspots" id="hotspots" data-q="q13" aria-label="校园地标"></div>
+          <span class="stage-badge" data-q="q10">示意沙盘 · 非测绘</span>
+          <span class="stage-hint"><span class="hint-mouse">拖动旋转 · 滚轮缩放</span><span class="hint-touch">单指旋转 · 双指缩放</span></span>
+        </div>
+        <div class="landmark-bar" id="landmarkBar" aria-live="polite">
+          <span class="lb-index" id="barIndex">03 / 07</span>
+          <div class="lb-main">
+            <span class="lb-name" id="barName">图书馆</span>
+            <span class="lb-desc" id="barDesc">四层方形体块，南立面的玻璃中庭贯穿整栋，是轴线的对景。</span>
+          </div>
+          <button class="lb-close" id="barClose" type="button" aria-label="关闭地标说明">×</button>
+        </div>
+        <div class="legend" id="legend" data-q="q13">
+          <span class="legend-label">地标</span>
+        </div>
+      </section>
+
+      <section class="section" id="gallery" data-q="q12" aria-labelledby="gallery-title">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">渲染图集</span>
+            <h2 id="gallery-title">四张图，从全局看到细节</h2>
+          </div>
+          <p data-q="q4">这一轮先把展示做出来：用四张固定构图的图暴露沙盘的问题，再回到沙盘里改。</p>
+        </div>
+        <div class="gallery">
+          <figure class="shot">
+            <button class="frame" type="button" data-shot="0" aria-label="查看 ISO 主图大图">
+              <canvas></canvas>
+            </button>
+            <figcaption><b>ISO 主图</b><span>总览 · 2000 px</span></figcaption>
+          </figure>
+          <figure class="shot">
+            <button class="frame" type="button" data-shot="1" aria-label="查看顶视图大图">
+              <canvas></canvas>
+            </button>
+            <figcaption><b>顶视</b><span>平面布局 · 2000 px</span></figcaption>
+          </figure>
+          <figure class="shot">
+            <button class="frame" type="button" data-shot="2" aria-label="查看校门特写大图">
+              <canvas></canvas>
+            </button>
+            <figcaption><b>校门</b><span>特写 · GDWPC 1981</span></figcaption>
+          </figure>
+          <figure class="shot">
+            <button class="frame" type="button" data-shot="3" aria-label="查看图书馆与广场特写大图">
+              <canvas></canvas>
+            </button>
+            <figcaption><b>图书馆 / 广场</b><span>特写 · 轴线对景</span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="about" aria-labelledby="about-title">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">项目说明</span>
+            <h2 id="about-title">一座校园，99 个部件</h2>
+          </div>
+          <p>沙盘由一份参数化脚本生成。这里记下它的体量、配色与重建方式，方便复现，也方便继续迭代。</p>
+        </div>
+        <div class="about-grid">
+          <article class="panel">
+            <h3>怎么建成的</h3>
+            <p>番禺主校区沙盘用 sculta-3d 0.4.6 建成。99 个部件与 67 个实例全部写在 <span class="mono">gzwpc.sculta</span> 里，导出为 GLB 与 ISO / 顶视 / 四视图渲染图。</p>
+            <p>低模彩色靠体量、纯色和光影辨认：建筑是简化板楼与体块，配景只保留道路、树木、人物和车辆剪影。</p>
+            <div class="factline">
+              <span>底座 <b>420 × 320</b> m</span>
+              <span>校园 <b>380 × 280</b> m</span>
+              <span>GLB <b>516 KB</b></span>
+              <span>ISO <b>2000 px</b></span>
+            </div>
+            <p class="note" data-q="q3">沙盘内的 text3d 只能刻 ASCII：校门牌匾写作 GDWPC 1981，中文校名留在页面上。</p>
+          </article>
+          <article class="panel" data-q="q16">
+            <h3>色板</h3>
+            <p>低模彩色的八个主色，页面沿用其中的暖白与浅木。</p>
+            <div class="swatches">
+              <div class="sw"><i style="background:#E8E2D6"></i><div><b>建筑暖白</b><span>#E8E2D6</span></div></div>
+              <div class="sw"><i style="background:#8C8478"></i><div><b>屋顶暖灰</b><span>#8C8478</span></div></div>
+              <div class="sw"><i style="background:#3E5C6E"></i><div><b>玻璃深蓝</b><span>#3E5C6E</span></div></div>
+              <div class="sw"><i style="background:#B5654A"></i><div><b>砖红点缀</b><span>#B5654A</span></div></div>
+              <div class="sw"><i style="background:#9CB380"></i><div><b>草地</b><span>#9CB380</span></div></div>
+              <div class="sw"><i style="background:#D9D2C5"></i><div><b>铺装</b><span>#D9D2C5</span></div></div>
+              <div class="sw"><i style="background:#C8A878"></i><div><b>浅木底座</b><span>#C8A878</span></div></div>
+              <div class="sw"><i style="background:#4FA3B8"></i><div><b>泳池水面</b><span>#4FA3B8</span></div></div>
+            </div>
+          </article>
+          <article class="panel panel-code">
+            <h3>重建</h3>
+            <p class="code-meta">在项目目录内运行 · sculta-3d 0.4.6 · Sculta-Pipe</p>
+            <pre><code><span class="cm"># 沙盘、ISO 主图与 SVG 蓝图</span>
+npx -y sculta-3d eval --scene --strict --unit m \
+  --out gzwpc.glb --render gzwpc-iso.png --view iso --size 2000 \
+  --draw gzwpc.svg gzwpc.sculta
+
+<span class="cm"># 顶视与四视图</span>
+npx -y sculta-3d render --scene --size 2000 --view top \
+  --out gzwpc-top.png gzwpc.sculta</code></pre>
+            <p class="note">GLB 与 PNG 都只是产物；可编辑的源是 gzwpc.sculta。</p>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <section class="delivery" data-q="q11" aria-labelledby="delivery-title">
+      <div class="wrap delivery-in">
+        <div>
+          <span class="eyebrow">交付方式</span>
+          <h2 id="delivery-title">一个文件，双击就能看</h2>
+          <p>沙盘、四张图与查看器都封装在一个 HTML 文件里。发给同学，不用联网，也不用安装任何东西。</p>
+          <p class="fine" data-q="q7">开发时用本机静态服务预览；分发时只带走这一个文件。</p>
+        </div>
+        <ul class="delivery-list">
+          <li data-q="q17"><b>≤ 10 MB</b><span>沙盘、图集与查看器库全部内嵌，图片按 2000 px 上限压缩。</span></li>
+          <li data-q="q14"><b>桌面 / 手机</b><span>两种视口各自排版，查看器与热点都支持触控。</span></li>
+          <li data-q="q18"><b>真机走查</b><span>交付前在桌面与手机各完整走一遍。</span></li>
+          <li data-q="q2"><b>对外展示</b><span>面向师生、家长与来访者的完整版页面。</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <span><b>广东女子职业技术学院 · 番禺主校区校园沙盘</b></span>
+      <span>示意布局，非测绘还原<span class="dotsep"></span>中文校名仅出现在页面上</span>
+      <span>sculta-3d 0.4.6<span class="dotsep"></span>单文件离线版</span>
+    </div>
+  </footer>
+</div>
+
+<div class="preview">
+  <button type="button" id="previewToggle" aria-pressed="false" aria-label="切换到手机预览">手机预览</button>
+</div>
+
+<div class="lightbox" id="lightbox" hidden>
+  <button type="button" class="lightbox-backdrop" id="lightboxBackdrop" aria-label="关闭大图"></button>
+  <div class="lightbox-panel" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle">
+    <div class="lightbox-head">
+      <div>
+        <b id="lightboxTitle">ISO 主图</b>
+        <span id="lightboxMeta">总览 · 2000 px</span>
+      </div>
+      <button type="button" class="lightbox-x" id="lightboxClose" aria-label="关闭大图">×</button>
+    </div>
+    <canvas id="lightboxCanvas" aria-label="放大的渲染图"></canvas>
+    <p id="lightboxNote"></p>
+  </div>
+</div>
+
+<script>
+/* scene + page behaviour */
+(() => {
+  "use strict";
+
+  const TAU = Math.PI * 2;
+  const RAD = Math.PI / 180;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const C = {
+    wood: "#c8a878",
+    lawn: "#9cb380",
+    road: "#5a5a5a",
+    plaza: "#d9d2c5",
+    inlay: "#b98d63",
+    wall: "#e8e2d6",
+    wall2: "#e0d8c7",
+    roof: "#8c8478",
+    glass: "#3e5c6e",
+    glass2: "#4a6a7c",
+    dormA: "#dcc8aa",
+    dormB: "#c2ccb8",
+    gym: "#d6d1c2",
+    deck: "#e6e0d3",
+    pool: "#4fa3b8",
+    field: "#5b8448",
+    track: "#a85a49",
+    court: "#4d7a8a",
+    line: "#f1eee5",
+    stone: "#cbc7bd",
+    tree: "#71915e",
+    tree2: "#5f7f52",
+    tree3: "#7e9d68",
+    pine: "#4f6b49",
+    pine2: "#5a7a51",
+    trunk: "#8a6a4c",
+    flag: "#a8352b",
+    personA: "#a55c6b",
+    personB: "#4e7796",
+    car: "#d7d3ca",
+    gold: "#d6b579",
+    dark: "#38332c",
+    metal: "#b9b3a7"
+  };
+
+  const L = [0.18, -0.55, 0.815];
+
+  function rgb(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function lit(hex, nx, ny, nz) {
+    const c = rgb(hex);
+    const d = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
+    const k = 0.70 + 0.34 * d;
+    return "rgb(" + Math.min(255, c[0] * k | 0) + "," + Math.min(255, c[1] * k | 0) + "," + Math.min(255, c[2] * k | 0) + ")";
+  }
+
+  function boxFaces(cx, cy, z0, w, d, h, color) {
+    const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2, z1 = z0 + h;
+    return [
+      { p: [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], n: [0, 0, 1], c: lit(color, 0, 0, 1) },
+      { p: [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], n: [0, -1, 0], c: lit(color, 0, -1, 0) },
+      { p: [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], n: [1, 0, 0], c: lit(color, 1, 0, 0) },
+      { p: [[x1, y1, z0], [x0, y1, z0], [x0, y1, z1], [x1, y1, z1]], n: [0, 1, 0], c: lit(color, 0, 1, 0) },
+      { p: [[x0, y1, z0], [x0, y0, z0], [x0, y0, z1], [x0, y1, z1]], n: [-1, 0, 0], c: lit(color, -1, 0, 0) }
+    ];
+  }
+  function prismFaces(cx, cy, z0, rB, rT, h, sides, color, phase) {
+    const z1 = z0 + h, bot = [], top = [];
+    phase = phase || 0;
+    for (let i = 0; i < sides; i++) {
+      const a = phase + i / sides * TAU;
+      bot.push([cx + Math.cos(a) * rB, cy + Math.sin(a) * rB, z0]);
+      top.push([cx + Math.cos(a) * rT, cy + Math.sin(a) * rT, z1]);
+    }
+    const out = [];
+    if (rT > 0.001) out.push({ p: top, n: [0, 0, 1], c: lit(color, 0, 0, 1) });
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides;
+      const a = phase + (i + 0.5) / sides * TAU;
+      const nx = Math.cos(a), ny = Math.sin(a);
+      if (rT > 0.001) out.push({ p: [bot[i], bot[j], top[j], top[i]], n: [nx, ny, 0], c: lit(color, nx, ny, 0) });
+      else out.push({ p: [bot[i], bot[j], [cx, cy, z1]], n: [nx, ny, 0.42], c: lit(color, nx, ny, 0.42) });
+    }
+    return out;
+  }
+
+  const SOLIDS = [];
+  function addSolid(faces) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const f of faces) for (const p of f.p) {
+      if (p[0] < x0) x0 = p[0];
+      if (p[0] > x1) x1 = p[0];
+      if (p[1] < y0) y0 = p[1];
+      if (p[1] > y1) y1 = p[1];
+      if (p[2] < z0) z0 = p[2];
+      if (p[2] > z1) z1 = p[2];
+    }
+    SOLIDS.push({ faces, x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, cz: (z0 + z1) / 2 });
+  }
+
+  const FLATS = [];
+  function flatRect(cx, cy, w, d, z, color) {
+    const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - d / 2, y1 = cy + d / 2;
+    FLATS.push({ pts: [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], color });
+  }
+  function flatEllipse(cx, cy, rx, ry, z, color, sides, phase) {
+    const pts = [];
+    sides = sides || 32;
+    phase = phase || 0;
+    for (let i = 0; i < sides; i++) {
+      const a = phase + i / sides * TAU;
+      pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, z]);
+    }
+    FLATS.push({ pts, color });
+  }
+
+  /* ---------- campus scene (simplified from gzwpc.sculta) ---------- */
+  const walls = [
+    [0, 62, 48, 30, 20, C.wall],          // library
+    [-52, 62, 26, 22, 18, C.wall2],       // administration
+    [52, 62, 26, 22, 18, C.wall2],        // laboratory
+    [58, -55, 18, 60, 26, C.wall],        // teaching A
+    [-58, -55, 18, 60, 26, C.wall],       // teaching B
+    [120, 45, 44, 26, 16, C.wall2],       // art building
+    [152, 100, 40, 24, 14, C.wall2],      // training centre
+    [-135, 122, 34, 20, 12, C.wall]       // canteen
+  ];
+  for (const [cx, cy, w, d, h, col] of walls) {
+    const f = [];
+    f.push(...boxFaces(cx, cy, 0.5, w, d, h, col));
+    const bands = (cx === 0 && cy === 62) ? 0 : (w > 34 ? 3 : 4);
+    for (let i = 0; i < bands; i++) {
+      const z = 3.2 + i * (h / (bands + 0.7));
+      f.push(...boxFaces(cx, cy, z, w + 0.7, d + 0.7, 0.8, C.glass));
+    }
+    if (cx === 0 && cy === 62) {
+      f.push(...boxFaces(0, 46.4, 3.5, 14, 1.4, 16, C.glass2)); // library glass atrium
+      f.push(...boxFaces(0, 62, 20.5, 50, 32, 0.9, C.roof));
+      f.push(...boxFaces(0, 62, 21.4, 16, 18, 4, C.wall));
+      f.push(...boxFaces(0, 62, 25.4, 16.8, 18.8, 0.6, C.roof));
+    } else if (cx === 152 && cy === 100) {
+      f.push(...boxFaces(cx, cy, h + 0.5, w + 1, d + 1, 0.8, C.roof));
+    } else if (cx === -135 && cy === 122) {
+      f.push(...boxFaces(cx, cy, 0.5 + h, w + 1, d + 1, 0.9, C.roof));
+    } else if (cx !== 0) {
+      f.push(...boxFaces(cx, cy, 0.5 + h, w + 1, d + 1, 0.8, C.roof));
+    }
+    addSolid(f);
+  }
+
+  // gate
+  {
+    const f = [];
+    f.push(...boxFaces(-13, -133, 0.5, 4, 4, 10, C.wall));
+    f.push(...boxFaces(13, -133, 0.5, 4, 4, 10, C.wall));
+    f.push(...boxFaces(0, -133, 10.5, 30, 3.5, 3.4, C.wall));
+    f.push(...boxFaces(-40.5, -133, 0.5, 47, 1.2, 3, C.wall2));
+    f.push(...boxFaces(40.5, -133, 0.5, 47, 1.2, 3, C.wall2));
+    f.push(...boxFaces(-26, -126, 0.5, 9, 9, 4.2, C.wall));
+    f.push(...boxFaces(26, -126, 0.5, 9, 9, 4.2, C.wall));
+    f.push(...boxFaces(0, -134.9, 11.2, 22, 0.5, 2.6, C.dark));
+    f.push(...boxFaces(0, -135.2, 12.1, 18, 0.3, 0.45, C.gold));
+    addSolid(f);
+  }
+  // west service gate
+  {
+    const f = [];
+    f.push(...boxFaces(-188, -47, 0.5, 3, 3, 6, C.wall));
+    f.push(...boxFaces(-188, -33, 0.5, 3, 3, 6, C.wall));
+    f.push(...boxFaces(-188, -40, 6.5, 3, 17, 2, C.wall));
+    addSolid(f);
+  }
+  // gym with ribs
+  {
+    const f = [];
+    f.push(...boxFaces(125, -85, 0.5, 80, 60, 20, C.gym));
+    f.push(...boxFaces(125, -85, 20.5, 82, 62, 1.2, C.roof));
+    for (let i = 0; i < 7; i++) f.push(...boxFaces(92 + i * 11, -115.3, 0.5, 0.9, 0.9, 14.5, C.metal));
+    addSolid(f);
+  }
+  // track stands
+  {
+    const f = [];
+    f.push(...boxFaces(-164, -85, 0.5, 5, 44, 1.5, C.stone));
+    f.push(...boxFaces(-168.5, -85, 0.5, 5, 44, 3, C.stone));
+    f.push(...boxFaces(-173, -85, 0.5, 5, 44, 4.5, C.stone));
+    addSolid(f);
+  }
+  // dorms
+  const dormDefs = [
+    [-165, 10, C.dormA], [-120, 10, C.dormB], [-165, 40, C.dormB], [-120, 40, C.dormA],
+    [-165, 70, C.dormA], [-120, 70, C.dormB], [-165, 100, C.dormB], [-120, 100, C.dormA]
+  ];
+  for (const [cx, cy, col] of dormDefs) {
+    const f = [];
+    f.push(...boxFaces(cx, cy, 0.5, 30, 12, 20, col));
+    for (let i = 0; i < 5; i++) f.push(...boxFaces(cx, cy, 4 + i * 3.6, 30.8, 12.8, 0.7, C.glass));
+    f.push(...boxFaces(cx, cy, 20.5, 30.8, 12.8, 0.55, C.roof));
+    addSolid(f);
+  }
+  // statue garden
+  {
+    const f = [];
+    f.push(...prismFaces(58, 12, 0.5, 6, 6, 0.9, 10, C.stone, 0.2));
+    f.push(...prismFaces(58, 12, 1.4, 5.2, 5.2, 0.3, 10, C.field, 0.2));
+    f.push(...boxFaces(58, 12, 1.7, 3.5, 3.5, 2.6, C.stone));
+    f.push(...prismFaces(58, 12, 4.3, 1.1, 0.15, 2.7, 7, C.stone, 0.1));
+    f.push(...prismFaces(58, 12, 7.0, 0.8, 0.45, 1.1, 6, C.stone, 0.1));
+    addSolid(f);
+  }
+  // flag
+  {
+    const f = [];
+    f.push(...prismFaces(0, 2.5, 0.5, 0.35, 0.35, 28, 8, C.metal));
+    f.push(...boxFaces(4.2, 2.5, 21.5, 8, 0.25, 5, C.flag));
+    addSolid(f);
+  }
+
+  // trees
+  const roundTrees = [
+    [-12, -104], [-12, -88], [-12, -72], [-12, -56], [-12, -40],
+    [12, -120], [12, -104], [12, -88], [12, -72], [12, -56], [12, -40],
+    [36, -24], [-36, -24], [36, 30], [-36, 30],
+    [-16, 41], [16, 41],
+    [150, 25], [150, 70], [95, 70], [95, -25],
+    [175, 25], [182, 75], [182, 105], [168, 120], [80, 120]
+  ];
+  roundTrees.forEach(([x, y], i) => {
+    const f = [];
+    f.push(...boxFaces(x, y, 0.5, 0.7, 0.7, 4.6, C.trunk));
+    f.push(...prismFaces(x, y, 4.2, 2.4, 3.3, 1.5, 7, i % 2 ? C.tree2 : C.tree, 0.3));
+    f.push(...prismFaces(x, y, 5.7, 3.3, 0.01, 3.3, 7, i % 3 ? C.tree : C.tree3, 0.3));
+    addSolid(f);
+  });
+  const pines = [
+    [-30, 132], [30, 132], [60, 132], [-182, 60], [-182, 90],
+    [182, -10], [182, 30], [88, -122], [110, -122], [140, -122],
+    [162, -122], [120, 132], [100, 110], [60, 100], [180, 125]
+  ];
+  pines.forEach(([x, y], i) => {
+    const f = [];
+    f.push(...boxFaces(x, y, 0.5, 0.65, 0.65, 4.2, C.trunk));
+    f.push(...prismFaces(x, y, 3.8, 3, 0.01, 5.6, 7, i % 2 ? C.pine2 : C.pine, 0.2));
+    addSolid(f);
+  });
+
+  // people
+  const people = [
+    [-5, -40], [5, -90], [5, -50], [0, -12], [8, 2], [-8, 10],
+    [12, 20], [-14, 25], [120, 30], [130, 10], [4, 28], [148, -2]
+  ];
+  people.forEach(([x, y], i) => {
+    addSolid(boxFaces(x, y, 0.5, 1.1, 1.1, 3, i % 2 ? C.personB : C.personA));
+    addSolid(prismFaces(x, y, 3.5, 0.55, 0.4, 0.7, 5, C.wall));
+  });
+
+  // cars
+  const cars = [[6.5, -95], [6.5, -80], [-6.5, -60], [52, 42], [57, 42], [120, 22], [70, 45]];
+  for (const [x, y] of cars) {
+    const f = [];
+    f.push(...boxFaces(x, y, 0.5, 1.9, 4.6, 1.4, C.car));
+    f.push(...boxFaces(x, y - 0.2, 1.9, 1.7, 2.5, 1.1, C.glass2));
+    addSolid(f);
+  }
+
+  // ---------- flat ground layer ----------
+  flatRect(0, 0, 380, 280, 0.5, C.lawn);
+  flatRect(0, -81.5, 18, 103, 0.52, C.road);
+  flatRect(-70, 18, 60, 8, 0.52, C.road);
+  flatRect(82.5, -50, 85, 8, 0.52, C.road);
+  flatRect(0, 2.5, 80, 65, 0.53, C.plaza);
+  flatEllipse(0, 2.5, 15, 15, 0.54, C.inlay, 32);
+  flatRect(63, -8, 46, 6, 0.52, C.plaza);
+  flatRect(120, 15, 6, 20, 0.52, C.plaza);
+
+  flatRect(100, -8, 29, 17, 0.53, C.line);
+  flatRect(100, -8, 27, 15, 0.535, C.court);
+  flatRect(140, -8, 29, 17, 0.53, C.line);
+  flatRect(140, -8, 27, 15, 0.535, C.court);
+
+  flatRect(125, -35, 38, 24, 0.52, C.deck);
+  flatRect(125, -35, 30, 16, 0.55, C.pool);
+  for (let i = 0; i < 4; i++) flatRect(125, -42 + i * 3.5, 28, 0.22, 0.56, C.line);
+
+  flatEllipse(-115, -85, 45, 30, 0.52, C.track, 48);
+  flatEllipse(-115, -85, 37.5, 23.5, 0.53, C.field, 48);
+  flatRect(-115, -85, 0.45, 36, 0.54, C.line);
+  flatEllipse(-115, -85, 6.2, 6.2, 0.54, C.line, 28);
+  flatEllipse(-115, -85, 5.7, 5.7, 0.545, C.field, 28);
+
+  // base-front plaque and compass
+  flatRect(0, -150, 180, 12, 0.03, C.dark);
+  flatRect(0, -150, 150, 1.4, 0.04, C.gold);
+  flatRect(0, -146.6, 96, 1.0, 0.04, C.gold);
+  flatEllipse(200, -150, 7, 7, 0.03, C.dark, 28);
+  flatEllipse(200, -150, 6.1, 6.1, 0.04, C.inlay, 28);
+  FLATS.push({ pts: [[200, -154.5, 0.05], [202.3, -149.7, 0.05], [200, -150.7, 0.05], [197.7, -149.7, 0.05]], color: C.flag });
+
+  /* ---------- camera + projection ---------- */
+  function camera(yaw, pitch) {
+    const y = yaw * RAD, p = pitch * RAD;
+    const cy = Math.cos(y), sy = Math.sin(y), cp = Math.cos(p), sp = Math.sin(p);
+    return { r: [-sy, cy, 0], u: [-cy * sp, -sy * sp, cp], f: [-cy * cp, -sy * cp, -sp] };
+  }
+  function transformFor(w, h, cam, target, zoom, fitBase) {
+    let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (const x of [-210, 210]) for (const y of [-160, 160]) for (const z of [0, 34]) {
+      const px = x - target[0], py = y - target[1], pz = z - target[2];
+      const sx = px * cam.r[0] + py * cam.r[1] + pz * cam.r[2];
+      const sy = px * cam.u[0] + py * cam.u[1] + pz * cam.u[2];
+      if (sx < minX) minX = sx;
+      if (sx > maxX) maxX = sx;
+      if (sy < minY) minY = sy;
+      if (sy > maxY) maxY = sy;
+    }
+    const baseScale = Math.min(w * 0.92 / (maxX - minX), h * 0.88 / (maxY - minY));
+    const scale = baseScale * zoom;
+    let ox, oy;
+    if (fitBase) {
+      ox = w / 2 - (minX + maxX) / 2 * scale;
+      oy = h / 2 + (minY + maxY) / 2 * scale;
+    } else {
+      ox = w / 2;
+      oy = h / 2;
+    }
+    return { scale, ox, oy };
+  }
+  function project(p, cam, tr, target) {
+    const x = p[0] - target[0], y = p[1] - target[1], z = p[2] - target[2];
+    const sx = x * cam.r[0] + y * cam.r[1] + z * cam.r[2];
+    const sy = x * cam.u[0] + y * cam.u[1] + z * cam.u[2];
+    return [tr.ox + sx * tr.scale, tr.oy - sy * tr.scale];
+  }
+
+  function drawFaces(ctx, faces, cam, tr, target) {
+    for (const f of faces) {
+      const n = f.n;
+      if (n[0] * -cam.f[0] + n[1] * -cam.f[1] + n[2] * -cam.f[2] <= 0.001) continue;
+      ctx.beginPath();
+      for (let i = 0; i < f.p.length; i++) {
+        const q = f.p[i];
+        const x = (q[0] - target[0]) * cam.r[0] + (q[1] - target[1]) * cam.r[1] + (q[2] - target[2]) * cam.r[2];
+        const y = (q[0] - target[0]) * cam.u[0] + (q[1] - target[1]) * cam.u[1] + (q[2] - target[2]) * cam.u[2];
+        const sx = tr.ox + x * tr.scale, sy = tr.oy - y * tr.scale;
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = f.c;
+      ctx.fill();
+      ctx.strokeStyle = f.c;
+      ctx.lineWidth = 0.45;
+      ctx.stroke();
+    }
+  }
+
+  function drawFlat(ctx, pts, cam, tr, target) {
+    ctx.beginPath();
+    for (let i = 0; i < pts.length; i++) {
+      const q = pts[i];
+      const x = (q[0] - target[0]) * cam.r[0] + (q[1] - target[1]) * cam.r[1] + (q[2] - target[2]) * cam.r[2];
+      const y = (q[0] - target[0]) * cam.u[0] + (q[1] - target[1]) * cam.u[1] + (q[2] - target[2]) * cam.u[2];
+      const sx = tr.ox + x * tr.scale, sy = tr.oy - y * tr.scale;
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.closePath();
+  }
+
+  function drawWorld(ctx, w, h, view) {
+    const target = view.target || [0, 0, 0];
+    const cam = camera(view.yaw, view.pitch);
+    const tr = transformFor(w, h, cam, target, view.zoom || 1, view.fit !== false);
+    ctx.clearRect(0, 0, w, h);
+
+    // soft studio halo under the base
+    const center = project([0, 0, -2], cam, tr, target);
+    const baseW = 420 * tr.scale;
+    ctx.save();
+    ctx.translate(center[0], center[1]);
+    ctx.scale(1, 0.4);
+    const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, baseW * 0.66);
+    grad.addColorStop(0, "rgba(92,66,36,0.16)");
+    grad.addColorStop(0.6, "rgba(92,66,36,0.06)");
+    grad.addColorStop(1, "rgba(92,66,36,0)");
+    ctx.beginPath();
+    ctx.arc(0, 0, baseW * 0.66, 0, TAU);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+
+    // base slab: sides then top
+    const base = boxFaces(0, 0, -4, 420, 320, 4, C.wood);
+    drawFaces(ctx, [base[1], base[2], base[3], base[4]], cam, tr, target);
+    drawFaces(ctx, [base[0]], cam, tr, target);
+
+    // ground decals
+    for (const f of FLATS) {
+      drawFlat(ctx, f.pts, cam, tr, target);
+      ctx.fillStyle = f.color;
+      ctx.fill();
+    }
+
+    // contact shadows
+    for (const o of SOLIDS) {
+      if ((o.x1 - o.x0) * (o.y1 - o.y0) < 6) continue;
+      drawFlat(ctx, shadowPts((o.x0 + o.x1) / 2 - 3, (o.y0 + o.y1) / 2 + 3, Math.max(0.8, (o.x1 - o.x0) * 0.31), Math.max(0.8, (o.y1 - o.y0) * 0.31)), cam, tr, target);
+      ctx.fillStyle = "rgba(74,55,32,0.085)";
+      ctx.fill();
+    }
+
+    // solids, far to near
+    const list = [];
+    for (const o of SOLIDS) {
+      const d = (o.cx - target[0]) * cam.f[0] + (o.cy - target[1]) * cam.f[1] + (o.cz - target[2]) * cam.f[2];
+      list.push({ o, d });
+    }
+    list.sort((a, b) => b.d - a.d);
+    for (const item of list) drawFaces(ctx, item.o.faces, cam, tr, target);
+
+    return { cam, tr };
+  }
+
+  function shadowPts(cx, cy, rx, ry) {
+    const pts = [];
+    for (let i = 0; i < 9; i++) {
+      const a = i / 9 * TAU;
+      pts.push([cx + Math.cos(a) * rx, cy + Math.sin(a) * ry, 0.62]);
+    }
+    return pts;
+  }
+
+  /* ---------- landmarks ---------- */
+  const LANDMARKS = [
+    { n: "校门", p: [0, -133, 15], d: "双柱与横梁撑起「GDWPC 1981」牌匾，是整条南北轴线的起点。" },
+    { n: "中心广场", p: [0, 2.5, 31], d: "环形铺装围住旗杆，连接教学楼、图书馆与宿舍区。" },
+    { n: "图书馆", p: [0, 62, 29], d: "四层方形体块，南立面的玻璃中庭贯穿整栋，是轴线的对景。" },
+    { n: "教学楼群", p: [58, -55, 30], d: "林荫大道两侧的 5–6 层板楼，水平窗带是最好认的特征。" },
+    { n: "宿舍群", p: [-142, 55, 26], d: "西北角的 8 栋宿舍，按蕙园、芷园、兰园等园名分色点缀。" },
+    { n: "体育馆 / 泳池", p: [125, -60, 28], d: "大跨度馆体与室外泳池相邻，占住校园的东南角。" },
+    { n: "操场", p: [-115, -85, 13], d: "西南角的跑道与西侧看台，是沙盘上最完整的一片运动区。" }
+  ];
+
+  const stage = document.getElementById("stage");
+  const canvas = document.getElementById("scene");
+  const hotspotsEl = document.getElementById("hotspots");
+  const legendEl = document.getElementById("legend");
+  const barIndex = document.getElementById("barIndex");
+  const barName = document.getElementById("barName");
+  const barDesc = document.getElementById("barDesc");
+  const barClose = document.getElementById("barClose");
+
+  const hotspotBtns = [];
+  const legendBtns = [];
+  for (let i = 0; i < LANDMARKS.length; i++) {
+    const lm = LANDMARKS[i];
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "hotspot";
+    b.setAttribute("aria-label", "地标 " + (i + 1) + "：" + lm.n);
+    b.innerHTML = '<span class="dot">' + (i + 1) + '</span><span class="tag">' + lm.n + '</span>';
+    b.addEventListener("click", () => select(i, true));
+    hotspotsEl.appendChild(b);
+    hotspotBtns.push(b);
+
+    const l = document.createElement("button");
+    l.type = "button";
+    l.className = "lm";
+    l.setAttribute("aria-label", "地标 " + (i + 1) + "：" + lm.n);
+    l.innerHTML = "<b>" + (i + 1) + "</b>" + lm.n;
+    l.addEventListener("click", () => select(i, true));
+    legendEl.appendChild(l);
+    legendBtns.push(l);
+  }
+
+  let selected = 2;
+  function syncSelection() {
+    hotspotBtns.forEach((b, i) => {
+      b.classList.toggle("on", i === selected);
+      b.setAttribute("aria-pressed", String(i === selected));
+    });
+    legendBtns.forEach((b, i) => {
+      b.classList.toggle("on", i === selected);
+      b.setAttribute("aria-pressed", String(i === selected));
+    });
+    if (selected >= 0) {
+      const lm = LANDMARKS[selected];
+      barIndex.textContent = String(selected + 1).padStart(2, "0") + " / 07";
+      barName.textContent = lm.n;
+      barDesc.textContent = lm.d;
+      barClose.hidden = false;
+      barClose.setAttribute("aria-label", "关闭 " + lm.n + " 的说明");
+    } else {
+      barIndex.textContent = "地标";
+      barName.textContent = "七处地标";
+      barDesc.textContent = "点选沙盘上的编号，或下方列表，查看一句话说明。";
+      barClose.hidden = true;
+    }
+  }
+  function select(i, toggle) {
+    if (toggle && selected === i) selected = -1;
+    else selected = i;
+    syncSelection();
+  }
+  barClose.addEventListener("click", () => { selected = -1; syncSelection(); });
+  syncSelection();
+
+  /* ---------- hero viewer ---------- */
+  const view = { yaw: -62, pitch: 36, zoom: 1, ty: -62, tp: 36, tz: 1 };
+  let heroW = 0, heroH = 0, dirty = true;
+  const ctx = canvas.getContext("2d");
+
+  function sizeHero() {
+    const r = stage.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    heroW = r.width;
+    heroH = r.height;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(heroW * dpr);
+    canvas.height = Math.round(heroH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dirty = true;
+  }
+
+  function drawHero() {
+    if (!heroW) return;
+    const res = drawWorld(ctx, heroW, heroH, view);
+    const target = [0, 0, 0];
+    for (let i = 0; i < LANDMARKS.length; i++) {
+      const p = project(LANDMARKS[i].p, res.cam, res.tr, target);
+      const b = hotspotBtns[i];
+      if (p[0] < -24 || p[0] > heroW + 24 || p[1] < 0 || p[1] > heroH + 20) {
+        b.style.visibility = "hidden";
+      } else {
+        b.style.visibility = "visible";
+        b.style.left = p[0] + "px";
+        b.style.top = p[1] + "px";
+      }
+    }
+  }
+
+  function loop() {
+    const k = reduced ? 1 : 0.18;
+    let moving = false;
+    if (Math.abs(view.ty - view.yaw) > 0.04 || Math.abs(view.tp - view.pitch) > 0.04 || Math.abs(view.tz - view.zoom) > 0.002) {
+      view.yaw += (view.ty - view.yaw) * k;
+      view.pitch += (view.tp - view.pitch) * k;
+      view.zoom += (view.tz - view.zoom) * k;
+      moving = true;
+      dirty = true;
+    }
+    if (dirty) {
+      drawHero();
+      dirty = false;
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function preset(kind) {
+    if (kind === "top") {
+      view.ty = -90;
+      view.tp = 87;
+      view.tz = 1.02;
+    } else {
+      view.ty = -62;
+      view.tp = 36;
+      view.tz = 1;
+    }
+    if (reduced) {
+      view.yaw = view.ty;
+      view.pitch = view.tp;
+      view.zoom = view.tz;
+    }
+    dirty = true;
+  }
+  function markSeg(kind) {
+    document.querySelectorAll(".seg [data-view]").forEach((b) => {
+      b.classList.toggle("on", b.dataset.view === kind && kind !== "reset");
+    });
+  }
+  document.querySelectorAll(".seg [data-view]").forEach((b) => {
+    b.addEventListener("click", () => {
+      if (b.dataset.view === "top") { preset("top"); markSeg("top"); }
+      else { preset("iso"); markSeg("iso"); }
+    });
+  });
+
+  // drag / pinch
+  const pointers = new Map();
+  let lastDist = 0, dragMoved = 0;
+  function pointerDistance() {
+    const a = [...pointers.values()];
+    return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+  }
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.target.closest("button")) return;
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dragMoved = 0;
+    lastDist = pointers.size === 2 ? pointerDistance() : 0;
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+      dragMoved += Math.abs(dx) + Math.abs(dy);
+      view.yaw -= dx * 0.28;
+      view.pitch = clamp(view.pitch + dy * 0.18, 16, 87);
+      view.ty = view.yaw;
+      view.tp = view.pitch;
+      markSeg(null);
+      dirty = true;
+    } else if (pointers.size === 2) {
+      const d = pointerDistance();
+      if (lastDist > 0) {
+        view.zoom = clamp(view.zoom * d / lastDist, 0.7, 2.8);
+        view.tz = view.zoom;
+        dirty = true;
+      }
+      lastDist = d;
+    }
+  });
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      if (dragMoved < 6 && !e.target.closest("button")) {
+        selected = -1;
+        syncSelection();
+      }
+      dragMoved = 0;
+      lastDist = 0;
+    }
+  }
+  stage.addEventListener("pointerup", endPointer);
+  stage.addEventListener("pointercancel", endPointer);
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    view.zoom = clamp(view.zoom * Math.exp(-e.deltaY * 0.0012), 0.7, 2.8);
+    view.tz = view.zoom;
+    dirty = true;
+  }, { passive: false });
+
+  new ResizeObserver(() => { sizeHero(); }).observe(stage);
+  requestAnimationFrame(() => { sizeHero(); drawHero(); });
+  loop();
+
+  /* ---------- gallery renders ---------- */
+  const VIEWS = [
+    { meta: "总览 · 2000 px", note: "从东南向看整座校园：校门在近端，图书馆压住轴线尽端。", view: { yaw: -58, pitch: 34, zoom: 1.04, fit: true } },
+    { meta: "平面布局 · 2000 px", note: "把轴线和分区放平：南门 — 林荫大道 — 中心广场 — 图书馆，四角各安其位。", view: { yaw: -90, pitch: 87, zoom: 1.04, fit: true } },
+    { meta: "特写 · GDWPC 1981", note: "双柱、横梁、牌匾与两侧门房；牌匾上刻着 GDWPC 1981。", view: { yaw: -78, pitch: 20, zoom: 5.0, target: [0, -126, 7], fit: false } },
+    { meta: "特写 · 轴线对景", note: "四层图书馆与中央玻璃中庭，面前是环形铺装与旗杆。", view: { yaw: -52, pitch: 30, zoom: 3.4, target: [0, 38, 10], fit: false } }
+  ];
+  const shotCanvases = [...document.querySelectorAll(".shot canvas")];
+  function paintShot(cv, i) {
+    const r = cv.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    cv.width = Math.round(r.width * dpr);
+    cv.height = Math.round(r.height * dpr);
+    const g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawWorld(g, r.width, r.height, VIEWS[i].view);
+  }
+  function paintGallery() {
+    shotCanvases.forEach((cv, i) => paintShot(cv, i));
+  }
+  new ResizeObserver(() => requestAnimationFrame(paintGallery)).observe(document.querySelector(".gallery"));
+  requestAnimationFrame(paintGallery);
+
+  const lightbox = document.getElementById("lightbox");
+  const lightboxCanvas = document.getElementById("lightboxCanvas");
+  const lightboxTitle = document.getElementById("lightboxTitle");
+  const lightboxMeta = document.getElementById("lightboxMeta");
+  const lightboxNote = document.getElementById("lightboxNote");
+  const shotTitles = ["ISO 主图", "顶视", "校门", "图书馆 / 广场"];
+
+  function openLightbox(i) {
+    lightboxTitle.textContent = shotTitles[i];
+    lightboxMeta.textContent = VIEWS[i].meta;
+    lightboxNote.textContent = VIEWS[i].note;
+    lightbox.hidden = false;
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => {
+      const r = lightboxCanvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const dpr = Math.min(devicePixelRatio || 1, 1.8);
+      lightboxCanvas.width = Math.round(r.width * dpr);
+      lightboxCanvas.height = Math.round(r.height * dpr);
+      const g = lightboxCanvas.getContext("2d");
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawWorld(g, r.width, r.height, VIEWS[i].view);
+    });
+  }
+  function closeLightbox() {
+    lightbox.hidden = true;
+    document.body.style.overflow = "";
+  }
+  document.querySelectorAll(".frame").forEach((btn) => {
+    btn.addEventListener("click", () => openLightbox(Number(btn.dataset.shot)));
+  });
+  document.getElementById("lightboxClose").addEventListener("click", closeLightbox);
+  document.getElementById("lightboxBackdrop").addEventListener("click", closeLightbox);
+
+  /* ---------- review-only device preview ---------- */
+  const previewToggle = document.getElementById("previewToggle");
+  previewToggle.addEventListener("click", () => {
+    const phone = !document.body.classList.contains("phone");
+    document.body.classList.toggle("phone", phone);
+    previewToggle.textContent = phone ? "桌面预览" : "手机预览";
+    previewToggle.setAttribute("aria-pressed", String(phone));
+    previewToggle.setAttribute("aria-label", phone ? "切换到桌面预览" : "切换到手机预览");
+    requestAnimationFrame(() => {
+      sizeHero();
+      drawHero();
+      paintGallery();
+    });
+  });
+})();
+</script>
+
+<script>
+/* grilling-ui linkage: copy verbatim */
+(() => {
+  const P = window.parent;
+  const st = document.createElement("style");
+  st.textContent = ".grill-hl{outline:2px solid #8a5a12;outline-offset:2px}";
+  document.head.appendChild(st);
+  addEventListener("message", (e) => {
+    if (e.source !== P || !e.data || !Array.isArray(e.data.highlight)) return;
+    const ids = e.data.highlight.filter((x) => /^q\d+$/.test(x));
+    document.querySelectorAll("[data-q]").forEach((el) => el.classList.toggle("grill-hl", ids.includes(el.dataset.q)));
+  });
+  addEventListener("click", (e) => { const r = e.target.closest("[data-q]"); if (r) P.postMessage({ clicked: r.dataset.q }, "*"); });
+  addEventListener("keydown", (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); P.postMessage({ key: "send" }, "*"); }
+    else if (e.key === "Escape") P.postMessage({ key: "escape" }, "*");
+  });
+})();
+</script>
+</body>
+</html>
