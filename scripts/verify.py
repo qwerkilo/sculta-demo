@@ -108,8 +108,20 @@ MAIN_REQUIRED_PARTS = [
     "canteen_roof_ac", "canteen3_roof_ac",
     # east gate + walls + drive (ticket 04)
     "east_drive", "east_wall_n", "east_wall_s",
-    # sports
-    "gym", "gym_roof", "gym_glass", "track", "field",
+    # sports (ticket 05): gym wave eave/truss/glass/red base, pool lanes,
+    # six track lanes + goals + stand canopy, third court + lines + fitness
+    # equipment, and the long low clinic.
+    "gym", "gym_base", "gym_roof", "gym_glass", "gym_ribs",
+    "gym_fascia_n", "gym_fascia_s", "gym_eave_truss", "gym_truss_top",
+    "gym_green_band", "gym_steps", "gym_door",
+    "pool_deck", "pool_water", "pool_lanes", "pool_start_block", "pool_end_strip",
+    "track", "field",
+    *[f"track_lane_{i}" for i in range(1, 7)],
+    "goal_w", "goal_e", "stand_canopy", "stand_canopy_fascia",
+    "court1", "court2", "court3",
+    "court1_line", "court2_line", "court3_line", "court3_border",
+    "fitness", "fitness_equipment",
+    "clinic", "clinic_band", "clinic_roof", "clinic_canopy",
     # P1/P2 landmarks from the research-driven detail pass
     "art", "shixun", "canteen", "canteen3",
 ]
