@@ -96,6 +96,18 @@ MAIN_REQUIRED_PARTS = [
     # eight dorm bodies and roofs
     *[f"dorm_body_{i}" for i in range(8)],
     *[f"dorm_roof_{i}" for i in range(8)],
+    # dorm roof equipment + courtyards (ticket 04)
+    "dorm_ac_0", "dorm_ac_15",
+    "tank_0", "tank_7",
+    "dorm_arch_0", "dorm_arch_11",
+    "bar_arch_0", "bar_arch_1", "bar_arch_2",
+    "dorm_court_tree_0", "dorm_court_tree_8",
+    "dorm_court_hedge_0", "dorm_court_hedge_2",
+    # canteens (ticket 04): entrance + roof kit
+    "canteen_canopy", "canteen_canopy_post", "canteen_door",
+    "canteen_roof_ac", "canteen3_roof_ac",
+    # east gate + walls + drive (ticket 04)
+    "east_drive", "east_wall_n", "east_wall_s",
     # sports
     "gym", "gym_roof", "gym_glass", "track", "field",
     # P1/P2 landmarks from the research-driven detail pass
@@ -500,6 +512,73 @@ def verify_west_axis(report: Report, glb: dict) -> None:
     )
 
 
+def verify_east_axis(report: Report, glb: dict) -> None:
+    """The east gate must open through the clear gap between dorm pairs 2 and 3."""
+    names = (
+        "east_beam", "east_pier_1", "east_pier_2", "east_drive",
+        "east_wall_n", "east_wall_s", "conn_2", "conn_3", "road_e",
+    )
+    bounds = glb["node_bounds"]
+    missing = [name for name in names if name not in bounds]
+    if missing:
+        report.add("model.east_axis", False, "missing: " + ", ".join(missing))
+        return
+
+    # GLB is Y-up: model y (north) is -z in the exported node bounds.
+    def y_range(name: str) -> tuple[float, float]:
+        low, high = bounds[name]
+        return -high[2], -low[2]
+
+    beam_lo, beam_hi = y_range("east_beam")
+    p1_lo, p1_hi = y_range("east_pier_1")
+    p2_lo, p2_hi = y_range("east_pier_2")
+    drive_lo, drive_hi = y_range("east_drive")
+    wall_n_lo = y_range("east_wall_n")[0]
+    wall_s_hi = y_range("east_wall_s")[1]
+    conn2_lo, conn2_hi = y_range("conn_2")
+    conn3_lo, conn3_hi = y_range("conn_3")
+
+    # Order the piers south -> north and take the clear opening between them.
+    south, north = sorted(
+        ((p1_lo, p1_hi), (p2_lo, p2_hi)), key=lambda pair: (pair[0] + pair[1]) / 2
+    )
+    opening_lo, opening_hi = south[1], north[0]
+    opening_width = opening_hi - opening_lo
+    beam_mid = (beam_lo + beam_hi) / 2
+    pier_x = [bounds[name][0][0] for name in ("east_pier_1", "east_pier_2")]
+    drive_x = (bounds["east_drive"][0][0], bounds["east_drive"][1][0])
+    road_e_hi = bounds["road_e"][1][0]
+
+    axis_ok = (
+        # gate sits in the ~8 m gap between pair 2 (y>=4) and pair 3 (y<=-4)
+        -2.0 <= beam_mid <= 2.0
+        and all(186.0 <= x <= 189.5 for x in pier_x)
+        # beam spans the full clear opening; opening is wide enough for a drive
+        and beam_lo <= opening_lo + 0.1
+        and beam_hi >= opening_hi - 0.1
+        and opening_width >= 5.0
+        # the opening itself is not covered by either dorm connector
+        and conn2_lo >= opening_hi - 0.5
+        and conn3_hi <= opening_lo + 0.5
+        # driveway runs through the opening and joins road_e to the gate
+        and opening_lo - 0.1 <= drive_lo
+        and drive_hi <= opening_hi + 0.1
+        and drive_x[0] <= road_e_hi + 0.5
+        and drive_x[1] >= 187.0
+        # boundary walls flank the opening, not the drive
+        and wall_n_lo >= opening_hi - 0.5
+        and wall_s_hi <= opening_lo + 0.5
+    )
+    report.add(
+        "model.east_axis",
+        axis_ok,
+        f"beam y {beam_lo:.1f}..{beam_hi:.1f} (mid {beam_mid:.1f}), "
+        f"opening y {opening_lo:.1f}..{opening_hi:.1f} ({opening_width:.1f} m), "
+        f"conn2 y {conn2_lo:.1f}..{conn2_hi:.1f}, conn3 y {conn3_lo:.1f}..{conn3_hi:.1f}, "
+        f"drive y {drive_lo:.1f}..{drive_hi:.1f} x {drive_x[0]:.1f}..{drive_x[1]:.1f}",
+    )
+
+
 def verify_model(report: Report, metrics: dict) -> None:
     # 1. scene lint ---------------------------------------------------------
     lint = run([*SCULTA, "lint", "--unit", "m", "gzwpc.sculta"], "model-lint", timeout=300)
@@ -582,6 +661,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                 else "missing: " + ", ".join(missing[:8]),
             )
             verify_west_axis(report, glb)
+            verify_east_axis(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
             report.add("model.bbox", False, "GLB could not be parsed")
