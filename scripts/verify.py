@@ -124,6 +124,18 @@ MAIN_REQUIRED_PARTS = [
     "clinic", "clinic_band", "clinic_roof", "clinic_canopy",
     # P1/P2 landmarks from the research-driven detail pass
     "art", "shixun", "canteen", "canteen3",
+    # landscape + sculptures + props (ticket 06): white bust (identity
+    # unverified), flute statue, pond + black portal frames, green layers.
+    "bust_base", "bust_plinth", "bust_shoulders", "bust_head",
+    "bust_hedge", "bust_flower",
+    "flute_base", "flute_seat", "flute_body", "flute_legs",
+    "flute_head", "flute_arms", "flute_tube",
+    "water_feature", "water_edge", "paifang_1", "paifang_2", "paifang_3",
+    "water_lily",
+    "entry_hedge_e", "south_hedge",
+    # title plate + compass stay legible on the base
+    "title_plaque", "title_text",
+    "compass_ring", "compass_face", "compass_arrow", "compass_n",
 ]
 
 GATE_REQUIRED_PARTS = [
@@ -591,6 +603,181 @@ def verify_east_axis(report: Report, glb: dict) -> None:
     )
 
 
+TREE_TEMPLATES = ("tree_round", "tree_pine", "dorm_court_tree", "palm")
+
+# Radar/flat-areas that landscape instance centres must stay off. Coordinates
+# are model metres (GLB z is -y); the fan plaza is approximated by its widest
+# extent south of the gate line.
+NO_TREE_RECTS = [
+    ("fan plaza", -42.0, 42.0, 98.0, 140.0),
+    ("road_drive", 0.5, 7.5, 100.0, 140.0),
+    ("road_ew", -100.0, 120.0, 56.5, 63.5),
+    ("road_w", -105.5, -98.5, -50.0, 60.0),
+    ("road_e", 118.5, 125.5, -50.0, 60.0),
+    ("road_ns", 6.5, 13.5, -55.0, 60.0),
+    ("road_s", -70.0, 120.0, -58.5, -51.5),
+    ("road_dorm", 122.0, 152.0, 26.5, 33.5),
+    ("road_west", -139.0, -99.0, 26.5, 33.5),
+    ("west_drive", -188.0, -139.0, 26.5, 33.5),
+    ("east_drive", 122.0, 188.0, -3.0, 3.0),
+    ("courts", 25.5, 114.5, -38.5, -21.5),
+    ("fitness", 79.0, 91.0, -49.0, -41.0),
+    ("track", -170.0, -80.0, -125.0, -65.0),
+    ("pool", -59.0, -11.0, -109.0, -81.0),
+    ("gym", -10.0, 60.0, -122.5, -67.5),
+]
+
+
+def instance_names(glb: dict, templates) -> list[str]:
+    """Instance nodes are exported as ``<template>_<n>`` (templates drop the _)."""
+    pattern = re.compile(r"^(?:" + "|".join(re.escape(t) for t in templates) + r")_\d+$")
+    return sorted(name for name in glb["names"] if pattern.match(name))
+
+
+def model_xy_range(glb: dict, name: str) -> tuple[float, float, float, float]:
+    """Axis-aligned footprint of a node in model coordinates (x, y)."""
+    low, high = glb["node_bounds"][name]
+    return (low[0], high[0], -high[2], -low[2])
+
+
+def inner_centre(rect: tuple[float, float, float, float]) -> tuple[float, float]:
+    x0, x1, y0, y1 = rect
+    return ((x0 + x1) / 2, (y0 + y1) / 2)
+
+
+def verify_greenery(report: Report, glb: dict) -> None:
+    """Ticket 06: tree/palm density reads 'more trees than buildings'."""
+    bounds = glb["node_bounds"]
+    trees = instance_names(glb, ("tree_round", "tree_pine", "dorm_court_tree"))
+    palms = instance_names(glb, ("palm",))
+    trees = [name for name in trees if name in bounds]
+    palms = [name for name in palms if name in bounds]
+    loose = [
+        name for name in trees + palms
+        if not 0.35 <= bounds[name][0][1] <= 0.75
+    ]
+    on_flat = []
+    for name in trees + palms:
+        cx, cy = inner_centre(model_xy_range(glb, name))
+        for label, x0, x1, y0, y1 in NO_TREE_RECTS:
+            if x0 <= cx <= x1 and y0 <= cy <= y1:
+                on_flat.append(f"{name}@{label}")
+                break
+    density_ok = len(trees) >= 90 and len(palms) >= 15
+    report.add(
+        "model.greenery",
+        density_ok and not loose and not on_flat,
+        f"{len(trees)} trees (round/pine/courtyard) + {len(palms)} palms; "
+        f"grounded={len(trees) + len(palms) - len(loose)}/{len(trees) + len(palms)}; "
+        + (f"on paving/roads: {', '.join(on_flat[:4])}" if on_flat else "clear of roads/plaza/sports flats"),
+    )
+
+
+def verify_props(report: Report, glb: dict) -> None:
+    """Ticket 06: a moderate, grounded crowd of people and cars."""
+    bounds = glb["node_bounds"]
+    people = [name for name in instance_names(glb, ("person_a", "person_b")) if name in bounds]
+    cars = [name for name in instance_names(glb, ("car",)) if name in bounds]
+    loose = [
+        name for name in people + cars
+        if not 0.4 <= bounds[name][0][1] <= 0.75
+    ]
+    count_ok = 18 <= len(people) <= 40 and 8 <= len(cars) <= 18
+    report.add(
+        "model.props",
+        count_ok and not loose,
+        f"people={len(people)} cars={len(cars)}; "
+        + (f"not grounded: {', '.join(loose[:4])}" if loose else "all grounded"),
+    )
+
+
+def verify_landscape(report: Report, glb: dict) -> None:
+    """Ticket 06: sculptures/water are present, grounded, schematic and placed."""
+    bounds = glb["node_bounds"]
+    required = (
+        "bust_base", "bust_plinth", "bust_shoulders", "bust_head",
+        "flute_base", "flute_body", "flute_head", "flute_tube",
+        "water_feature", "paifang_1", "paifang_2", "paifang_3",
+    )
+    missing = [name for name in required if name not in bounds]
+    if missing:
+        report.add("model.landscape", False, "missing: " + ", ".join(missing))
+        return
+
+    def top(name: str) -> float:
+        return bounds[name][1][1]
+
+    def bottom(name: str) -> float:
+        return bounds[name][0][1]
+
+    bust_bottom = bottom("bust_base")
+    bust_top = top("bust_head")
+    flute_bottom = bottom("flute_base")
+    flute_top = max(top("flute_head"), top("flute_tube"))
+    paifang_top = max(top(name) for name in ("paifang_1", "paifang_2", "paifang_3"))
+    water_top = top("water_feature")
+
+    bust_x, bust_y = inner_centre(model_xy_range(glb, "bust_base"))
+    flute_x, flute_y = inner_centre(model_xy_range(glb, "flute_base"))
+    water_rect = model_xy_range(glb, "water_feature")
+    water_x, water_y = inner_centre(water_rect)
+    px0, px1, py0, py1 = water_rect
+    portals_in_water = all(
+        px0 - 0.5 <= inner_centre(model_xy_range(glb, name))[0] <= px1 + 0.5
+        and py0 - 0.5 <= inner_centre(model_xy_range(glb, name))[1] <= py1 + 0.5
+        for name in ("paifang_1", "paifang_2", "paifang_3")
+    )
+
+    geometry_ok = (
+        0.4 <= bust_bottom <= 0.75
+        and 2.0 <= bust_top <= 3.6
+        and 0.4 <= flute_bottom <= 0.75
+        and 2.0 <= flute_top <= 3.2
+        and 3.0 <= paifang_top <= 5.0
+        and water_top <= 1.2
+    )
+    # library forecourt bust; pond west of the library; flute on the south lawn
+    placement_ok = (
+        50.0 <= bust_x <= 75.0 and 104.0 <= bust_y <= 125.0
+        and 25.0 <= water_x <= 55.0 and 66.0 <= water_y <= 96.0
+        and 45.0 <= flute_x <= 90.0 and 35.0 <= flute_y <= 62.0
+        and portals_in_water
+    )
+    report.add(
+        "model.landscape",
+        geometry_ok and placement_ok,
+        f"bust {bust_bottom:.1f}-{bust_top:.1f} m at ({bust_x:.1f},{bust_y:.1f}); "
+        f"flute {flute_bottom:.1f}-{flute_top:.1f} m at ({flute_x:.1f},{flute_y:.1f}); "
+        f"pond top {water_top:.1f} m at ({water_x:.1f},{water_y:.1f}); "
+        f"paifang top {paifang_top:.1f} m, in-pond={portals_in_water}",
+    )
+
+
+def verify_title_compass(report: Report, glb: dict) -> None:
+    """Ticket 06: the base title plate and compass stay present and legible."""
+    bounds = glb["node_bounds"]
+    names = ("title_plaque", "title_text", "compass_ring", "compass_face",
+             "compass_arrow", "compass_n")
+    missing = [name for name in names if name not in bounds]
+    if missing:
+        report.add("model.title_compass", False, "missing: " + ", ".join(missing))
+        return
+    title_low, title_high = bounds["title_text"]
+    compass_low, compass_high = bounds["compass_ring"]
+    title_width = title_high[0] - title_low[0]
+    n_width = bounds["compass_n"][1][0] - bounds["compass_n"][0][0]
+    compass_width = compass_high[0] - compass_low[0]
+    on_base = all(
+        bounds[name][0][1] <= 0.6 for name in ("title_text", "compass_face", "compass_n")
+    )
+    report.add(
+        "model.title_compass",
+        title_width >= 20.0 and compass_width >= 10.0 and n_width >= 2.4 and on_base,
+        f"title text {title_width:.1f} m wide; compass {compass_width:.1f} m "
+        f"(N glyph {n_width:.1f} m); on base={on_base}",
+    )
+
+
 def verify_model(report: Report, metrics: dict) -> None:
     # 1. scene lint ---------------------------------------------------------
     lint = run([*SCULTA, "lint", "--unit", "m", "gzwpc.sculta"], "model-lint", timeout=300)
@@ -674,10 +861,17 @@ def verify_model(report: Report, metrics: dict) -> None:
             )
             verify_west_axis(report, glb)
             verify_east_axis(report, glb)
+            verify_greenery(report, glb)
+            verify_props(report, glb)
+            verify_landscape(report, glb)
+            verify_title_compass(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
             report.add("model.bbox", False, "GLB could not be parsed")
             report.add("model.landmarks", False, "GLB could not be parsed")
+            for check in ("model.greenery", "model.props", "model.landscape",
+                          "model.title_compass"):
+                report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------
     top_result = run(
