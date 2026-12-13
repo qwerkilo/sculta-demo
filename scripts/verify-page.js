@@ -196,8 +196,8 @@ async function runDesktop(browser, metrics) {
 
   const gallery = await galleryState(page);
   metrics.images = gallery.images;
-  const imagesOk = gallery.images.length === 4
-    && gallery.shots === 4
+  const imagesOk = gallery.images.length === 5
+    && gallery.shots === 5
     && gallery.images.every((img) => img.complete && img.width > 0 && img.height > 0);
   check(
     'gallery-images',
@@ -238,7 +238,7 @@ async function runDesktop(browser, metrics) {
       label: (fig.querySelector('figcaption')?.textContent || '').replace(/\s+/g, ' ').trim(),
     }))
   ));
-  const captionsOk = captions.length === 4
+  const captionsOk = captions.length === 5
     && captions.every((item) => item.caption.length > 0 && item.label.length > 0)
     && captions[0].caption.includes('总体')
     && captions[0].caption.includes('运动区')
@@ -246,8 +246,12 @@ async function runDesktop(browser, metrics) {
     && captions[1].caption.includes('顶视')
     && captions[2].caption.includes('北门')
     && captions[2].caption.includes('钢架塔')
+    && captions[2].caption.includes('穹顶')
     && captions[3].caption.includes('图书馆')
-    && captions[3].caption.includes('培训中心');
+    && captions[3].caption.includes('培训中心')
+    && captions[4].caption.includes('教学')
+    && captions[4].caption.includes('连廊')
+    && captions[4].caption.includes('L 形');
   check(
     'content-captions',
     captionsOk,
@@ -648,7 +652,7 @@ async function runMobile(browser, metrics) {
   metrics.mobile.readable = readable;
   check(
     'mobile-readable',
-    readable.shot_widths.length === 4
+    readable.shot_widths.length === 5
       && readable.shot_widths.every((width) => width >= 300)
       && readable.panel_widths.length === 2
       && readable.panel_widths.every((width) => width >= 300)
@@ -750,8 +754,8 @@ async function runFallback(browser, metrics) {
   const gallery = await galleryState(page);
   check(
     'fallback-gallery',
-    gallery.images.length === 4
-      && gallery.shots === 4
+    gallery.images.length === 5
+      && gallery.shots === 5
       && gallery.images.every((img) => img.complete && img.width > 0 && img.height > 0),
     gallery.images.map((img) => `${img.width}x${img.height}`).join(', ') || 'no gallery images',
   );

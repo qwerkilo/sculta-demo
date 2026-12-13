@@ -55,12 +55,17 @@ CANONICAL_FILES = [
     "assets/gallery/top.webp",
     "assets/gallery/gate.webp",
     "assets/gallery/library.webp",
+    "assets/gallery/teach.webp",
     "gate.sculta",
     "gate.glb",
     "gate.png",
     "library.sculta",
     "library.glb",
     "library.png",
+    "teach-closeup.sculta",
+    "teach-closeup.glb",
+    "teach-closeup.png",
+    "teach-closeup-top.png",
 ]
 
 # Named parts that the main campus scene must keep exposing. These are the
@@ -185,7 +190,11 @@ GATE_REQUIRED_PARTS = [
     "gatehouse_l", "gatehouse_r", "tower_base", "tower_cap",
     "tower_bar_1", "tower_bar_2", "tower_bar_3", "tower_bar_4",
     "gate_hedge", "gate_flower", "plaza_fan", "plaza_ring", "hall_body",
-    "hall_door",
+    "hall_glass", "hall_upper", "hall_colonnade", "hall_belt_maroon",
+    "hall_belt_blue", "hall_cornice", "hall_dome", "hall_dome_ribs",
+    "hall_finial", "hall_canopy", "hall_canopy_glass", "hall_steps",
+    "hall_door", "zong_glass", "zong_badge", "zong_lobby",
+    "zong_band_0", "zong_fin_0", "zong_roof_0",
 ]
 
 LIBRARY_REQUIRED_PARTS = [
@@ -199,6 +208,34 @@ LIBRARY_REQUIRED_PARTS = [
     "training_center",
     "training_center_bands", "training_center_ribs", "training_center_ribs_s",
     "training_center_stair",
+]
+
+# Ticket 04: the dedicated C teaching-cluster close-up. It must show the three
+# bars with the corrected red cornice/stair-end/motto facade, the admin link,
+# the lecture hall/tiered classrooms and all five corridor segments.
+TEACH_REQUIRED_PARTS = [
+    "teach_1", "teach_2", "teach_3",
+    "teach_1_cornice", "teach_2_cornice", "teach_3_cornice",
+    "teach_1_stair_red", "teach_2_stair_red", "teach_3_stair_red",
+    "teach_1_motto_0", "teach_2_motto_0", "teach_3_motto_0",
+    "teach_1_stair_win_frame_0", "teach_2_stair_win_frame_0", "teach_3_stair_win_frame_0",
+    "teach_1_portal_canopy", "teach_2_portal_canopy", "teach_3_portal_canopy",
+    "teach_1_portal_step", "teach_2_portal_step", "teach_3_portal_step",
+    "teach_1_parapet", "teach_2_parapet", "teach_3_parapet",
+    "teach_1_pergola_slat", "teach_2_pergola_slat", "teach_3_pergola_slat",
+    "teach_1_roof_circle_0", "teach_2_roof_circle_0", "teach_3_roof_circle_0",
+    "teach_1_roof_ac_0", "teach_2_roof_ac_0", "teach_3_roof_ac_0",
+    "admin", "admin_cornice", "admin_canopy", "admin_ext_stair",
+    "admin_roof_parapet", "admin_roof_tank",
+    "hall_report", "hall_report_cornice", "hall_report_canopy",
+    "hall_report_win_frame_n1_0", "step_1_glass", "step_first",
+    "cor_1a_floor", "cor_1a_roof", "cor_1a_col_0",
+    "cor_1_platform", "cor_1_platform_roof", "cor_1_platform_col_0",
+    "cor_1b_floor", "cor_1b_col_0",
+    "cor_2_floor", "cor_2_col_0",
+    "cor_3_floor", "cor_3_col_0",
+    "cor_4_floor", "cor_4_col_0",
+    "cor_5_floor", "cor_5_col_0",
 ]
 
 # Ticket 03: the C close-up slice (admin + teaching bars + five corridor
@@ -1603,6 +1640,13 @@ def verify_model(report: Report, metrics: dict) -> None:
         LIBRARY_REQUIRED_PARTS,
         (10.0, 800.0, 2.0, 200.0),
     )
+    check_closeup(
+        report,
+        "model.teach_closeup",
+        "teach-closeup",
+        TEACH_REQUIRED_PARTS,
+        (10.0, 800.0, 2.0, 200.0),
+    )
 
 
 def check_closeup(
@@ -1827,7 +1871,8 @@ def main() -> int:
 
     print(f"\nRESULT: PASS ({total} checks)")
     print(f"renders: {VERIFY / 'gzwpc-iso.png'}, {VERIFY / 'gzwpc-top.png'}, "
-          f"{VERIFY / 'gate.png'}, {VERIFY / 'library.png'}")
+          f"{VERIFY / 'gate.png'}, {VERIFY / 'library.png'}, "
+          f"{VERIFY / 'teach-closeup.png'}")
     return 0
 
 

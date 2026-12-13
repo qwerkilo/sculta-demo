@@ -1,28 +1,45 @@
 units("m")
 
-base = box(110, 80, 4)
+# North-gate close-up, rebuilt in ticket 04 from the main scene so the entrance
+# reads the same as gzwpc.sculta: white name wall + red character blocks,
+# coloured steel tower, fan plaza, curved comprehensive building and the round
+# exhibition hall (flat roof ring, green ribbed dome, white colonnade,
+# maroon/blue belts, white cornice).  The main scene faces the campus to -y;
+# this close-up mirrors y so the iso preview looks at the gate from the street.
+
+base = box(130, 100, 4)
   | align_z0(-4)
+  | move(0, 30, 0)
   | mat("base", color=(0.72, 0.58, 0.40), roughness=0.85)
 
-ground = box(100, 70, 0.5)
+ground = box(120, 90, 0.5)
   | align_z0(0)
+  | move(0, 30, 0)
   | mat("lawn", color=(0.52, 0.64, 0.44), roughness=0.95)
 
-plaza_fan = extrude2d([(-30, 0), (-28.5, 8.6), (-25, 17), (-19, 24), (-11, 29), (0, 30), (11, 29), (19, 24), (25, 17), (28.5, 8.6), (30, 0)], 0.5, 0.7)
+street = box(120, 6, 0.2)
+  | align_z0(0.45)
+  | move(0, -9, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+# ---------- entrance fan plaza ----------
+plaza_fan = extrude2d([(-42, 0), (-40, 12), (-35, 24), (-27, 34), (-15, 40), (0, 42),
+                        (15, 40), (27, 34), (35, 24), (40, 12), (42, 0)], 0.5, 0.7)
   | mat("plaza", color=(0.80, 0.77, 0.70), roughness=0.9)
 
-_stripe = box(0.7, 28, 0.05)
+_stripe = box(0.7, 40, 0.05)
   | align_z0(0.72)
-  | move(0, 14, 0)
+  | move(0, 20, 0)
   | mat("inlay", color=(0.66, 0.50, 0.36), roughness=0.85)
 
 inst(_stripe, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, -75), (0, 0, -64.3), (0, 0, -53.6), (0, 0, -42.9), (0, 0, -32.1), (0, 0, -21.4), (0, 0, -10.7), (0, 0, 0), (0, 0, 10.7), (0, 0, 21.4), (0, 0, 32.1), (0, 0, 42.9), (0, 0, 53.6), (0, 0, 64.3), (0, 0, 75)])
 
-plaza_ring = arc_tube(center=(0, 0, 0), rx=21, rz=21, start=180, end=360, r=0.22)
-  | rot(90, 0, 0)
+plaza_ring = arc_tube(center=(0, 0, 0), rx=30, rz=30, start=0, end=180, r=0.28)
+  | rot(-90, 0, 0)
   | move(0, 0, 0.72)
   | mat("inlay", color=(0.66, 0.50, 0.36), roughness=0.85)
 
+# ---------- north gate: white name wall + colour tower ----------
 gate_wall = box(36, 0.8, 4.5)
   | align_z0(0.5)
   | move(-20, 0, 0)
@@ -40,7 +57,7 @@ gate_wall_seam = box(36.2, 0.06, 0.08)
   | mat("wall_seam", color=(0.86, 0.85, 0.82), roughness=0.8)
 
 gate_hedge = box(34, 1.4, 0.9)
-  | align_z0(0.5)
+  | align_z0(0)
   | move(-20, -1.4, 0)
   | mat("hedge", color=(0.30, 0.46, 0.28), roughness=0.95)
 
@@ -63,18 +80,6 @@ gate_fence_l = box(5, 0.8, 2.5)
   | align_z0(0.5)
   | move(-50, 0, 0)
   | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
-
-gate_zh = box(1.3, 0.15, 1.3)
-  | align_z0(2.8)
-  | move(-32.3, -0.65, 0)
-  | array(8, (3.3, 0, 0))
-  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
-
-gate_en = text3d("GUANGDONG WOMENS POLYTECHNIC", height=0.55, depth=0.15)
-  | scale(1.6, 1, 1)
-  | rot(90, 0, 0)
-  | move(-20, -0.65, 2.5)
-  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
 
 tower_base = box(4, 4, 9)
   | align_z0(0.5)
@@ -131,6 +136,18 @@ tower_cap = box(4.6, 4.6, 0.4)
   | move(-44, 0, 0)
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
+gate_zh = box(1.3, 0.15, 1.3)
+  | align_z0(2.8)
+  | move(-32.3, -0.65, 0)
+  | array(8, (3.3, 0, 0))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+gate_en = text3d("GUANGDONG WOMENS POLYTECHNIC", height=0.55, depth=0.15)
+  | scale(1.6, 1, 1)
+  | rot(90, 0, 0)
+  | move(-20, -0.65, 2.5)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
 gatehouse_l = box(3, 3, 3.5)
   | align_z0(0.5)
   | move(-2, 5, 0)
@@ -143,98 +160,170 @@ gatehouse_r = box(3, 3, 3.5)
 
 gate_boom = box(12, 0.35, 0.35)
   | align_z0(1.1)
-  | move(4, -1, 0)
+  | move(4, 1, 0)
   | mat("boom", color=(0.88, 0.72, 0.24), roughness=0.6)
 
 gate_boom_stripe = box(1.2, 0.37, 0.37)
   | align_z0(1.1)
-  | move(-1.4, -1, 0)
+  | move(-1.4, 1, 0)
   | array(4, (3.0, 0, 0))
   | mat("boom_stripe", color=(0.16, 0.16, 0.15), roughness=0.6)
 
-_zong_seg = box(9.5, 10, 24)
+# ---------- curved comprehensive building + round hall ----------
+_zong_seg = box(13.7, 14, 24)
   | align_z0(0.5)
-  | move(0, 38, 0)
+  | move(0, 52, 0)
   | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
 
 inst(_zong_seg, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, -50), (0, 0, -37.5), (0, 0, -25), (0, 0, -12.5), (0, 0, 0), (0, 0, 12.5), (0, 0, 25), (0, 0, 37.5), (0, 0, 50)])
 
-_zong_band = box(9.6, 10.4, 0.9)
+_zong_band = box(13.8, 14.4, 0.9)
   | align_z0(4)
-  | move(0, 38, 0)
+  | move(0, 52, 0)
   | array(6, (0, 0, 3.6))
   | mat("zong_window", color=(0.38, 0.47, 0.52), metallic=0.1, roughness=0.55)
 
 inst(_zong_band, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, -50), (0, 0, -37.5), (0, 0, -25), (0, 0, -12.5), (0, 0, 0), (0, 0, 12.5), (0, 0, 25), (0, 0, 37.5), (0, 0, 50)])
 
-_zong_roof = box(9.6, 10.4, 0.8)
+_zong_roof = box(13.8, 14.4, 0.8)
   | align_z0(24.5)
-  | move(0, 38, 0)
+  | move(0, 52, 0)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
 inst(_zong_roof, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, -50), (0, 0, -37.5), (0, 0, -25), (0, 0, -12.5), (0, 0, 0), (0, 0, 12.5), (0, 0, 25), (0, 0, 37.5), (0, 0, 50)])
 
 _zong_fin = box(0.6, 0.5, 7)
   | align_z0(0.5)
-  | move(0, 33.4, 0)
+  | move(0, 45.4, 0)
   | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
 
 inst(_zong_fin, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, -50), (0, 0, -40), (0, 0, -30), (0, 0, -20), (0, 0, -10), (0, 0, 0), (0, 0, 10), (0, 0, 20), (0, 0, 30), (0, 0, 40), (0, 0, 50)])
 
 _zong_slogan = box(1.6, 0.5, 2.2)
   | align_z0(25.3)
-  | move(0, 33.6, 0)
+  | move(0, 45.6, 0)
   | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
 
 inst(_zong_slogan, at=[(0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 0)], rot=[(0, 0, -35), (0, 0, -25), (0, 0, -15), (0, 0, -5), (0, 0, 5), (0, 0, 15), (0, 0, 25), (0, 0, 35)])
 
-zong_glass = cyl(4.5, 24, segs=32)
+zong_glass = cyl(6, 24, segs=32)
   | align_z0(0.5)
-  | move(31.1, 21.8, 0)
+  | move(42.6, 29.8, 0)
   | mat("green_glass", color=(0.40, 0.60, 0.52), metallic=0.2, roughness=0.35)
 
-zong_badge = cyl(1.6, 0.35, segs=32)
+zong_badge = cyl(2.0, 0.4, segs=32)
   | rot(90, 0, 0)
-  | move(0, 33.3, 26.3)
+  | move(0, 45.8, 26.4)
   | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
 
-zong_lobby = box(10, 0.5, 2.0)
+zong_lobby = box(14, 0.5, 2.0)
   | align_z0(0.5)
-  | move(0, 33.15, 0)
+  | move(0, 44.85, 0)
   | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
 
-hall_body = cyl(5, 7, segs=48)
+# Round exhibition hall: 16.6 m drum, white colonnade, maroon + blue belts,
+# white cornice/parapet, flat roof ring and ribbed green copper dome.
+hall_body = cyl(7.6, 9.9, segs=64)
   | align_z0(0.5)
-  | move(0, 26, 0)
-  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+  | move(0, 34.5, 0)
+  | mat("hall_white", color=(0.98, 0.98, 0.96), roughness=0.55)
 
-hall_glass = cyl(4.5, 1.4, segs=48)
-  | align_z0(5.2)
-  | move(0, 26, 0)
+hall_glass = cyl(7.42, 4.4, segs=64)
+  | align_z0(0.5)
+  | move(0, 34.5, 0)
   | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
 
-hall_roof = cyl(5.4, 0.5, segs=48)
-  | align_z0(7.5)
-  | move(0, 26, 0)
+hall_upper = cyl(7.72, 3.1, segs=64)
+  | align_z0(6.3)
+  | move(0, 34.5, 0)
+  | mat("hall_white", color=(0.98, 0.98, 0.96), roughness=0.55)
+
+hall_belt_maroon = cyl(8.06, 0.9, segs=64)
+  | align_z0(4.9)
+  | move(0, 34.5, 0)
+  | mat("maroon", color=(0.45, 0.16, 0.16), roughness=0.6)
+
+hall_belt_blue = cyl(8.06, 0.5, segs=64)
+  | align_z0(5.8)
+  | move(0, 34.5, 0)
+  | mat("hall_blue", color=(0.28, 0.42, 0.66), roughness=0.6)
+
+hall_cornice = cyl(8.3, 0.9, segs=64)
+  | align_z0(9.4)
+  | move(0, 34.5, 0)
+  | mat("hall_white", color=(0.98, 0.98, 0.96), roughness=0.55)
+
+hall_roof = cyl(8.3, 0.35, segs=64)
+  | align_z0(10.3)
+  | move(0, 34.5, 0)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
-hall_door = box(2.4, 0.35, 2.6)
+hall_dome = revolve([(0,0), (5.3,0), (5.27,0.3), (5.12,0.75), (4.82,1.3),
+                     (4.3,1.85), (3.6,2.3), (2.7,2.6), (1.65,2.76), (0,2.8)], segs=48)
+  | move(0, 34.5, 10.65)
+  | mat("dome_green", color=(0.36, 0.62, 0.50), metallic=0.15, roughness=0.5)
+
+hall_dome_ribs = tube([(5.25,0,10.7), (5.1,0,11.1), (4.8,0,11.95), (4.28,0,12.5),
+                       (3.58,0,12.95), (2.68,0,13.25), (1.63,0,13.41), (0.8,0,13.45)], r=0.07)
+  | radial(16)
+  | move(0, 34.5, 0)
+  | mat("dome_rib", color=(0.30, 0.53, 0.43), roughness=0.55)
+
+hall_finial = cyl(0.05, 0.7, segs=12)
+  | align_z0(13.4)
+  | add(sphere(0.18), at=(0,0,14.15))
+  | move(0, 34.5, 0)
+  | mat("hall_white", color=(0.98, 0.98, 0.96), roughness=0.55)
+
+# 14 columns leave a ~3.5 m entrance bay on the north (gate) side.
+def a_col(s=0.5, h=4.4)=box(s,s,h) | align_z0(0)
+  | add(box(s+0.16,s+0.16,0.14) | align_z0(h-0.14), at=(0,0,0))
+
+def a_canopy_glass(w=6.4, d=2.7)=box(w,d,0.06) | align_z0(0)
+
+def a_steps(w=6, d=0.5)=box(w,d,0.15)
+  | align_z0(0)
+  | add(box(w,d,0.15) | align_z0(0.15) | move(0,d,0), at=(0,0,0))
+  | add(box(w,d,0.15) | align_z0(0.30) | move(0,2*d,0), at=(0,0,0))
+
+hall_colonnade = a_col(0.5, 4.4)
+  | move(7.95, 0, 0)
+  | radial(14)
+  | move(0, 34.5, 0)
+  | mat("hall_white", color=(0.98, 0.98, 0.96), roughness=0.55)
+
+hall_door = box(3.0, 0.4, 3.4)
   | align_z0(0.5)
-  | move(0, 31.05, 0)
+  | move(0, 26.8, 0)
   | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
 
-# library omitted in gate close-up
+hall_canopy = box(5.2, 2.6, 0.22)
+  | align_z0(4.1)
+  | add(box(0.18,0.18,3.6) | align_z0(0.5) | move(-2.35,0.9,0), at=(0,0,0))
+  | add(box(0.18,0.18,3.6) | align_z0(0.5) | move(2.35,0.9,0), at=(0,0,0))
+  | move(0, 25.6, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
+hall_canopy_glass = a_canopy_glass(4.8, 2.2)
+  | align_z0(4.32)
+  | move(0, 25.6, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+hall_steps = a_steps(3.2, 0.45)
+  | move(0, 26.45, 0.7)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85)
+
+# ---------- trees ----------
 _tree_round = cyl(0.35, 5, segs=24)
   | align_z0(0.5)
   | add(sphere(3), at=(0, 0, 6.5))
   | mat("tree", color=(0.30, 0.45, 0.28), roughness=0.95)
 
-inst(_tree_round, at=[(-45, 5, 0), (-45, 20, 0), (-45, 32, 0), (45, 5, 0), (45, 20, 0), (20, 8, 0), (-15, 8, 0), (10, 12, 0)])
+inst(_tree_round, at=[(-52, 8, 0), (-52, 26, 0), (-52, 44, 0), (52, 8, 0), (52, 26, 0), (52, 44, 0), (-34, 56, 0), (36, 56, 0)])
 
 _tree_pine = cyl(0.3, 4, segs=20)
   | align_z0(0.5)
   | add(cone(3, 0.3, 6.5), at=(0, 0, 3.6))
   | mat("pine", color=(0.24, 0.38, 0.26), roughness=0.95)
 
-inst(_tree_pine, at=[(-25, 22, 0), (28, 22, 0)])
+inst(_tree_pine, at=[(-54, 58, 0), (54, 58, 0)])
