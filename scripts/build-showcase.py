@@ -38,6 +38,7 @@ html = html.replace("__IMG_OVERVIEW__", data_uri(GALLERY / "overview.webp", "ima
 html = html.replace("__IMG_TOP__", data_uri(GALLERY / "top.webp", "image/webp"))
 html = html.replace("__IMG_GATE__", data_uri(GALLERY / "gate.webp", "image/webp"))
 html = html.replace("__IMG_LIBRARY__", data_uri(GALLERY / "library.webp", "image/webp"))
+html = html.replace("__IMG_TEACH__", data_uri(GALLERY / "teach.webp", "image/webp"))
 html = html.replace("__PART_COUNT__", "422")
 html = html.replace("__INST_COUNT__", "1899")
 html = html.replace("__GLB_KB__", str(round(GLB.stat().st_size / 1024)))
