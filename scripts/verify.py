@@ -149,6 +149,35 @@ MAIN_REQUIRED_PARTS = [
     # title plate + compass stay legible on the base
     "title_plaque", "title_text",
     "compass_ring", "compass_face", "compass_arrow", "compass_n",
+    # A-rest roof/facade kit (ticket 02): dorm arrays/tanks/pergolas/machines,
+    # canteen inferred facade/roof kit, gym eave/glass/roof detail, art/shixun/
+    # training detail, east/west gate caps/seams and landscape furniture.
+    "dorm_solar_0", "dorm_solar_15", "dorm_pergola_0", "dorm_pergola_5",
+    "dorm_machine_0", "dorm_machine_2",
+    "dorm_parapet_0", "dorm_parapet_7", "dorm_conn_parapet_0", "dorm_conn_parapet_2",
+    "dorm_win_frame_0_0", "dorm_win_frame_7_5",
+    "canteen_canopy_glass", "canteen_steps", "canteen_parapet",
+    "canteen_wing_parapet", "canteen3_parapet", "canteen_roof_hood",
+    "canteen_wing_roof_ac", "canteen3_roof_hood",
+    "gym_mullion_diag_l", "gym_mullion_diag_r", "gym_transom",
+    "gym_louver_band", "gym_louver_slats", "gym_eave_frame_n",
+    "gym_eave_frame_s", "gym_roof_ribs", "gym_corner_glass", "gym_corner_band",
+    "art_glass_strip_e", "art_glass_strip_s", "art_slot_window",
+    "art_parapet", "art_coping", "art_roof_ac", "art_tower_glass", "art_tower_band",
+    "shixun_louver_slats", "shixun_louver_mullion",
+    "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
+    "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_pipe",
+    "training_center_sign", "training_center_sign_chars",
+    "training_center_small_win_0", "training_center_canopy",
+    "training_center_door", "training_center_steps",
+    "training_center_parapet", "training_center_coping",
+    "training_center_roof_tank", "training_center_roof_ac",
+    "east_pier_cap_1", "east_pier_cap_2", "east_beam_cap",
+    "east_wall_cap_n", "east_wall_cap_s", "east_wall_seam_n", "east_wall_seam_s",
+    "west_pier_cap_1", "west_pier_cap_2", "west_beam_cap",
+    "west_wall_cap_n", "west_wall_cap_s", "west_wall_seam_n", "west_wall_seam_s",
+    "plaza_lamp_0", "plaza_lamp_7", "road_lamp_0", "road_lamp_18",
+    "plaza_bollard_0", "plaza_bollard_10",
 ]
 
 GATE_REQUIRED_PARTS = [
@@ -870,6 +899,269 @@ def verify_a_detail(report: Report, glb: dict) -> None:
     )
 
 
+def _missing_parts(bounds, required) -> list[str]:
+    return [name for name in required if name not in bounds]
+
+
+def verify_a_rest(report: Report, glb: dict) -> None:
+    """Ticket 02: A-level detail across the remaining campus buildings.
+
+    Dorm roofs (solar arrays, blue tanks, rectangular pergolas, machine rooms),
+    canteen facade/roof kit (exterior inferred), gym truss/glass/eave, art /
+    shixun / training detail, east-west gate caps/seams and landscape furniture.
+    """
+    bounds = glb["node_bounds"]
+    names = glb["names"]
+
+    def inst_count(prefix: str) -> int:
+        return sum(1 for name in names if name.startswith(prefix + "_"))
+
+    def size(name: str) -> tuple[float, float, float]:
+        low, high = bounds[name]
+        return (high[0] - low[0], high[1] - low[1], high[2] - low[2])
+
+    def top(name: str) -> float:
+        return bounds[name][1][1]
+
+    def bottom(name: str) -> float:
+        return bounds[name][0][1]
+
+    # --- dormitories ------------------------------------------------------
+    dorm_required = (
+        "dorm_solar_0", "dorm_solar_15", "tank_0", "tank_7",
+        "dorm_pergola_0", "dorm_pergola_5", "dorm_machine_0", "dorm_machine_2",
+        "dorm_parapet_0", "dorm_parapet_7",
+        "dorm_conn_parapet_0", "dorm_conn_parapet_2",
+    )
+    missing = _missing_parts(bounds, dorm_required)
+    solar_n = inst_count("dorm_solar")
+    pergola_n = inst_count("dorm_pergola")
+    machine_n = inst_count("dorm_machine")
+    win_n = inst_count("dorm_win_frame")
+    pane_n = inst_count("dorm_win_glass")
+    if missing:
+        report.add("model.a_dorm", False, "missing: " + ", ".join(missing))
+    else:
+        solar_w, solar_h, solar_d = size("dorm_solar_0")
+        tank_w, tank_h, _ = size("tank_0")
+        tank_top = top("tank_0")
+        pergola_top = top("dorm_pergola_0")
+        machine_top = top("dorm_machine_0")
+        parapet_top = top("dorm_parapet_0")
+        geom_ok = (
+            solar_n == 16 and pergola_n >= 6 and machine_n >= 3
+            and win_n >= 48 and pane_n >= 48
+            and 36.5 <= size("dorm_win_frame_0_0")[0] <= 38.5
+            and 14.0 <= solar_w <= 17.0 and 5.5 <= solar_d <= 8.5
+            and 24.0 <= bottom("dorm_solar_0") <= 24.3
+            and 24.3 <= top("dorm_solar_0") <= 26.0
+            and 1.8 <= tank_w <= 2.2 and 1.8 <= tank_h <= 2.4
+            and 25.9 <= tank_top <= 26.6
+            and 26.6 <= pergola_top <= 27.4
+            and 26.5 <= machine_top <= 27.4
+            and 24.4 <= parapet_top <= 24.8
+            and 1.0 <= bottom("dorm_win_frame_0_0") <= 1.8
+            and top("dorm_win_frame_7_5") <= 21.5
+        )
+        report.add(
+            "model.a_dorm",
+            geom_ok,
+            f"{solar_n} solar arrays ({solar_w:.1f}x{solar_d:.1f} m, top {top('dorm_solar_0'):.1f}), "
+            f"{pergola_n} rectangular pergolas (top {pergola_top:.1f}), "
+            f"{machine_n} machine rooms, {tank_w:.1f} m blue tanks top {tank_top:.1f}; "
+            f"{win_n} window frames + {pane_n} panes; parapet top {parapet_top:.1f}",
+        )
+
+    # --- canteens (exterior is inferred: no exterior close-up photo) --------
+    canteen_required = (
+        "canteen_canopy_glass", "canteen_steps", "canteen_parapet",
+        "canteen_wing_parapet", "canteen3_parapet", "canteen_roof_hood",
+        "canteen_wing_roof_ac", "canteen3_roof_hood",
+    )
+    missing = _missing_parts(bounds, canteen_required)
+    canteen_win_n = inst_count("canteen_win_frame")
+    canteen_pane_n = inst_count("canteen_win_glass")
+    if missing:
+        report.add("model.a_canteen", False, "missing: " + ", ".join(missing))
+    else:
+        mass_w, _, mass_d = size("canteen")
+        geom_ok = (
+            23.8 <= mass_w <= 24.2 and 27.8 <= mass_d <= 28.2
+            and canteen_win_n >= 30 and canteen_pane_n >= 30
+            and 3.8 <= bottom("canteen_canopy_glass") <= 4.1
+            and 10.4 <= top("canteen_parapet") <= 10.8
+            and 8.4 <= top("canteen3_parapet") <= 8.8
+            and 11.5 <= top("canteen_roof_hood") <= 13.3
+            and bottom("canteen_steps") <= 0.7
+        )
+        report.add(
+            "model.a_canteen",
+            geom_ok,
+            f"{canteen_win_n} inferred window frames + {canteen_pane_n} panes; "
+            f"massing {mass_w:.1f}x{mass_d:.1f} m (unchanged); canopy glass z "
+            f"{bottom('canteen_canopy_glass'):.1f}; parapet top {top('canteen_parapet'):.1f}; "
+            f"exhaust top {top('canteen_roof_hood'):.1f}",
+        )
+
+    # --- gymnasium ---------------------------------------------------------
+    gym_required = (
+        "gym_mullion_diag_l", "gym_mullion_diag_r", "gym_transom",
+        "gym_louver_band", "gym_louver_slats", "gym_eave_frame_n",
+        "gym_eave_frame_s", "gym_roof_ribs", "gym_corner_glass", "gym_corner_band",
+    )
+    missing = _missing_parts(bounds, gym_required)
+    if missing:
+        report.add("model.a_gym", False, "missing: " + ", ".join(missing))
+    else:
+        mass_w, _, mass_d = size("gym")
+        mass_h = size("gym")[1]
+        geom_ok = (
+            69.8 <= mass_w <= 70.2 and 54.8 <= mass_d <= 55.2 and 15.8 <= mass_h <= 16.2
+            and 1.8 <= bottom("gym_mullion_diag_l") <= 2.2
+            and top("gym_mullion_diag_l") <= 14.3
+            and 13.9 <= bottom("gym_louver_band") <= 14.1
+            and 16.3 <= top("gym_louver_band") <= 16.7
+            and 17.7 <= top("gym_roof_ribs") <= 18.3
+            and 1.8 <= bottom("gym_corner_glass") <= 2.2
+            and 13.8 <= top("gym_corner_glass") <= 14.3
+            and 20.2 <= top("gym_eave_frame_n") <= 21.0
+        )
+        report.add(
+            "model.a_gym",
+            geom_ok,
+            f"massing {mass_w:.0f}x{mass_d:.0f}x{mass_h:.0f} m (unchanged); "
+            f"diag mullions + {size('gym_transom')[0]:.0f} m transoms; louver band "
+            f"z {bottom('gym_louver_band'):.1f}-{top('gym_louver_band'):.1f}; "
+            f"outriggers to {top('gym_eave_frame_n'):.1f}; roof ribs top {top('gym_roof_ribs'):.1f}",
+        )
+
+    # --- art / shixun / training centre -----------------------------------
+    west_required = (
+        "art_glass_strip_e", "art_glass_strip_s", "art_slot_window",
+        "art_parapet", "art_coping", "art_roof_ac", "art_tower_glass", "art_tower_band",
+        "shixun_louver_slats", "shixun_louver_mullion",
+        "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
+        "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_pipe",
+        "training_center_sign", "training_center_sign_chars",
+        "training_center_small_win_0", "training_center_canopy",
+        "training_center_door", "training_center_steps",
+        "training_center_parapet", "training_center_coping",
+        "training_center_roof_tank", "training_center_roof_ac",
+    )
+    missing = _missing_parts(bounds, west_required)
+    if missing:
+        report.add("model.a_west", False, "missing: " + ", ".join(missing))
+    else:
+        art_w, _, art_d = size("art")
+        shixun_w, _, shixun_d = size("shixun")
+        training_w, _, training_d = size("training_center")
+        training_win_n = inst_count("training_center_win_frame")
+        geom_ok = (
+            43.8 <= art_w <= 44.2 and 25.8 <= art_d <= 26.2
+            and 29.8 <= shixun_w <= 30.2 and 21.8 <= shixun_d <= 22.2
+            and 19.8 <= training_w <= 20.2 and 17.8 <= training_d <= 18.2
+            and training_win_n >= 40
+            and 1.0 <= bottom("art_glass_strip_e") <= 2.2
+            and top("art_glass_strip_e") <= 21.0
+            and 24.6 <= top("art_parapet") <= 25.0
+            and 1.0 <= bottom("art_tower_glass") <= 2.2
+            and 21.8 <= top("shixun_louver_slats") <= 22.8
+            and 22.6 <= top("shixun_cornice") <= 23.3
+            and top("shixun_roof_pergola") <= 26.5
+            and 0.5 <= bottom("shixun_bridge_pipe") <= 0.8
+            and top("shixun_bridge_pipe") <= 10.7
+            and 7.5 <= bottom("training_center_sign") <= 9.0
+            and 15.0 <= top("training_center_sign_chars") <= 17.0
+            and bottom("training_center_canopy") <= 4.5
+            and bottom("training_center_steps") <= 0.7
+            and 23.7 <= top("training_center_parapet") <= 24.1
+            and 25.0 <= top("training_center_roof_tank") <= 25.6
+        )
+        report.add(
+            "model.a_west",
+            geom_ok,
+            f"art {art_w:.0f}x{art_d:.0f} m, glass strips z {bottom('art_glass_strip_e'):.1f}-"
+            f"{top('art_glass_strip_e'):.1f}, parapet {top('art_parapet'):.1f}; "
+            f"shixun {shixun_w:.0f}x{shixun_d:.0f} m, slats top {top('shixun_louver_slats'):.1f}, "
+            f"bridge pipes {size('shixun_bridge_pipe')[0]:.1f} m; training {training_w:.0f}x"
+            f"{training_d:.0f} m, {training_win_n} windows, sign top "
+            f"{top('training_center_sign_chars'):.1f}, tank top {top('training_center_roof_tank'):.1f}",
+        )
+
+    # --- east / west gates (form unverified: no invented gatehouse/boom) ---
+    gate_required = (
+        "east_pier_cap_1", "east_pier_cap_2", "east_beam_cap",
+        "east_wall_cap_n", "east_wall_cap_s", "east_wall_seam_n", "east_wall_seam_s",
+        "west_pier_cap_1", "west_pier_cap_2", "west_beam_cap",
+        "west_wall_cap_n", "west_wall_cap_s", "west_wall_seam_n", "west_wall_seam_s",
+    )
+    missing = _missing_parts(bounds, gate_required)
+    if missing:
+        report.add("model.a_gates", False, "missing: " + ", ".join(missing))
+    else:
+        east_w, _, east_d = size("east_beam")
+        west_w, _, west_d = size("west_beam")
+        geom_ok = (
+            2.8 <= east_w <= 3.2 and 7.8 <= east_d <= 8.2
+            and 2.8 <= west_w <= 3.2 and 13.8 <= west_d <= 14.2
+            and 6.3 <= top("east_pier_cap_1") <= 6.8
+            and 8.0 <= top("east_beam_cap") <= 8.5
+            and 2.9 <= bottom("east_wall_cap_n") <= 3.1
+            and 2.9 <= bottom("west_wall_cap_n") <= 3.1
+            and top("east_wall_seam_n") <= 3.1
+            and top("west_wall_seam_n") <= 3.1
+        )
+        report.add(
+            "model.a_gates",
+            geom_ok,
+            f"east beam {east_w:.1f}x{east_d:.1f} m, caps to {top('east_beam_cap'):.1f}; "
+            f"west beam {west_w:.1f}x{west_d:.1f} m, caps to {top('west_beam_cap'):.1f}; "
+            f"wall copings at {bottom('east_wall_cap_n'):.1f}; panel seams on both walls",
+        )
+
+    # --- landscape furniture ----------------------------------------------
+    lamp_required = (
+        "plaza_lamp_0", "plaza_lamp_7", "road_lamp_0", "road_lamp_18",
+        "plaza_bollard_0", "plaza_bollard_10",
+    )
+    missing = _missing_parts(bounds, lamp_required)
+    plaza_n = inst_count("plaza_lamp")
+    road_n = inst_count("road_lamp")
+    bollard_n = inst_count("plaza_bollard")
+    if missing:
+        report.add("model.a_landscape", False, "missing: " + ", ".join(missing))
+    else:
+        lamps = (instance_names(glb, ("plaza_lamp", "road_lamp"))
+                 + instance_names(glb, ("plaza_bollard",)))
+        lamps = [name for name in lamps if name in bounds]
+        loose = [name for name in lamps if not 0.45 <= bottom(name) <= 0.75]
+        road_rects = [rect for rect in NO_TREE_RECTS if rect[0].startswith("road_")]
+        on_road = []
+        for name in instance_names(glb, ("road_lamp",)):
+            if name not in bounds:
+                continue
+            cx, cy = inner_centre(model_xy_range(glb, name))
+            for _, x0, x1, y0, y1 in road_rects:
+                if x0 <= cx <= x1 and y0 <= cy <= y1:
+                    on_road.append(name)
+                    break
+        height_ok = (
+            all(4.2 <= top(name) <= 4.9 for name in instance_names(glb, ("road_lamp",)) if name in bounds)
+            and all(4.0 <= top(name) <= 4.6 for name in instance_names(glb, ("plaza_lamp",)) if name in bounds)
+            and all(1.1 <= top(name) <= 1.4 for name in instance_names(glb, ("plaza_bollard",)) if name in bounds)
+        )
+        ok = (plaza_n >= 6 and road_n >= 15 and bollard_n >= 8
+              and not loose and not on_road and height_ok)
+        report.add(
+            "model.a_landscape",
+            ok,
+            f"{plaza_n} plaza lamps + {road_n} road lamps + {bollard_n} stone bollards; "
+            f"grounded={len(lamps) - len(loose)}/{len(lamps)}; "
+            + (f"on road: {', '.join(on_road[:4])}" if on_road else "clear of road lanes")
+            + f"; height-ok={height_ok}",
+        )
+
+
 def verify_model(report: Report, metrics: dict) -> None:
     # 1. scene lint ---------------------------------------------------------
     lint = run([*SCULTA, "lint", "--unit", "m", "gzwpc.sculta"], "model-lint", timeout=300)
@@ -958,12 +1250,15 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_landscape(report, glb)
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)
+            verify_a_rest(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
             report.add("model.bbox", False, "GLB could not be parsed")
             report.add("model.landmarks", False, "GLB could not be parsed")
             for check in ("model.greenery", "model.props", "model.landscape",
-                          "model.title_compass", "model.a_detail"):
+                          "model.title_compass", "model.a_detail",
+                          "model.a_dorm", "model.a_canteen", "model.a_gym",
+                          "model.a_west", "model.a_gates", "model.a_landscape"):
                 report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------
