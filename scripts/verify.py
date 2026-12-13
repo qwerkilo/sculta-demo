@@ -50,6 +50,11 @@ CANONICAL_FILES = [
     "gzwpc-quad.png",
     "gzwpc.svg",
     "gzwpc-showcase.html",
+    "assets/campus-viewer.bundle.js",
+    "assets/gallery/overview.webp",
+    "assets/gallery/top.webp",
+    "assets/gallery/gate.webp",
+    "assets/gallery/library.webp",
     "gate.sculta",
     "gate.glb",
     "gate.png",
@@ -996,7 +1001,15 @@ def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
         f"{size / 1024 / 1024:.2f} MiB (limit 10 MiB)",
     )
 
-    smoke = run(["node", str(PAGE_SCRIPT), str(page_path)], "page-smoke", timeout=240)
+    smoke_cmd = ["node", str(PAGE_SCRIPT), str(page_path)]
+    if "parts" in metrics:
+        smoke_cmd.append(f"--parts={metrics['parts']}")
+    if "insts" in metrics:
+        smoke_cmd.append(f"--insts={metrics['insts']}")
+    canonical_glb = ROOT / "gzwpc.glb"
+    if canonical_glb.exists():
+        smoke_cmd.append(f"--glb-kb={round(canonical_glb.stat().st_size / 1024)}")
+    smoke = run(smoke_cmd, "page-smoke", timeout=360)
     result = parse_eval_json(smoke.stdout)
     if result is None:
         report.add(
@@ -1029,6 +1042,10 @@ def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
     metrics["console_errors"] = page_metrics.get("console_errors") or []
     metrics["external_requests"] = page_metrics.get("external_requests") or []
     metrics["viewer_ready"] = page_metrics.get("viewer_ready")
+    metrics["page_stats"] = page_metrics.get("stats") or {}
+    metrics["page_mobile"] = page_metrics.get("mobile") or {}
+    metrics["page_fallback"] = page_metrics.get("fallback") or {}
+    metrics["screenshots"] = page_metrics.get("screenshots") or []
 
 
 # --------------------------------------------------------------------------
@@ -1096,6 +1113,18 @@ def main() -> int:
             f"  page    {metrics['page_bytes'] / 1024 / 1024:.2f} MiB, "
             f"hotspots={metrics.get('hotspots')}, images={images or 'n/a'}, "
             f"viewer={'ready' if metrics.get('viewer_ready') == 'ready' else metrics.get('viewer_ready')}"
+        )
+        mobile = metrics.get("page_mobile") or {}
+        fallback = metrics.get("page_fallback") or {}
+        scroll = mobile.get("scroll") or {}
+        print(
+            f"  mobile  390x844 touch, viewer={mobile.get('viewer_ready')}, "
+            f"hscroll={scroll.get('doc_scroll_width', 'n/a')}/{scroll.get('inner_width', 'n/a')}, "
+            f"targets={len(mobile.get('targets') or [])}"
+        )
+        print(
+            f"  fallback  no-WebGL message={'yes' if fallback.get('done') is False and fallback.get('message') else 'n/a'}, "
+            f"screenshots={len(metrics.get('screenshots') or [])}"
         )
         print(
             f"  network external={len(metrics.get('external_requests', []))}, "
