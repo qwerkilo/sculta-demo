@@ -10,7 +10,7 @@ sculta-3d 0.4.6（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与
 
 | 文件 | 说明 |
 |---|---|
-| `gzwpc-showcase.html` | **单文件、完全离线的展示页**（约 2.3 MB）：内嵌 GLB、查看器（three.js 打包）、4 张图集、7 个热点、项目说明与「示意 · 非测绘」声明；响应式，桌面/手机可用。 |
+| `gzwpc-showcase.html` | **单文件、完全离线的展示页**（约 2.4 MB）：内嵌 GLB、查看器（three.js 打包）、4 张图集、7 个热点、项目说明与「示意 · 非测绘」声明；响应式，桌面/手机可用。 |
 
 展示页由 `scripts/build-showcase.py` 从模板、`gzwpc.glb`、`assets/campus-viewer.bundle.js` 与 `assets/gallery/*.webp` 组装；不要手改生成的 HTML。
 
@@ -18,14 +18,14 @@ sculta-3d 0.4.6（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与
 
 | 文件 | 说明 |
 |---|---|
-| `gzwpc.sculta` | 参数化源脚本（128 个命名部件 + 180 个实例） |
-| `gzwpc.glb` | glTF 2.0 模型（约 545 KB） |
+| `gzwpc.sculta` | 参数化源脚本（152 个命名部件 + 186 个实例） |
+| `gzwpc.glb` | glTF 2.0 模型（约 605 KB） |
 | `gzwpc-iso.png` | ISO 主渲染（2000 px；南侧/运动区视角） |
 | `gzwpc-quad.png` | 四视图（2000 px） |
 | `gzwpc-top.png` | 顶视图（1800 px） |
 | `gzwpc.svg` | 三视图矢量蓝图 |
 | `gate.sculta` / `gate.glb` / `gate.png` | 北门特写（白墙红字、彩色钢架塔、扇形广场与弧形综合楼） |
-| `library.sculta` / `library.glb` / `library.png` | 图书馆特写（5 层、红横带、橙色端墙、玻璃竖槽、屋顶花架） |
+| `library.sculta` / `library.glb` / `library.png` | 图书馆特写（5 层、红横带、橙色端墙、通高玻璃竖槽、竖排标识、屋顶花架、入口雨棚与圆形花坛；右侧为培训中心橙红竖肋） |
 | `gzwpc-design.md` | 最初的需求与设计文档（布局部分已被调研修正，见文首说明） |
 | `docs/sculta-demo-requirements-design.md` | 展示版需求设计（grill 产出） |
 | `research/gzwpc-campus.md` | 校园资料与实景参考调研（含 28 张参考图清单） |
