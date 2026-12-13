@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Assemble the single-file, offline campus showcase page."""
 from pathlib import Path
+import argparse
 import base64
 import datetime
 
@@ -17,6 +18,17 @@ def data_uri(path: Path, mime: str) -> str:
     return f"data:{mime};base64,{payload}"
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument(
+    "--out",
+    type=Path,
+    default=OUT,
+    help="output HTML path (default: gzwpc-showcase.html in the repo root)",
+)
+args = parser.parse_args()
+out = args.out if args.out.is_absolute() else Path.cwd() / args.out
+out.parent.mkdir(parents=True, exist_ok=True)
+
 html = TEMPLATE.read_text(encoding="utf-8")
 viewer_js = VIEWER.read_text(encoding="utf-8").replace("</script", "<\\/script")
 
@@ -31,5 +43,5 @@ html = html.replace("__INST_COUNT__", "180")
 html = html.replace("__GLB_KB__", str(round(GLB.stat().st_size / 1024)))
 html = html.replace("__DATE__", datetime.date.today().isoformat())
 
-OUT.write_text(html, encoding="utf-8")
-print(f"{OUT.name}: {OUT.stat().st_size / 1024 / 1024:.2f} MB")
+out.write_text(html, encoding="utf-8")
+print(f"{out.name}: {out.stat().st_size / 1024 / 1024:.2f} MB")

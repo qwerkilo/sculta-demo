@@ -63,6 +63,21 @@ cd /root/viewer-build
   --outfile=/mnt/sdcard/Download/sculta-demo/assets/campus-viewer.bundle.js
 ```
 
+### 验证（模型 + 页面双缝）
+
+```bash
+python3 scripts/verify.py
+```
+
+一条命令依次检查两侧：
+
+- **模型缝**：`sculta lint` 与 strict `eval` 退出码为 0、无错误；导出 GLB 并解析（GLB 结构、节点包围盒、校园尺度、无失控部件、地标命名部件），重出 ISO 与顶视图，重出北门与图书馆特写；报告部件数/实例数。
+- **页面缝**：从当前源码重新构建单文件页到 `.verify/`，用 Playwright（headless Chromium）以 `file://` 打开，断言零页面报错、7 个热点按钮、4 张图集图片自然尺寸非零、热点/图例/灯箱/热点显隐/重置交互、无外部请求，且页面不超过 10 MB。
+- 验证产物全部写入 `.verify/`（已 gitignore），不覆盖仓库中的正式产物；命令结束打印 PASS/FAIL 摘要，失败时以非零码退出。
+- `python3 scripts/verify.py --skip-model` 只跑页面缝；`--page <文件>` 可对指定页面副本跑页面缝（用于故障注入验证）。
+
+Playwright 默认从 `/root/pw/node_modules` 加载，可用 `PLAYWRIGHT_PATH` 覆盖。冒烟时通过页面的 `?noshadow` 参数降低 SwiftShader 负载；无头 Chromium 仍不保证 3D 画面质量，3D 观感需在真实桌面/手机浏览器走查。
+
 ## 运行环境
 
 - **MCP**：opencode 全局配置 `~/.config/opencode/opencode.jsonc` 的 `mcp.servers.sculta`（`npx -y -p sculta-3d sculta-mcp`），Code Mode 工具 `eval` / `inspect` / `tx` / `export`。

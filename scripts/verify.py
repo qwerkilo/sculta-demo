@@ -1,0 +1,770 @@
+#!/usr/bin/env python3
+"""One-command acceptance verification for the campus showcase.
+
+Runs two independent seams:
+
+  model  sculta lint + strict scene evaluation, GLB export and parsing,
+         landmark named-part contract, bounding box, top/iso renders and
+         gate/library close-up renders.
+  page   rebuild the single-file page from current sources, then drive it
+         through headless Chromium over file:// (Playwright): page errors,
+         hotspot/gallery counts, interactions, external requests, size.
+
+All generated files go to .verify/ (gitignored); tracked artifacts are never
+written. Exit code is non-zero if any check fails.
+
+Usage:
+  python3 scripts/verify.py                 # full model + page verification
+  python3 scripts/verify.py --skip-model    # page seam only
+  python3 scripts/verify.py --page FILE     # page seam against an existing page
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import re
+import shlex
+import shutil
+import struct
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+ROOT = Path(__file__).resolve().parent.parent
+VERIFY = ROOT / ".verify"
+LOGS = VERIFY / "logs"
+BUILD_SCRIPT = ROOT / "scripts" / "build-showcase.py"
+PAGE_SCRIPT = ROOT / "scripts" / "verify-page.js"
+SCULTA = ["npx", "-y", "sculta-3d"]
+MAX_PAGE_BYTES = 10 * 1024 * 1024
+
+# Canonical artifacts: verification must leave every one of these untouched.
+CANONICAL_FILES = [
+    "gzwpc.sculta",
+    "gzwpc.glb",
+    "gzwpc-iso.png",
+    "gzwpc-top.png",
+    "gzwpc-quad.png",
+    "gzwpc.svg",
+    "gzwpc-showcase.html",
+    "gate.sculta",
+    "gate.glb",
+    "gate.png",
+    "library.sculta",
+    "library.glb",
+    "library.png",
+]
+
+# Named parts that the main campus scene must keep exposing. These are the
+# landmark/content contract from the spec, not internal construction details.
+MAIN_REQUIRED_PARTS = [
+    # north gate ensemble
+    "gate_wall", "gate_zh", "gatehouse_l", "gatehouse_r", "tower_base",
+    # fan plaza + curved comprehensive building / round hall
+    "plaza_fan", "hall_body", "hall_glass", "hall_roof",
+    # library
+    "library", "library_bands", "library_glass", "library_orange", "library_roof",
+    # teaching cluster
+    "teach_1", "teach_2", "teach_3",
+    # eight dorm bodies and roofs
+    *[f"dorm_body_{i}" for i in range(8)],
+    *[f"dorm_roof_{i}" for i in range(8)],
+    # sports
+    "gym", "gym_roof", "gym_glass", "track", "field",
+    # P1/P2 landmarks from the research-driven detail pass
+    "art", "shixun", "training_center", "canteen", "canteen3",
+]
+
+GATE_REQUIRED_PARTS = [
+    "gate_wall", "gate_zh", "gate_en", "gatehouse_l", "gatehouse_r",
+    "plaza_fan", "hall_body", "tower_base",
+]
+
+LIBRARY_REQUIRED_PARTS = [
+    "library", "library_bands", "library_door", "library_glass",
+    "library_orange", "library_roof", "library_trellis_post",
+]
+
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+GLB_MAGIC = 0x46546C67  # "glTF"
+GLB_JSON_CHUNK = 0x4E4F534A  # "JSON"
+GLB_BIN_CHUNK = 0x004E4942  # "BIN\0"
+
+
+# --------------------------------------------------------------------------
+# reporting
+# --------------------------------------------------------------------------
+
+class Report:
+    def __init__(self) -> None:
+        self.checks: list[tuple[str, bool, str]] = []
+
+    def add(self, name: str, ok: bool, detail: str = "") -> bool:
+        detail = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", str(detail))
+        detail = " | ".join(row.strip() for row in detail.splitlines() if row.strip())
+        if len(detail) > 500:
+            detail = detail[:497] + "..."
+        self.checks.append((name, bool(ok), detail))
+        mark = "PASS" if ok else "FAIL"
+        print(f"  {mark}  {name:<30} {detail}", flush=True)
+        return bool(ok)
+
+    @property
+    def failed(self) -> list[tuple[str, bool, str]]:
+        return [item for item in self.checks if not item[1]]
+
+
+# --------------------------------------------------------------------------
+# subprocess helper
+# --------------------------------------------------------------------------
+
+def run(cmd: list[str], label: str, timeout: int = 600) -> SimpleNamespace:
+    LOGS.mkdir(parents=True, exist_ok=True)
+    log_path = LOGS / f"{label}.log"
+    try:
+        proc = subprocess.run(
+            [str(part) for part in cmd],
+            cwd=ROOT,
+            text=True,
+            capture_output=True,
+            timeout=timeout,
+        )
+        stdout, stderr, code = proc.stdout, proc.stderr, proc.returncode
+        timed_out = False
+    except subprocess.TimeoutExpired as exc:
+        stdout = _as_text(exc.stdout)
+        stderr = _as_text(exc.stderr)
+        code = -9
+        timed_out = True
+
+    log_path.write_text(
+        f"$ {shlex.join(str(part) for part in cmd)}\n\n"
+        f"EXIT: {code}{' (timeout)' if timed_out else ''}\n\n"
+        f"--- STDOUT ---\n{stdout}\n\n--- STDERR ---\n{stderr}\n",
+        encoding="utf-8",
+    )
+    return SimpleNamespace(
+        returncode=code, stdout=stdout, stderr=stderr, log=log_path, timed_out=timed_out
+    )
+
+
+def _as_text(value: object) -> str:
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return value or ""
+
+
+def tail(text: str, lines: int = 6) -> str:
+    rows = [row for row in text.splitlines() if row.strip()]
+    return " | ".join(rows[-lines:]) if rows else ""
+
+
+def error_lines(text: str) -> list[str]:
+    found = []
+    for line in text.splitlines():
+        if re.search(r"\[ERROR", line) or re.match(r"\s*ERR(?:OR)?\b", line, re.I):
+            found.append(line.strip())
+    return found
+
+
+# --------------------------------------------------------------------------
+# GLB parsing / geometry sanity
+# --------------------------------------------------------------------------
+
+class GlbError(Exception):
+    pass
+
+
+def mat_mul(a: list[float], b: list[float]) -> list[float]:
+    """Multiply two column-major 4x4 matrices (a * b)."""
+    out = [0.0] * 16
+    for col in range(4):
+        for row in range(4):
+            out[col * 4 + row] = sum(a[k * 4 + row] * b[col * 4 + k] for k in range(4))
+    return out
+
+
+def node_matrix(node: dict) -> list[float]:
+    if "matrix" in node:
+        matrix = [float(v) for v in node["matrix"]]
+        if len(matrix) != 16:
+            raise GlbError("node matrix is not 4x4")
+        return matrix
+
+    tx, ty, tz = (float(v) for v in node.get("translation", (0.0, 0.0, 0.0)))
+    sx, sy, sz = (float(v) for v in node.get("scale", (1.0, 1.0, 1.0)))
+    qx, qy, qz, qw = (float(v) for v in node.get("rotation", (0.0, 0.0, 0.0, 1.0)))
+
+    xx, yy, zz = qx * qx, qy * qy, qz * qz
+    xy, xz, yz = qx * qy, qx * qz, qy * qz
+    wx, wy, wz = qw * qx, qw * qy, qw * qz
+
+    rotation = [
+        1 - 2 * (yy + zz), 2 * (xy + wz), 2 * (xz - wy), 0.0,
+        2 * (xy - wz), 1 - 2 * (xx + zz), 2 * (yz + wx), 0.0,
+        2 * (xz + wy), 2 * (yz - wx), 1 - 2 * (xx + yy), 0.0,
+        0.0, 0.0, 0.0, 1.0,
+    ]
+    scale = [
+        sx, 0.0, 0.0, 0.0,
+        0.0, sy, 0.0, 0.0,
+        0.0, 0.0, sz, 0.0,
+        0.0, 0.0, 0.0, 1.0,
+    ]
+    translate = [
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        tx, ty, tz, 1.0,
+    ]
+    return mat_mul(translate, mat_mul(rotation, scale))
+
+
+def transform_aabb(matrix: list[float], low: list[float], high: list[float]):
+    points = []
+    for x in (low[0], high[0]):
+        for y in (low[1], high[1]):
+            for z in (low[2], high[2]):
+                points.append((
+                    matrix[0] * x + matrix[4] * y + matrix[8] * z + matrix[12],
+                    matrix[1] * x + matrix[5] * y + matrix[9] * z + matrix[13],
+                    matrix[2] * x + matrix[6] * y + matrix[10] * z + matrix[14],
+                ))
+    return (
+        [min(point[i] for point in points) for i in range(3)],
+        [max(point[i] for point in points) for i in range(3)],
+    )
+
+
+def inspect_glb(path: Path) -> dict:
+    data = path.read_bytes()
+    if len(data) < 20:
+        raise GlbError(f"{path.name}: file too small for a GLB header")
+    magic, version, declared_length = struct.unpack_from("<III", data, 0)
+    if magic != GLB_MAGIC:
+        raise GlbError(f"{path.name}: bad GLB magic 0x{magic:08x}")
+    if version != 2:
+        raise GlbError(f"{path.name}: unsupported glTF version {version}")
+    if declared_length != len(data):
+        raise GlbError(
+            f"{path.name}: header length {declared_length} != file size {len(data)}"
+        )
+
+    chunks = []
+    offset = 12
+    while offset < declared_length:
+        if offset + 8 > declared_length:
+            raise GlbError(f"{path.name}: truncated chunk header")
+        chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
+        offset += 8
+        end = offset + chunk_length
+        if end > declared_length:
+            raise GlbError(f"{path.name}: truncated chunk body")
+        chunks.append((chunk_type, data[offset:end]))
+        offset = end
+    if not chunks or chunks[0][0] != GLB_JSON_CHUNK:
+        raise GlbError(f"{path.name}: missing JSON chunk")
+    if len(chunks) > 1 and chunks[1][0] != GLB_BIN_CHUNK:
+        raise GlbError(f"{path.name}: unexpected second chunk type")
+    try:
+        doc = json.loads(chunks[0][1].decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise GlbError(f"{path.name}: invalid JSON chunk ({exc})") from exc
+
+    if doc.get("asset", {}).get("version") != "2.0":
+        raise GlbError(f"{path.name}: asset.version is not 2.0")
+    nodes = doc.get("nodes") or []
+    meshes = doc.get("meshes") or []
+    accessors = doc.get("accessors") or []
+    scenes = doc.get("scenes") or []
+    if not nodes or not meshes or not scenes or not accessors:
+        raise GlbError(f"{path.name}: missing scenes/nodes/meshes/accessors")
+
+    scene_index = doc.get("scene", 0)
+    if scene_index >= len(scenes):
+        raise GlbError(f"{path.name}: default scene index out of range")
+    roots = scenes[scene_index].get("nodes") or []
+    if not roots:
+        raise GlbError(f"{path.name}: default scene has no root nodes")
+
+    names: list[str] = []
+    node_bounds: dict[str, tuple[list[float], list[float]]] = {}
+    global_low = [math.inf, math.inf, math.inf]
+    global_high = [-math.inf, -math.inf, -math.inf]
+    visited: set[int] = set()
+
+    def visit(index: int, parent: list[float]) -> None:
+        nonlocal global_low, global_high
+        if index in visited:
+            raise GlbError(f"{path.name}: node cycle at index {index}")
+        if index < 0 or index >= len(nodes):
+            raise GlbError(f"{path.name}: node index {index} out of range")
+        visited.add(index)
+        node = nodes[index]
+        world = mat_mul(parent, node_matrix(node))
+        if not all(math.isfinite(v) for v in world):
+            raise GlbError(f"{path.name}: non-finite node transform")
+
+        name = str(node.get("name") or f"node_{index}")
+        names.append(name)
+        low = [math.inf, math.inf, math.inf]
+        high = [-math.inf, -math.inf, -math.inf]
+
+        if "mesh" in node:
+            mesh_index = node["mesh"]
+            if mesh_index < 0 or mesh_index >= len(meshes):
+                raise GlbError(f"{path.name}: mesh index {mesh_index} out of range")
+            for primitive in meshes[mesh_index].get("primitives", []):
+                position_index = (primitive.get("attributes") or {}).get("POSITION")
+                if position_index is None or position_index >= len(accessors):
+                    raise GlbError(f"{path.name}: mesh without a valid POSITION accessor")
+                accessor = accessors[position_index]
+                if "min" not in accessor or "max" not in accessor:
+                    raise GlbError(f"{path.name}: POSITION accessor lacks min/max")
+                amin = [float(v) for v in accessor["min"]]
+                amax = [float(v) for v in accessor["max"]]
+                if not all(math.isfinite(v) for v in amin + amax):
+                    raise GlbError(f"{path.name}: non-finite accessor bounds")
+                part_low, part_high = transform_aabb(world, amin, amax)
+                low = [min(low[i], part_low[i]) for i in range(3)]
+                high = [max(high[i], part_high[i]) for i in range(3)]
+
+        if low[0] != math.inf:
+            node_bounds[name] = (low, high)
+            global_low = [min(global_low[i], low[i]) for i in range(3)]
+            global_high = [max(global_high[i], high[i]) for i in range(3)]
+
+        for child in node.get("children", []):
+            visit(child, world)
+
+    identity = [
+        1.0, 0.0, 0.0, 0.0,
+        0.0, 1.0, 0.0, 0.0,
+        0.0, 0.0, 1.0, 0.0,
+        0.0, 0.0, 0.0, 1.0,
+    ]
+    for root in roots:
+        visit(root, identity)
+
+    if global_low[0] == math.inf:
+        raise GlbError(f"{path.name}: no mesh geometry in the default scene")
+
+    return {
+        "file_size": len(data),
+        "nodes": len(nodes),
+        "mesh_nodes": len(node_bounds),
+        "meshes": len(meshes),
+        "names": set(names),
+        "bbox": (global_low, global_high),
+        "node_bounds": node_bounds,
+    }
+
+
+def bbox_size(bbox) -> tuple[float, float, float]:
+    low, high = bbox
+    return (high[0] - low[0], high[1] - low[1], high[2] - low[2])
+
+
+def bbox_text(bbox) -> str:
+    width, height, depth = bbox_size(bbox)
+    return f"{width:.1f} x {height:.1f} x {depth:.1f}"
+
+
+def bbox_is_sane(bbox, minimum: float, maximum: float, min_height: float, max_height: float) -> bool:
+    width, height, depth = bbox_size(bbox)
+    if not all(math.isfinite(v) for v in (width, height, depth)):
+        return False
+    if not (minimum <= width <= maximum and minimum <= depth <= maximum):
+        return False
+    if not (min_height <= height <= max_height):
+        return False
+    return 0.25 <= width / depth <= 4.0
+
+
+def node_bounds_are_sane(glb: dict) -> bool:
+    """No runaway part: every node bbox stays inside a generous campus envelope."""
+    for low, high in glb["node_bounds"].values():
+        values = low + high
+        if not all(math.isfinite(v) for v in values):
+            return False
+        if abs(low[0]) > 2000 or abs(high[0]) > 2000:
+            return False
+        if abs(low[2]) > 2000 or abs(high[2]) > 2000:
+            return False
+        if low[1] < -200 or high[1] > 500:
+            return False
+    return True
+
+
+def png_dimensions(path: Path) -> tuple[int, int]:
+    data = path.read_bytes()
+    if len(data) < 24 or data[:8] != PNG_SIGNATURE:
+        raise ValueError(f"{path.name}: not a PNG")
+    width, height = struct.unpack(">II", data[16:24])
+    if width <= 0 or height <= 0:
+        raise ValueError(f"{path.name}: zero image dimensions")
+    return width, height
+
+
+def png_text(path: Path) -> str:
+    width, height = png_dimensions(path)
+    return f"{width}x{height}, {path.stat().st_size / 1024:.0f} KB"
+
+
+# --------------------------------------------------------------------------
+# model seam
+# --------------------------------------------------------------------------
+
+def parse_eval_json(stdout: str) -> dict | None:
+    start = stdout.find("{")
+    if start < 0:
+        return None
+    try:
+        return json.loads(stdout[start:])
+    except json.JSONDecodeError:
+        return None
+
+
+def parse_counts(observation: dict | None) -> tuple[int, int] | None:
+    text = (observation or {}).get("text", "")
+    match = re.search(r"parts=(\d+)\s+insts=(\d+)", text)
+    if not match:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def verify_model(report: Report, metrics: dict) -> None:
+    # 1. scene lint ---------------------------------------------------------
+    lint = run([*SCULTA, "lint", "--unit", "m", "gzwpc.sculta"], "model-lint", timeout=300)
+    lint_errors = error_lines(lint.stdout + lint.stderr)
+    warning_count = len(re.findall(r"^\s*-\s*\[WARN", lint.stdout, re.MULTILINE))
+    report.add(
+        "model.lint",
+        lint.returncode == 0 and not lint_errors,
+        f"exit {lint.returncode}; {len(lint_errors)} errors, {warning_count} warnings"
+        + (f"; {lint_errors[0]}" if lint_errors else ""),
+    )
+
+    # 2. strict scene evaluation + GLB export + iso render ------------------
+    eval_result = run(
+        [
+            *SCULTA, "eval", "--scene", "--strict", "--unit", "m",
+            "--out", ".verify/gzwpc.glb",
+            "--render", ".verify/gzwpc-iso.png", "--view", "iso", "--size", "2000",
+            "--json", "gzwpc.sculta",
+        ],
+        "model-eval",
+        timeout=600,
+    )
+    observation = parse_eval_json(eval_result.stdout)
+    counts = parse_counts(observation)
+    eval_errors = error_lines(eval_result.stdout + eval_result.stderr)
+    warnings = (observation or {}).get("warnings", [])
+    warning_errors = [warning for warning in warnings if "error" in str(warning).lower()]
+    eval_ok = (
+        eval_result.returncode == 0
+        and observation is not None
+        and observation.get("ok") is True
+        and not eval_errors
+        and not warning_errors
+    )
+    report.add(
+        "model.eval",
+        eval_ok,
+        f"exit {eval_result.returncode}; strict=yes; "
+        f"ok={None if observation is None else observation.get('ok')}; "
+        f"warnings={len(warnings)}"
+        + (f"; {tail(eval_result.stderr, 3)}" if not eval_ok else ""),
+    )
+
+    if counts is None:
+        report.add("model.counts", False, "CLI output did not contain parts=... insts=...")
+    else:
+        metrics["parts"], metrics["insts"] = counts
+        report.add("model.counts", True, f"parts={counts[0]} insts={counts[1]}")
+
+    # 3. parse the exported GLB --------------------------------------------
+    glb_path = VERIFY / "gzwpc.glb"
+    if not glb_path.exists() or glb_path.stat().st_size == 0:
+        report.add("model.glb", False, "exported GLB missing")
+        report.add("model.bbox", False, "no GLB to inspect")
+    else:
+        try:
+            glb = inspect_glb(glb_path)
+            metrics["glb_kb"] = f"{glb_path.stat().st_size / 1024:.0f} KB"
+            report.add(
+                "model.glb",
+                True,
+                f"{metrics['glb_kb']}, {glb['nodes']} nodes, {glb['meshes']} meshes",
+            )
+            metrics["bbox"] = bbox_text(glb["bbox"])
+            bbox_ok = bbox_is_sane(glb["bbox"], 100.0, 1000.0, 5.0, 200.0)
+            envelope_ok = node_bounds_are_sane(glb)
+            report.add(
+                "model.bbox",
+                bbox_ok and envelope_ok,
+                f"{metrics['bbox']} (x/y/z); {glb['mesh_nodes']} node bounds, "
+                f"envelope={'ok' if envelope_ok else 'FAIL'}",
+            )
+            missing = sorted(set(MAIN_REQUIRED_PARTS) - glb["names"])
+            report.add(
+                "model.landmarks",
+                not missing,
+                f"{len(MAIN_REQUIRED_PARTS)} required parts present"
+                if not missing
+                else "missing: " + ", ".join(missing[:8]),
+            )
+        except (GlbError, ValueError) as exc:
+            report.add("model.glb", False, str(exc))
+            report.add("model.bbox", False, "GLB could not be parsed")
+            report.add("model.landmarks", False, "GLB could not be parsed")
+
+    # 4. top + iso renders --------------------------------------------------
+    top_result = run(
+        [*SCULTA, "render", "--scene", "--size", "1800", "--view", "top",
+         "--out", ".verify/gzwpc-top.png", "gzwpc.sculta"],
+        "model-top-render",
+        timeout=600,
+    )
+    try:
+        iso_text = png_text(VERIFY / "gzwpc-iso.png")
+        top_text = png_text(VERIFY / "gzwpc-top.png")
+        iso_width, iso_height = png_dimensions(VERIFY / "gzwpc-iso.png")
+        top_width, top_height = png_dimensions(VERIFY / "gzwpc-top.png")
+        renders_ok = (
+            top_result.returncode == 0
+            and max(iso_width, iso_height) == 2000
+            and max(top_width, top_height) == 1800
+        )
+        report.add(
+            "model.renders",
+            renders_ok,
+            f"iso {iso_text}; top {top_text}; top exit {top_result.returncode}",
+        )
+    except (OSError, ValueError) as exc:
+        report.add("model.renders", False, str(exc))
+
+    # 5. gate + library close-ups ------------------------------------------
+    check_closeup(
+        report,
+        "model.gate",
+        "gate",
+        GATE_REQUIRED_PARTS,
+        (10.0, 800.0, 2.0, 200.0),
+    )
+    check_closeup(
+        report,
+        "model.library",
+        "library",
+        LIBRARY_REQUIRED_PARTS,
+        (10.0, 800.0, 2.0, 200.0),
+    )
+
+
+def check_closeup(
+    report: Report,
+    check_name: str,
+    scene: str,
+    required: list[str],
+    limits: tuple[float, float, float, float],
+) -> None:
+    result = run(
+        [
+            *SCULTA, "eval", "--scene", "--strict", "--unit", "m",
+            "--out", f".verify/{scene}.glb",
+            "--render", f".verify/{scene}.png", "--view", "iso", "--size", "1200",
+            "--json", f"{scene}.sculta",
+        ],
+        f"{check_name}-eval",
+        timeout=600,
+    )
+    observation = parse_eval_json(result.stdout)
+    counts = parse_counts(observation)
+    glb_path = VERIFY / f"{scene}.glb"
+    png_path = VERIFY / f"{scene}.png"
+    details = [f"exit {result.returncode}"]
+    try:
+        if counts:
+            details.append(f"parts={counts[0]} insts={counts[1]}")
+        glb = inspect_glb(glb_path)
+        missing = sorted(set(required) - glb["names"])
+        sane = bbox_is_sane(glb["bbox"], *limits) and node_bounds_are_sane(glb)
+        details.append(f"bbox {bbox_text(glb['bbox'])}")
+        details.append(png_text(png_path))
+        ok = (
+            result.returncode == 0
+            and observation is not None
+            and observation.get("ok") is True
+            and counts is not None
+            and not missing
+            and sane
+        )
+        if missing:
+            details.append("missing: " + ", ".join(missing[:6]))
+    except (OSError, GlbError, ValueError) as exc:
+        ok = False
+        details.append(str(exc))
+    report.add(check_name, ok, "; ".join(details))
+
+
+# --------------------------------------------------------------------------
+# page seam
+# --------------------------------------------------------------------------
+
+def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
+    page_path = Path(page_arg).expanduser().resolve() if page_arg else VERIFY / "gzwpc-showcase.html"
+
+    if page_arg:
+        report.add("page.source", page_path.exists(), str(page_path))
+    else:
+        build = run(
+            [sys.executable, str(BUILD_SCRIPT), "--out", str(page_path)],
+            "page-build",
+            timeout=300,
+        )
+        report.add(
+            "page.build",
+            build.returncode == 0 and page_path.exists(),
+            f"exit {build.returncode}; {tail(build.stderr or build.stdout, 3)}"
+            if build.returncode != 0
+            else "built from current sources",
+        )
+
+    if not page_path.exists():
+        report.add("page.size", False, "built page missing")
+        return
+
+    size = page_path.stat().st_size
+    metrics["page_bytes"] = size
+    report.add(
+        "page.size",
+        size <= MAX_PAGE_BYTES,
+        f"{size / 1024 / 1024:.2f} MiB (limit 10 MiB)",
+    )
+
+    smoke = run(["node", str(PAGE_SCRIPT), str(page_path)], "page-smoke", timeout=240)
+    result = parse_eval_json(smoke.stdout)
+    if result is None:
+        report.add(
+            "page.runner",
+            False,
+            f"smoke test did not emit JSON (exit {smoke.returncode}); {tail(smoke.stderr, 4)}",
+        )
+        return
+
+    checks = result.get("checks")
+    if not isinstance(checks, list):
+        checks = []
+    checks_ok = bool(checks) and all(bool(item.get("ok")) for item in checks)
+    expected_code = 0 if checks_ok else 1
+    report.add(
+        "page.runner",
+        smoke.returncode == expected_code and bool(result.get("ok")) == checks_ok,
+        f"exit {smoke.returncode} (expected {expected_code}), {len(checks)} checks",
+    )
+    for item in checks:
+        report.add(
+            "page." + str(item.get("name", "unknown")),
+            bool(item.get("ok")),
+            str(item.get("detail", "")),
+        )
+
+    page_metrics = result.get("metrics") or {}
+    metrics["hotspots"] = page_metrics.get("hotspots")
+    metrics["images"] = page_metrics.get("images") or []
+    metrics["console_errors"] = page_metrics.get("console_errors") or []
+    metrics["external_requests"] = page_metrics.get("external_requests") or []
+    metrics["viewer_ready"] = page_metrics.get("viewer_ready")
+
+
+# --------------------------------------------------------------------------
+# canonical artifact protection
+# --------------------------------------------------------------------------
+
+def hash_canonical() -> dict[str, str]:
+    hashes = {}
+    for relative in CANONICAL_FILES:
+        path = ROOT / relative
+        if path.exists():
+            hashes[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+    return hashes
+
+
+# --------------------------------------------------------------------------
+# main
+# --------------------------------------------------------------------------
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--skip-model", action="store_true", help="run only the page seam")
+    parser.add_argument("--page", metavar="FILE", help="page seam against an existing HTML instead of building")
+    args = parser.parse_args()
+
+    if not args.page:
+        if VERIFY.exists():
+            shutil.rmtree(VERIFY)
+    VERIFY.mkdir(parents=True, exist_ok=True)
+    LOGS.mkdir(parents=True, exist_ok=True)
+
+    before = hash_canonical()
+    report = Report()
+    metrics: dict = {}
+
+    print("sculta campus showcase verification")
+    print(f"repo: {ROOT}")
+    print(f"scratch: {VERIFY}")
+
+    if not args.skip_model:
+        print("\n[model seam]")
+        verify_model(report, metrics)
+
+    print("\n[page seam]")
+    verify_page(report, metrics, args.page)
+
+    after = hash_canonical()
+    changed = sorted(name for name in set(before) | set(after) if before.get(name) != after.get(name))
+    print("\n[repo]")
+    report.add(
+        "artifacts.unchanged",
+        not changed,
+        "tracked artifacts untouched" if not changed else "changed: " + ", ".join(changed),
+    )
+
+    print("\n[summary]")
+    if "parts" in metrics:
+        print(
+            f"  model   parts={metrics.get('parts')} insts={metrics.get('insts')} "
+            f"glb={metrics.get('glb_kb', '')} bbox={metrics.get('bbox', 'n/a')}"
+        )
+    if "page_bytes" in metrics:
+        images = ", ".join(f"{img.get('width')}x{img.get('height')}" for img in metrics.get("images", []))
+        print(
+            f"  page    {metrics['page_bytes'] / 1024 / 1024:.2f} MiB, "
+            f"hotspots={metrics.get('hotspots')}, images={images or 'n/a'}, "
+            f"viewer={'ready' if metrics.get('viewer_ready') == 'ready' else metrics.get('viewer_ready')}"
+        )
+        print(
+            f"  network external={len(metrics.get('external_requests', []))}, "
+            f"console-errors={len(metrics.get('console_errors', []))}, page-errors counted above"
+        )
+
+    failures = report.failed
+    total = len(report.checks)
+    if failures:
+        print(f"\nRESULT: FAIL ({len(failures)} of {total} checks failed)")
+        for name, _, detail in failures:
+            print(f"  - {name}: {detail}")
+        print(f"logs: {LOGS}")
+        return 1
+
+    print(f"\nRESULT: PASS ({total} checks)")
+    print(f"renders: {VERIFY / 'gzwpc-iso.png'}, {VERIFY / 'gzwpc-top.png'}, "
+          f"{VERIFY / 'gate.png'}, {VERIFY / 'library.png'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
