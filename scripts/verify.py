@@ -38,6 +38,7 @@ VERIFY = ROOT / ".verify"
 LOGS = VERIFY / "logs"
 BUILD_SCRIPT = ROOT / "scripts" / "build-showcase.py"
 PAGE_SCRIPT = ROOT / "scripts" / "verify-page.js"
+META = ROOT / "scripts" / "showcase-meta.json"
 SCULTA = ["npx", "-y", "sculta-3d"]
 MAX_PAGE_BYTES = 10 * 1024 * 1024
 
@@ -66,6 +67,7 @@ CANONICAL_FILES = [
     "teach-closeup.glb",
     "teach-closeup.png",
     "teach-closeup-top.png",
+    "scripts/showcase-meta.json",
 ]
 
 # Named parts that the main campus scene must keep exposing. These are the
@@ -291,15 +293,22 @@ C_SLICE_REQUIRED_PARTS = [
 # Corridor centreline endpoints in model (x, y) metres.  The floors are built
 # from local x=0..length; the angle is the local +x heading.  Each end names
 # the building part it must land on (within ENDPOINT_GAP).
+#
+# Segment 1 is the documented P0-massing compromise (ADR 0003): the research
+# form (20-25 m east, turn, 15-20 m south-east) cannot reach teach_3 because
+# the restored P0 admin at (-78, 38) sits ~42 m north of teach_3 and a research-length
+# 20-25 m east leg puts the south leg through teach_2's 60x15 footprint (only
+# ~14.6 m clears its west corner).  The closest honest route keeps the L +
+# 6x6 platform: 8 m east + 41.6 m south, with ~6.6 m clearance.
 CORRIDOR_SPECS = {
     "cor_1a": {
-        "start": (-90.0, 17.2), "end": (-82.0, 17.2),
+        "start": (-90.0, 27.2), "end": (-82.0, 27.2),
         "length": 8.0, "width": 5.0, "angle": 0.0,
         "touch_start": "admin", "touch_end": "cor_1_platform",
     },
     "cor_1b": {
-        "start": (-82.0, 17.2), "end": (-82.0, -14.4),
-        "length": 31.6, "width": 5.0, "angle": -90.0,
+        "start": (-82.0, 27.2), "end": (-82.0, -14.4),
+        "length": 41.6, "width": 5.0, "angle": -90.0,
         "touch_start": "cor_1_platform", "touch_end": "teach_3",
     },
     "cor_2": {
@@ -348,7 +357,6 @@ class Report:
         self.checks.append((name, bool(ok), detail))
         mark = "PASS" if ok else "FAIL"
         print(f"  {mark}  {name:<30} {detail}", flush=True)
-        return bool(ok)
 
     @property
     def failed(self) -> list[tuple[str, bool, str]]:
@@ -384,9 +392,7 @@ def run(cmd: list[str], label: str, timeout: int = 600) -> SimpleNamespace:
         f"--- STDOUT ---\n{stdout}\n\n--- STDERR ---\n{stderr}\n",
         encoding="utf-8",
     )
-    return SimpleNamespace(
-        returncode=code, stdout=stdout, stderr=stderr, log=log_path, timed_out=timed_out
-    )
+    return SimpleNamespace(returncode=code, stdout=stdout, stderr=stderr)
 
 
 def _as_text(value: object) -> str:
@@ -804,6 +810,27 @@ def instance_names(glb: dict, templates) -> list[str]:
     return sorted(name for name in glb["names"] if pattern.match(name))
 
 
+def instance_count(glb: dict, prefix: str) -> int:
+    return sum(1 for name in glb["names"] if name.startswith(prefix + "_"))
+
+
+def part_size(bounds, name: str) -> tuple[float, float, float]:
+    low, high = bounds[name]
+    return (high[0] - low[0], high[1] - low[1], high[2] - low[2])
+
+
+def part_top(bounds, name: str) -> float:
+    return bounds[name][1][1]
+
+
+def part_bottom(bounds, name: str) -> float:
+    return bounds[name][0][1]
+
+
+def missing_parts(bounds, required) -> list[str]:
+    return [name for name in required if name not in bounds]
+
+
 def model_xy_range(glb: dict, name: str) -> tuple[float, float, float, float]:
     """Axis-aligned footprint of a node in model coordinates (x, y)."""
     low, high = glb["node_bounds"][name]
@@ -869,23 +896,17 @@ def verify_landscape(report: Report, glb: dict) -> None:
         "flute_base", "flute_body", "flute_head", "flute_tube",
         "water_feature", "paifang_1", "paifang_2", "paifang_3",
     )
-    missing = [name for name in required if name not in bounds]
+    missing = missing_parts(bounds, required)
     if missing:
         report.add("model.landscape", False, "missing: " + ", ".join(missing))
         return
 
-    def top(name: str) -> float:
-        return bounds[name][1][1]
-
-    def bottom(name: str) -> float:
-        return bounds[name][0][1]
-
-    bust_bottom = bottom("bust_base")
-    bust_top = top("bust_head")
-    flute_bottom = bottom("flute_base")
-    flute_top = max(top("flute_head"), top("flute_tube"))
-    paifang_top = max(top(name) for name in ("paifang_1", "paifang_2", "paifang_3"))
-    water_top = top("water_feature")
+    bust_bottom = part_bottom(bounds, "bust_base")
+    bust_top = part_top(bounds, "bust_head")
+    flute_bottom = part_bottom(bounds, "flute_base")
+    flute_top = max(part_top(bounds, "flute_head"), part_top(bounds, "flute_tube"))
+    paifang_top = max(part_top(bounds, name) for name in ("paifang_1", "paifang_2", "paifang_3"))
+    water_top = part_top(bounds, "water_feature")
 
     bust_x, bust_y = inner_centre(model_xy_range(glb, "bust_base"))
     flute_x, flute_y = inner_centre(model_xy_range(glb, "flute_base"))
@@ -951,16 +972,12 @@ def verify_title_compass(report: Report, glb: dict) -> None:
 def verify_a_detail(report: Report, glb: dict) -> None:
     """Ticket 01: reusable A-level facade detail is present and correctly scaled."""
     bounds = glb["node_bounds"]
-    names = glb["names"]
-
-    def inst_count(prefix: str) -> int:
-        return sum(1 for name in names if name.startswith(prefix + "_"))
 
     counts = {
-        "library windows": inst_count("library_win_frame"),
-        "library panes": inst_count("library_win_glass"),
-        "top small windows": inst_count("library_top_window"),
-        "top small panes": inst_count("library_top_glass"),
+        "library windows": instance_count(glb, "library_win_frame"),
+        "library panes": instance_count(glb, "library_win_glass"),
+        "top small windows": instance_count(glb, "library_top_window"),
+        "top small panes": instance_count(glb, "library_top_glass"),
     }
     count_ok = (
         counts["library windows"] >= 60
@@ -977,7 +994,7 @@ def verify_a_detail(report: Report, glb: dict) -> None:
         "hall_cornice", "hall_roof", "hall_dome", "hall_dome_ribs",
         "hall_finial", "hall_canopy", "hall_steps",
     )
-    missing = [name for name in exact if name not in bounds]
+    missing = missing_parts(bounds, exact)
     if missing:
         report.add("model.a_detail", False, "missing: " + ", ".join(missing))
         return
@@ -986,20 +1003,14 @@ def verify_a_detail(report: Report, glb: dict) -> None:
         low, high = bounds[name]
         return max(high[0] - low[0], high[2] - low[2])
 
-    def top(name: str) -> float:
-        return bounds[name][1][1]
-
-    def bottom(name: str) -> float:
-        return bounds[name][0][1]
-
     hall_diameter = width("hall_cornice")
-    hall_height = top("hall_dome") - bottom("hall_body")
+    hall_height = part_top(bounds, "hall_dome") - part_bottom(bounds, "hall_body")
     dome_width = width("hall_dome")
-    dome_rise = top("hall_dome") - bottom("hall_dome")
-    spandrel_top = top("library_spandrel")
-    spandrel_bottom = bottom("library_spandrel")
+    dome_rise = part_top(bounds, "hall_dome") - part_bottom(bounds, "hall_dome")
+    spandrel_top = part_top(bounds, "library_spandrel")
+    spandrel_bottom = part_bottom(bounds, "library_spandrel")
     top_bound_names = [
-        name for name in names
+        name for name in glb["names"]
         if name.startswith("library_top_window_") and name in bounds
     ]
     top_window_bottom = min((bounds[name][0][1] for name in top_bound_names), default=-1.0)
@@ -1024,32 +1035,13 @@ def verify_a_detail(report: Report, glb: dict) -> None:
     )
 
 
-def _missing_parts(bounds, required) -> list[str]:
+def missing_parts(bounds, required) -> list[str]:
     return [name for name in required if name not in bounds]
 
 
-def verify_a_rest(report: Report, glb: dict) -> None:
-    """Ticket 02: A-level detail across the remaining campus buildings.
-
-    Dorm roofs (solar arrays, blue tanks, rectangular pergolas, machine rooms),
-    canteen facade/roof kit (exterior inferred), gym truss/glass/eave, art /
-    shixun / training detail, east-west gate caps/seams and landscape furniture.
-    """
+def verify_a_dorm(report: Report, glb: dict) -> None:
+    """Ticket 02: dorm roofs and windows (solar, tanks, pergolas, machine rooms)."""
     bounds = glb["node_bounds"]
-    names = glb["names"]
-
-    def inst_count(prefix: str) -> int:
-        return sum(1 for name in names if name.startswith(prefix + "_"))
-
-    def size(name: str) -> tuple[float, float, float]:
-        low, high = bounds[name]
-        return (high[0] - low[0], high[1] - low[1], high[2] - low[2])
-
-    def top(name: str) -> float:
-        return bounds[name][1][1]
-
-    def bottom(name: str) -> float:
-        return bounds[name][0][1]
 
     # --- dormitories ------------------------------------------------------
     dorm_required = (
@@ -1058,44 +1050,49 @@ def verify_a_rest(report: Report, glb: dict) -> None:
         "dorm_parapet_0", "dorm_parapet_7",
         "dorm_conn_parapet_0", "dorm_conn_parapet_2",
     )
-    missing = _missing_parts(bounds, dorm_required)
-    solar_n = inst_count("dorm_solar")
-    pergola_n = inst_count("dorm_pergola")
-    machine_n = inst_count("dorm_machine")
-    win_n = inst_count("dorm_win_frame")
-    pane_n = inst_count("dorm_win_glass")
+    missing = missing_parts(bounds, dorm_required)
+    solar_n = instance_count(glb, "dorm_solar")
+    pergola_n = instance_count(glb, "dorm_pergola")
+    machine_n = instance_count(glb, "dorm_machine")
+    win_n = instance_count(glb, "dorm_win_frame")
+    pane_n = instance_count(glb, "dorm_win_glass")
     if missing:
         report.add("model.a_dorm", False, "missing: " + ", ".join(missing))
     else:
-        solar_w, solar_h, solar_d = size("dorm_solar_0")
-        tank_w, tank_h, _ = size("tank_0")
-        tank_top = top("tank_0")
-        pergola_top = top("dorm_pergola_0")
-        machine_top = top("dorm_machine_0")
-        parapet_top = top("dorm_parapet_0")
+        solar_w, _, solar_d = part_size(bounds, "dorm_solar_0")
+        tank_w, tank_h, _ = part_size(bounds, "tank_0")
+        tank_top = part_top(bounds, "tank_0")
+        pergola_top = part_top(bounds, "dorm_pergola_0")
+        machine_top = part_top(bounds, "dorm_machine_0")
+        parapet_top = part_top(bounds, "dorm_parapet_0")
         geom_ok = (
             solar_n == 16 and pergola_n >= 6 and machine_n >= 3
             and win_n >= 48 and pane_n >= 48
-            and 36.5 <= size("dorm_win_frame_0_0")[0] <= 38.5
+            and 36.5 <= part_size(bounds, "dorm_win_frame_0_0")[0] <= 38.5
             and 14.0 <= solar_w <= 17.0 and 5.5 <= solar_d <= 8.5
-            and 24.0 <= bottom("dorm_solar_0") <= 24.3
-            and 24.3 <= top("dorm_solar_0") <= 26.0
+            and 24.0 <= part_bottom(bounds, "dorm_solar_0") <= 24.3
+            and 24.3 <= part_top(bounds, "dorm_solar_0") <= 26.0
             and 1.8 <= tank_w <= 2.2 and 1.8 <= tank_h <= 2.4
             and 25.9 <= tank_top <= 26.6
             and 26.6 <= pergola_top <= 27.4
             and 26.5 <= machine_top <= 27.4
             and 24.4 <= parapet_top <= 24.8
-            and 1.0 <= bottom("dorm_win_frame_0_0") <= 1.8
-            and top("dorm_win_frame_7_5") <= 21.5
+            and 1.0 <= part_bottom(bounds, "dorm_win_frame_0_0") <= 1.8
+            and part_top(bounds, "dorm_win_frame_7_5") <= 21.5
         )
         report.add(
             "model.a_dorm",
             geom_ok,
-            f"{solar_n} solar arrays ({solar_w:.1f}x{solar_d:.1f} m, top {top('dorm_solar_0'):.1f}), "
+            f"{solar_n} solar arrays ({solar_w:.1f}x{solar_d:.1f} m, top {part_top(bounds, 'dorm_solar_0'):.1f}), "
             f"{pergola_n} rectangular pergolas (top {pergola_top:.1f}), "
             f"{machine_n} machine rooms, {tank_w:.1f} m blue tanks top {tank_top:.1f}; "
             f"{win_n} window frames + {pane_n} panes; parapet top {parapet_top:.1f}",
         )
+
+
+def verify_a_canteen(report: Report, glb: dict) -> None:
+    """Ticket 02: canteen facade/roof kit (exterior inferred)."""
+    bounds = glb["node_bounds"]
 
     # --- canteens (exterior is inferred: no exterior close-up photo) --------
     canteen_required = (
@@ -1103,30 +1100,35 @@ def verify_a_rest(report: Report, glb: dict) -> None:
         "canteen_wing_parapet", "canteen3_parapet", "canteen_roof_hood",
         "canteen_wing_roof_ac", "canteen3_roof_hood",
     )
-    missing = _missing_parts(bounds, canteen_required)
-    canteen_win_n = inst_count("canteen_win_frame")
-    canteen_pane_n = inst_count("canteen_win_glass")
+    missing = missing_parts(bounds, canteen_required)
+    canteen_win_n = instance_count(glb, "canteen_win_frame")
+    canteen_pane_n = instance_count(glb, "canteen_win_glass")
     if missing:
         report.add("model.a_canteen", False, "missing: " + ", ".join(missing))
     else:
-        mass_w, _, mass_d = size("canteen")
+        mass_w, _, mass_d = part_size(bounds, "canteen")
         geom_ok = (
             23.8 <= mass_w <= 24.2 and 27.8 <= mass_d <= 28.2
             and canteen_win_n >= 30 and canteen_pane_n >= 30
-            and 3.8 <= bottom("canteen_canopy_glass") <= 4.1
-            and 10.4 <= top("canteen_parapet") <= 10.8
-            and 8.4 <= top("canteen3_parapet") <= 8.8
-            and 11.5 <= top("canteen_roof_hood") <= 13.3
-            and bottom("canteen_steps") <= 0.7
+            and 3.8 <= part_bottom(bounds, "canteen_canopy_glass") <= 4.1
+            and 10.4 <= part_top(bounds, "canteen_parapet") <= 10.8
+            and 8.4 <= part_top(bounds, "canteen3_parapet") <= 8.8
+            and 11.5 <= part_top(bounds, "canteen_roof_hood") <= 13.3
+            and part_bottom(bounds, "canteen_steps") <= 0.7
         )
         report.add(
             "model.a_canteen",
             geom_ok,
             f"{canteen_win_n} inferred window frames + {canteen_pane_n} panes; "
             f"massing {mass_w:.1f}x{mass_d:.1f} m (unchanged); canopy glass z "
-            f"{bottom('canteen_canopy_glass'):.1f}; parapet top {top('canteen_parapet'):.1f}; "
-            f"exhaust top {top('canteen_roof_hood'):.1f}",
+            f"{part_bottom(bounds, 'canteen_canopy_glass'):.1f}; parapet top {part_top(bounds, 'canteen_parapet'):.1f}; "
+            f"exhaust top {part_top(bounds, 'canteen_roof_hood'):.1f}",
         )
+
+
+def verify_a_gym(report: Report, glb: dict) -> None:
+    """Ticket 02: gym truss, glass, louver and eave detail."""
+    bounds = glb["node_bounds"]
 
     # --- gymnasium ---------------------------------------------------------
     gym_required = (
@@ -1134,31 +1136,36 @@ def verify_a_rest(report: Report, glb: dict) -> None:
         "gym_louver_band", "gym_louver_slats", "gym_eave_frame_n",
         "gym_eave_frame_s", "gym_roof_ribs", "gym_corner_glass", "gym_corner_band",
     )
-    missing = _missing_parts(bounds, gym_required)
+    missing = missing_parts(bounds, gym_required)
     if missing:
         report.add("model.a_gym", False, "missing: " + ", ".join(missing))
     else:
-        mass_w, _, mass_d = size("gym")
-        mass_h = size("gym")[1]
+        mass_w, _, mass_d = part_size(bounds, "gym")
+        mass_h = part_size(bounds, "gym")[1]
         geom_ok = (
             69.8 <= mass_w <= 70.2 and 54.8 <= mass_d <= 55.2 and 15.8 <= mass_h <= 16.2
-            and 1.8 <= bottom("gym_mullion_diag_l") <= 2.2
-            and top("gym_mullion_diag_l") <= 14.3
-            and 13.9 <= bottom("gym_louver_band") <= 14.1
-            and 16.3 <= top("gym_louver_band") <= 16.7
-            and 17.7 <= top("gym_roof_ribs") <= 18.3
-            and 1.8 <= bottom("gym_corner_glass") <= 2.2
-            and 13.8 <= top("gym_corner_glass") <= 14.3
-            and 20.2 <= top("gym_eave_frame_n") <= 21.0
+            and 1.8 <= part_bottom(bounds, "gym_mullion_diag_l") <= 2.2
+            and part_top(bounds, "gym_mullion_diag_l") <= 14.3
+            and 13.9 <= part_bottom(bounds, "gym_louver_band") <= 14.1
+            and 16.3 <= part_top(bounds, "gym_louver_band") <= 16.7
+            and 17.7 <= part_top(bounds, "gym_roof_ribs") <= 18.3
+            and 1.8 <= part_bottom(bounds, "gym_corner_glass") <= 2.2
+            and 13.8 <= part_top(bounds, "gym_corner_glass") <= 14.3
+            and 20.2 <= part_top(bounds, "gym_eave_frame_n") <= 21.0
         )
         report.add(
             "model.a_gym",
             geom_ok,
             f"massing {mass_w:.0f}x{mass_d:.0f}x{mass_h:.0f} m (unchanged); "
-            f"diag mullions + {size('gym_transom')[0]:.0f} m transoms; louver band "
-            f"z {bottom('gym_louver_band'):.1f}-{top('gym_louver_band'):.1f}; "
-            f"outriggers to {top('gym_eave_frame_n'):.1f}; roof ribs top {top('gym_roof_ribs'):.1f}",
+            f"diag mullions + {part_size(bounds, 'gym_transom')[0]:.0f} m transoms; louver band "
+            f"z {part_bottom(bounds, 'gym_louver_band'):.1f}-{part_top(bounds, 'gym_louver_band'):.1f}; "
+            f"outriggers to {part_top(bounds, 'gym_eave_frame_n'):.1f}; roof ribs top {part_top(bounds, 'gym_roof_ribs'):.1f}",
         )
+
+
+def verify_a_west(report: Report, glb: dict) -> None:
+    """Ticket 02: art / shixun / training-centre facade and roof detail."""
+    bounds = glb["node_bounds"]
 
     # --- art / shixun / training centre -----------------------------------
     west_required = (
@@ -1173,45 +1180,50 @@ def verify_a_rest(report: Report, glb: dict) -> None:
         "training_center_parapet", "training_center_coping",
         "training_center_roof_tank", "training_center_roof_ac",
     )
-    missing = _missing_parts(bounds, west_required)
+    missing = missing_parts(bounds, west_required)
     if missing:
         report.add("model.a_west", False, "missing: " + ", ".join(missing))
     else:
-        art_w, _, art_d = size("art")
-        shixun_w, _, shixun_d = size("shixun")
-        training_w, _, training_d = size("training_center")
-        training_win_n = inst_count("training_center_win_frame")
+        art_w, _, art_d = part_size(bounds, "art")
+        shixun_w, _, shixun_d = part_size(bounds, "shixun")
+        training_w, _, training_d = part_size(bounds, "training_center")
+        training_win_n = instance_count(glb, "training_center_win_frame")
         geom_ok = (
             43.8 <= art_w <= 44.2 and 25.8 <= art_d <= 26.2
             and 29.8 <= shixun_w <= 30.2 and 21.8 <= shixun_d <= 22.2
             and 19.8 <= training_w <= 20.2 and 17.8 <= training_d <= 18.2
             and training_win_n >= 40
-            and 1.0 <= bottom("art_glass_strip_e") <= 2.2
-            and top("art_glass_strip_e") <= 21.0
-            and 24.6 <= top("art_parapet") <= 25.0
-            and 1.0 <= bottom("art_tower_glass") <= 2.2
-            and 21.8 <= top("shixun_louver_slats") <= 22.8
-            and 22.6 <= top("shixun_cornice") <= 23.3
-            and top("shixun_roof_pergola") <= 26.5
-            and 0.5 <= bottom("shixun_bridge_pipe") <= 0.8
-            and top("shixun_bridge_pipe") <= 10.7
-            and 7.5 <= bottom("training_center_sign") <= 9.0
-            and 15.0 <= top("training_center_sign_chars") <= 17.0
-            and bottom("training_center_canopy") <= 4.5
-            and bottom("training_center_steps") <= 0.7
-            and 23.7 <= top("training_center_parapet") <= 24.1
-            and 25.0 <= top("training_center_roof_tank") <= 25.6
+            and 1.0 <= part_bottom(bounds, "art_glass_strip_e") <= 2.2
+            and part_top(bounds, "art_glass_strip_e") <= 21.0
+            and 24.6 <= part_top(bounds, "art_parapet") <= 25.0
+            and 1.0 <= part_bottom(bounds, "art_tower_glass") <= 2.2
+            and 21.8 <= part_top(bounds, "shixun_louver_slats") <= 22.8
+            and 22.6 <= part_top(bounds, "shixun_cornice") <= 23.3
+            and part_top(bounds, "shixun_roof_pergola") <= 26.5
+            and 0.5 <= part_bottom(bounds, "shixun_bridge_pipe") <= 0.8
+            and part_top(bounds, "shixun_bridge_pipe") <= 10.7
+            and 7.5 <= part_bottom(bounds, "training_center_sign") <= 9.0
+            and 15.0 <= part_top(bounds, "training_center_sign_chars") <= 17.0
+            and part_bottom(bounds, "training_center_canopy") <= 4.5
+            and part_bottom(bounds, "training_center_steps") <= 0.7
+            and 23.7 <= part_top(bounds, "training_center_parapet") <= 24.1
+            and 25.0 <= part_top(bounds, "training_center_roof_tank") <= 25.6
         )
         report.add(
             "model.a_west",
             geom_ok,
-            f"art {art_w:.0f}x{art_d:.0f} m, glass strips z {bottom('art_glass_strip_e'):.1f}-"
-            f"{top('art_glass_strip_e'):.1f}, parapet {top('art_parapet'):.1f}; "
-            f"shixun {shixun_w:.0f}x{shixun_d:.0f} m, slats top {top('shixun_louver_slats'):.1f}, "
-            f"bridge pipes {size('shixun_bridge_pipe')[0]:.1f} m; training {training_w:.0f}x"
+            f"art {art_w:.0f}x{art_d:.0f} m, glass strips z {part_bottom(bounds, 'art_glass_strip_e'):.1f}-"
+            f"{part_top(bounds, 'art_glass_strip_e'):.1f}, parapet {part_top(bounds, 'art_parapet'):.1f}; "
+            f"shixun {shixun_w:.0f}x{shixun_d:.0f} m, slats top {part_top(bounds, 'shixun_louver_slats'):.1f}, "
+            f"bridge pipes {part_size(bounds, 'shixun_bridge_pipe')[0]:.1f} m; training {training_w:.0f}x"
             f"{training_d:.0f} m, {training_win_n} windows, sign top "
-            f"{top('training_center_sign_chars'):.1f}, tank top {top('training_center_roof_tank'):.1f}",
+            f"{part_top(bounds, 'training_center_sign_chars'):.1f}, tank top {part_top(bounds, 'training_center_roof_tank'):.1f}",
         )
+
+
+def verify_a_gates(report: Report, glb: dict) -> None:
+    """Ticket 02: east/west gate caps and wall seams."""
+    bounds = glb["node_bounds"]
 
     # --- east / west gates (form unverified: no invented gatehouse/boom) ---
     gate_required = (
@@ -1220,46 +1232,51 @@ def verify_a_rest(report: Report, glb: dict) -> None:
         "west_pier_cap_1", "west_pier_cap_2", "west_beam_cap",
         "west_wall_cap_n", "west_wall_cap_s", "west_wall_seam_n", "west_wall_seam_s",
     )
-    missing = _missing_parts(bounds, gate_required)
+    missing = missing_parts(bounds, gate_required)
     if missing:
         report.add("model.a_gates", False, "missing: " + ", ".join(missing))
     else:
-        east_w, _, east_d = size("east_beam")
-        west_w, _, west_d = size("west_beam")
+        east_w, _, east_d = part_size(bounds, "east_beam")
+        west_w, _, west_d = part_size(bounds, "west_beam")
         geom_ok = (
             2.8 <= east_w <= 3.2 and 7.8 <= east_d <= 8.2
             and 2.8 <= west_w <= 3.2 and 13.8 <= west_d <= 14.2
-            and 6.3 <= top("east_pier_cap_1") <= 6.8
-            and 8.0 <= top("east_beam_cap") <= 8.5
-            and 2.9 <= bottom("east_wall_cap_n") <= 3.1
-            and 2.9 <= bottom("west_wall_cap_n") <= 3.1
-            and top("east_wall_seam_n") <= 3.1
-            and top("west_wall_seam_n") <= 3.1
+            and 6.3 <= part_top(bounds, "east_pier_cap_1") <= 6.8
+            and 8.0 <= part_top(bounds, "east_beam_cap") <= 8.5
+            and 2.9 <= part_bottom(bounds, "east_wall_cap_n") <= 3.1
+            and 2.9 <= part_bottom(bounds, "west_wall_cap_n") <= 3.1
+            and part_top(bounds, "east_wall_seam_n") <= 3.1
+            and part_top(bounds, "west_wall_seam_n") <= 3.1
         )
         report.add(
             "model.a_gates",
             geom_ok,
-            f"east beam {east_w:.1f}x{east_d:.1f} m, caps to {top('east_beam_cap'):.1f}; "
-            f"west beam {west_w:.1f}x{west_d:.1f} m, caps to {top('west_beam_cap'):.1f}; "
-            f"wall copings at {bottom('east_wall_cap_n'):.1f}; panel seams on both walls",
+            f"east beam {east_w:.1f}x{east_d:.1f} m, caps to {part_top(bounds, 'east_beam_cap'):.1f}; "
+            f"west beam {west_w:.1f}x{west_d:.1f} m, caps to {part_top(bounds, 'west_beam_cap'):.1f}; "
+            f"wall copings at {part_bottom(bounds, 'east_wall_cap_n'):.1f}; panel seams on both walls",
         )
+
+
+def verify_a_landscape(report: Report, glb: dict) -> None:
+    """Ticket 02: plaza/road lamps and stone bollards."""
+    bounds = glb["node_bounds"]
 
     # --- landscape furniture ----------------------------------------------
     lamp_required = (
         "plaza_lamp_0", "plaza_lamp_7", "road_lamp_0", "road_lamp_18",
         "plaza_bollard_0", "plaza_bollard_10",
     )
-    missing = _missing_parts(bounds, lamp_required)
-    plaza_n = inst_count("plaza_lamp")
-    road_n = inst_count("road_lamp")
-    bollard_n = inst_count("plaza_bollard")
+    missing = missing_parts(bounds, lamp_required)
+    plaza_n = instance_count(glb, "plaza_lamp")
+    road_n = instance_count(glb, "road_lamp")
+    bollard_n = instance_count(glb, "plaza_bollard")
     if missing:
         report.add("model.a_landscape", False, "missing: " + ", ".join(missing))
     else:
         lamps = (instance_names(glb, ("plaza_lamp", "road_lamp"))
                  + instance_names(glb, ("plaza_bollard",)))
         lamps = [name for name in lamps if name in bounds]
-        loose = [name for name in lamps if not 0.45 <= bottom(name) <= 0.75]
+        loose = [name for name in lamps if not 0.45 <= part_bottom(bounds, name) <= 0.75]
         road_rects = [rect for rect in NO_TREE_RECTS if rect[0].startswith("road_")]
         on_road = []
         for name in instance_names(glb, ("road_lamp",)):
@@ -1271,9 +1288,9 @@ def verify_a_rest(report: Report, glb: dict) -> None:
                     on_road.append(name)
                     break
         height_ok = (
-            all(4.2 <= top(name) <= 4.9 for name in instance_names(glb, ("road_lamp",)) if name in bounds)
-            and all(4.0 <= top(name) <= 4.6 for name in instance_names(glb, ("plaza_lamp",)) if name in bounds)
-            and all(1.1 <= top(name) <= 1.4 for name in instance_names(glb, ("plaza_bollard",)) if name in bounds)
+            all(4.2 <= part_top(bounds, name) <= 4.9 for name in instance_names(glb, ("road_lamp",)) if name in bounds)
+            and all(4.0 <= part_top(bounds, name) <= 4.6 for name in instance_names(glb, ("plaza_lamp",)) if name in bounds)
+            and all(1.1 <= part_top(bounds, name) <= 1.4 for name in instance_names(glb, ("plaza_bollard",)) if name in bounds)
         )
         ok = (plaza_n >= 6 and road_n >= 15 and bollard_n >= 8
               and not loose and not on_road and height_ok)
@@ -1314,35 +1331,21 @@ def _point_aabb_gap(point, bounds) -> float:
 def verify_c_slice(report: Report, glb: dict) -> None:
     """Ticket 03: C close-up slice, corrected teaching facade and 5 corridors."""
     bounds = glb["node_bounds"]
-    names = glb["names"]
-
-    def inst_count(prefix: str) -> int:
-        return sum(1 for name in names if name.startswith(prefix + "_"))
-
-    def size(name: str) -> tuple[float, float, float]:
-        low, high = bounds[name]
-        return (high[0] - low[0], high[1] - low[1], high[2] - low[2])
-
-    def top(name: str) -> float:
-        return bounds[name][1][1]
-
-    def bottom(name: str) -> float:
-        return bounds[name][0][1]
 
     # --- named C-slice parts ----------------------------------------------
-    missing = _missing_parts(bounds, C_SLICE_REQUIRED_PARTS)
+    missing = missing_parts(bounds, C_SLICE_REQUIRED_PARTS)
     details = []
     if missing:
         details.append("missing: " + ", ".join(missing[:10]))
 
-    teach_win = {bar: inst_count(f"teach_{bar}_win_frame") for bar in (1, 2, 3)}
-    teach_pane = {bar: inst_count(f"teach_{bar}_win_glass") for bar in (1, 2, 3)}
-    admin_win = inst_count("admin_win_frame")
-    hall_win = inst_count("hall_report_win_frame")
-    teach_motto = {bar: inst_count(f"teach_{bar}_motto") for bar in (1, 2, 3)}
-    roof_circles = {bar: inst_count(f"teach_{bar}_roof_circle") for bar in (1, 2, 3)}
-    roof_ac = {bar: inst_count(f"teach_{bar}_roof_ac") for bar in (1, 2, 3)}
-    downpipes = {bar: inst_count(f"teach_{bar}_downpipe") for bar in (1, 2, 3)}
+    teach_win = {bar: instance_count(glb, f"teach_{bar}_win_frame") for bar in (1, 2, 3)}
+    teach_pane = {bar: instance_count(glb, f"teach_{bar}_win_glass") for bar in (1, 2, 3)}
+    admin_win = instance_count(glb, "admin_win_frame")
+    hall_win = instance_count(glb, "hall_report_win_frame")
+    teach_motto = {bar: instance_count(glb, f"teach_{bar}_motto") for bar in (1, 2, 3)}
+    roof_circles = {bar: instance_count(glb, f"teach_{bar}_roof_circle") for bar in (1, 2, 3)}
+    roof_ac = {bar: instance_count(glb, f"teach_{bar}_roof_ac") for bar in (1, 2, 3)}
+    downpipes = {bar: instance_count(glb, f"teach_{bar}_downpipe") for bar in (1, 2, 3)}
 
     counts_ok = (
         all(teach_win[bar] >= 100 and teach_pane[bar] >= 100 for bar in (1, 2, 3))
@@ -1366,21 +1369,21 @@ def verify_c_slice(report: Report, glb: dict) -> None:
             facade_ok = False
             facade_bits.append("continuous per-floor red bands still present")
         for bar in (1, 2, 3):
-            cornice_h = size(f"teach_{bar}_cornice")[1]
-            stair_h = size(f"teach_{bar}_stair_red")[1]
-            circle_d = max(size(f"teach_{bar}_roof_circle_0")[0],
-                           size(f"teach_{bar}_roof_circle_0")[2])
-            if not (0.35 <= cornice_h <= 0.75 and 19.7 <= bottom(f"teach_{bar}_cornice") <= 20.2):
+            cornice_h = part_size(bounds, f"teach_{bar}_cornice")[1]
+            stair_h = part_size(bounds, f"teach_{bar}_stair_red")[1]
+            circle_d = max(part_size(bounds, f"teach_{bar}_roof_circle_0")[0],
+                           part_size(bounds, f"teach_{bar}_roof_circle_0")[2])
+            if not (0.35 <= cornice_h <= 0.75 and 19.7 <= part_bottom(bounds, f"teach_{bar}_cornice") <= 20.2):
                 facade_ok = False
                 facade_bits.append(f"teach_{bar} cornice h {cornice_h:.2f}")
-            if not (stair_h >= 15.0 and 19.6 <= top(f"teach_{bar}_stair_red") <= 20.7):
+            if not (stair_h >= 15.0 and 19.6 <= part_top(bounds, f"teach_{bar}_stair_red") <= 20.7):
                 facade_ok = False
                 facade_bits.append(f"teach_{bar} stair red h {stair_h:.1f}")
-            if not (1.8 <= circle_d <= 2.5 and 21.0 <= top(f"teach_{bar}_roof_circle_0") <= 21.8):
+            if not (1.8 <= circle_d <= 2.5 and 21.0 <= part_top(bounds, f"teach_{bar}_roof_circle_0") <= 21.8):
                 facade_ok = False
                 facade_bits.append(f"teach_{bar} roof circle d {circle_d:.1f}")
-            motto_z = [bottom(f"teach_{bar}_motto_{i}") for i in range(8)]
-            motto_h = [size(f"teach_{bar}_motto_{i}")[1] for i in range(8)]
+            motto_z = [part_bottom(bounds, f"teach_{bar}_motto_{i}") for i in range(8)]
+            motto_h = [part_size(bounds, f"teach_{bar}_motto_{i}")[1] for i in range(8)]
             if not (max(motto_z) - min(motto_z) >= 6.0
                     and all(0.55 <= h <= 0.95 for h in motto_h)
                     and min(motto_z) >= 4.0):
@@ -1393,40 +1396,43 @@ def verify_c_slice(report: Report, glb: dict) -> None:
     kit_ok = True
     kit_bits = []
     if not missing:
-        admin_annex_w = size("admin_annex")[0]
-        admin_w = size("admin")[0]
-        roof_tank_top = top("admin_roof_tank")
-        stair_top = top("admin_ext_stair")
-        hall_2_top = top("hall_report_roof_2")
-        hall_3_top = top("hall_report_roof_3")
-        first_w, _, first_d = size("step_first")
+        admin_annex_w = part_size(bounds, "admin_annex")[0]
+        admin_w = part_size(bounds, "admin")[0]
+        admin_cx, admin_cy = inner_centre(model_xy_range(glb, "admin"))
+        roof_tank_top = part_top(bounds, "admin_roof_tank")
+        stair_top = part_top(bounds, "admin_ext_stair")
+        hall_2_top = part_top(bounds, "hall_report_roof_2")
+        hall_3_top = part_top(bounds, "hall_report_roof_3")
+        first_w, _, first_d = part_size(bounds, "step_first")
         kit_ok = (
             33.0 <= admin_w <= 38.0
+            and -79.5 <= admin_cx <= -76.5 and 36.5 <= admin_cy <= 39.5
             and 9.0 <= admin_annex_w <= 13.0
-            and 21.0 <= top("admin_roof_parapet") <= 21.8
+            and 21.0 <= part_top(bounds, "admin_roof_parapet") <= 21.8
             and 22.5 <= roof_tank_top <= 25.5
-            and bottom("admin_canopy") <= 4.5
-            and top("admin_canopy") >= 3.6
-            and bottom("admin_step") <= 0.7
+            and part_bottom(bounds, "admin_canopy") <= 4.5
+            and part_top(bounds, "admin_canopy") >= 3.6
+            and part_bottom(bounds, "admin_step") <= 0.7
             and 3.5 <= stair_top <= 6.0
-            and bottom("hall_report_canopy") <= 4.5
-            and top("hall_report_canopy") >= 3.6
-            and bottom("hall_report_step") <= 0.7
+            and part_bottom(bounds, "hall_report_canopy") <= 4.5
+            and part_top(bounds, "hall_report_canopy") >= 3.6
+            and part_bottom(bounds, "hall_report_step") <= 0.7
             and hall_2_top <= 10.8 and hall_3_top <= 11.6
-            and top("hall_report_louver") <= 9.6
+            and part_top(bounds, "hall_report_louver") <= 9.6
             and 18.5 <= first_w <= 21.0 and 22.0 <= first_d <= 24.5
-            and top("step_first_roof_2") <= 8.2
-            and bottom("step_first_canopy") <= 4.2
+            and part_top(bounds, "step_first_roof_2") <= 8.2
+            and part_bottom(bounds, "step_first_canopy") <= 4.2
         )
         if not kit_ok:
             kit_bits.append(
-                f"admin {admin_w:.0f} m annex {admin_annex_w:.1f} m parapet "
-                f"{top('admin_roof_parapet'):.1f} tank {roof_tank_top:.1f} "
-                f"stair {stair_top:.1f}; hall roofs {hall_2_top:.1f}/{hall_3_top:.1f}; "
-                f"first classroom {first_w:.0f}x{first_d:.0f} m"
+                f"admin {admin_w:.0f} m at ({admin_cx:.1f},{admin_cy:.1f}) annex "
+                f"{admin_annex_w:.1f} m parapet {part_top(bounds, 'admin_roof_parapet'):.1f} "
+                f"tank {roof_tank_top:.1f} stair {stair_top:.1f}; hall roofs "
+                f"{hall_2_top:.1f}/{hall_3_top:.1f}; first classroom {first_w:.0f}x{first_d:.0f} m"
             )
         details.append("; ".join(kit_bits) if kit_bits else
-                       "admin annex/porch/stair/roof kit + hall tiers + first classroom present")
+                       f"admin at ({admin_cx:.1f},{admin_cy:.1f}) + C kit; hall tiers + "
+                       "first classroom present")
 
     # --- five corridor segments -------------------------------------------
     seg_ok = True
@@ -1458,15 +1464,15 @@ def verify_c_slice(report: Report, glb: dict) -> None:
         ))
         extent_ok = abs(got[0] - want[0]) <= 0.6 and abs(got[1] - want[1]) <= 0.6
         roof_ok = (
-            abs(bottom(roof) - 4.05) <= 0.25
-            and size(roof)[1] >= 0.2
-            and max(size(roof)[0], size(roof)[2]) >= 5.4
+            abs(part_bottom(bounds, roof) - 4.05) <= 0.25
+            and part_size(bounds, roof)[1] >= 0.2
+            and max(part_size(bounds, roof)[0], part_size(bounds, roof)[2]) >= 5.4
         )
-        cols = inst_count(f"{key}_col")
+        cols = instance_count(glb, f"{key}_col")
         want_cols = 2 * (int(spec["length"] // 4.5) + 1)
         col_ok = cols == want_cols
-        col_top = top(f"{key}_col_0") if f"{key}_col_0" in bounds else -1.0
-        rail_top = top(f"{key}_rail") if f"{key}_rail" in bounds else -1.0
+        col_top = part_top(bounds, f"{key}_col_0") if f"{key}_col_0" in bounds else -1.0
+        rail_top = part_top(bounds, f"{key}_rail") if f"{key}_rail" in bounds else -1.0
         rail_ok = 1.3 <= rail_top <= 2.0
         if key == "cor_1a":
             total_1 += spec["length"]
@@ -1483,14 +1489,14 @@ def verify_c_slice(report: Report, glb: dict) -> None:
             seg_bits.append(f"{key} {spec['length']:.1f} m × {cols} cols @4.5, rail {rail_top:.1f}")
     platform_ok = False
     if "cor_1_platform" in bounds:
-        p_w, _, p_d = size("cor_1_platform")
+        p_w, _, p_d = part_size(bounds, "cor_1_platform")
         platform_ok = 5.8 <= p_w <= 6.3 and 5.8 <= p_d <= 6.3
     if not platform_ok:
         seg_ok = False
         seg_bits.append("turn platform is not 6x6 m")
-    if not (35.0 <= total_1 <= 45.0):
+    if not (45.0 <= total_1 <= 55.0):
         seg_ok = False
-        seg_bits.append(f"admin→teach_3 L total {total_1:.1f} m (want 35-45)")
+        seg_bits.append(f"admin→teach_3 L total {total_1:.1f} m (want 45-55)")
     details.append("; ".join(seg_bits) if seg_bits else
                    f"5 segments + 6x6 platform; admin L {total_1:.1f} m")
 
@@ -1498,6 +1504,56 @@ def verify_c_slice(report: Report, glb: dict) -> None:
                " | ".join(details[:3]))
     report.add("model.corridors", seg_ok, details[-1])
 
+
+ROOF_AC_SPECS = {
+    "teach_1": {"centre": (-25.0, 32.0), "size": (60.0, 15.0)},
+    "teach_2": {"centre": (-42.0, 8.0), "size": (60.0, 15.0)},
+    "teach_3": {"centre": (-59.0, -16.0), "size": (60.0, 15.0)},
+    "admin": {"centre": (-78.0, 38.0), "size": (34.0, 14.0)},
+}
+
+
+def verify_roof_ac(report: Report, glb: dict) -> None:
+    """Roof AC units must sit on their building roof, inset from the parapet.
+
+    The instances are placed in world coordinates; this guards against the
+    local-offset-as-absolute bug that left units hovering over courtyards.
+    """
+    bounds = glb["node_bounds"]
+    names = glb["names"]
+    cos15, sin15 = math.cos(math.radians(15)), math.sin(math.radians(15))
+    issues = []
+    counts = []
+    for building, spec in ROOF_AC_SPECS.items():
+        instances = sorted(name for name in names if name.startswith(f"{building}_roof_ac_"))
+        counts.append(f"{building}={len(instances)}")
+        if not instances:
+            issues.append(f"{building}: no roof AC instances")
+            continue
+        cx0, cy0 = spec["centre"]
+        half_length, half_width = spec["size"][0] / 2, spec["size"][1] / 2
+        for name in instances:
+            cx, cy = inner_centre(model_xy_range(glb, name))
+            dx, dy = cx - cx0, cy - cy0
+            local_x = dx * cos15 + dy * sin15
+            local_y = -dx * sin15 + dy * cos15
+            base = part_bottom(bounds, name)
+            if (
+                abs(local_x) > half_length - 1.0
+                or abs(local_y) > half_width - 1.0
+                or not 21.0 <= base <= 21.2
+            ):
+                issues.append(
+                    f"{name} at ({cx:.1f},{cy:.1f}) local ({local_x:.1f},{local_y:.1f}) "
+                    f"base {base:.1f}"
+                )
+    report.add(
+        "model.roof_ac",
+        not issues,
+        "roof AC on teach_1/2/3 + admin roofs, inset from parapets; " + ", ".join(counts)
+        if not issues
+        else "; ".join(issues[:6]),
+    )
 
 def verify_model(report: Report, metrics: dict) -> None:
     # 1. scene lint ---------------------------------------------------------
@@ -1549,6 +1605,45 @@ def verify_model(report: Report, metrics: dict) -> None:
         metrics["parts"], metrics["insts"] = counts
         report.add("model.counts", True, f"parts={counts[0]} insts={counts[1]}")
 
+    # The page/build/rebuild tools share scripts/showcase-meta.json; keep it
+    # honest against the freshly evaluated model and the canonical GLB.
+    try:
+        meta = json.loads(META.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        meta = {}
+        report.add("model.meta", False, f"{META.name}: {exc}")
+    else:
+        canonical_glb = ROOT / "gzwpc.glb"
+        glb_kb = round(canonical_glb.stat().st_size / 1024) if canonical_glb.exists() else -1
+        meta_ok = (
+            counts is not None
+            and meta.get("parts") == counts[0]
+            and meta.get("insts") == counts[1]
+            and meta.get("glb_kb") == glb_kb
+        )
+        report.add(
+            "model.meta",
+            meta_ok,
+            f"{META.name}: parts={meta.get('parts')} insts={meta.get('insts')} "
+            f"glb={meta.get('glb_kb')} KB (eval {counts}, canonical {glb_kb} KB)",
+        )
+
+    # The shipped viewer must not carry test-only switches (the page harness
+    # loads the page without query parameters).
+    viewer_path = ROOT / "assets" / "campus-viewer.bundle.js"
+    try:
+        viewer_js = viewer_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("page.viewer_source", False, str(exc))
+    else:
+        report.add(
+            "page.viewer_source",
+            "noshadow" not in viewer_js,
+            "shipped viewer has no test-only query switch"
+            if "noshadow" not in viewer_js
+            else "viewer bundle still contains ?noshadow handling",
+        )
+
     # 3. parse the exported GLB --------------------------------------------
     glb_path = VERIFY / "gzwpc.glb"
     if not glb_path.exists() or glb_path.stat().st_size == 0:
@@ -1587,8 +1682,14 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_landscape(report, glb)
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)
-            verify_a_rest(report, glb)
+            verify_a_dorm(report, glb)
+            verify_a_canteen(report, glb)
+            verify_a_gym(report, glb)
+            verify_a_west(report, glb)
+            verify_a_gates(report, glb)
+            verify_a_landscape(report, glb)
             verify_c_slice(report, glb)
+            verify_roof_ac(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
             report.add("model.bbox", False, "GLB could not be parsed")
@@ -1597,7 +1698,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.title_compass", "model.a_detail",
                           "model.a_dorm", "model.a_canteen", "model.a_gym",
                           "model.a_west", "model.a_gates", "model.a_landscape",
-                          "model.c_detail", "model.corridors"):
+                          "model.c_detail", "model.corridors", "model.roof_ac"):
                 report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------

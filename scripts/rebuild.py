@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Canonical one-command rebuild of every tracked showcase artifact.
+
+Runs the same pipeline documented in README.md:
+
+  main model  sculta strict eval -> GLB + ISO + SVG, top/quad renders
+  close-ups   gate, library, C teaching slice (iso + top) eval/render
+  gallery     scripts/prepare-images.py (5 WebP images)
+  page        scripts/build-showcase.py (single-file offline HTML)
+  metadata    scripts/showcase-meta.json (parts/insts/glb_kb/date)
+
+Usage:
+  python3 scripts/rebuild.py            # rebuild the tracked artifacts
+  python3 scripts/rebuild.py --check    # rebuild into .rebuild/ and compare
+
+``--check`` never writes a tracked file; it stages everything under
+``.rebuild/`` and reports any artifact that differs from the repository.
+The verification harness (scripts/verify.py) remains read-only; this command
+is the only supported way to refresh tracked render/page artifacts.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STAGE = ROOT / ".rebuild"
+SCULTA = ["npx", "-y", "sculta-3d"]
+META = ROOT / "scripts" / "showcase-meta.json"
+GALLERY_FILES = ["overview.webp", "top.webp", "gate.webp", "library.webp", "teach.webp"]
+ARTIFACTS = [
+    "gzwpc.glb",
+    "gzwpc-iso.png",
+    "gzwpc-top.png",
+    "gzwpc-quad.png",
+    "gzwpc.svg",
+    "gate.glb",
+    "gate.png",
+    "library.glb",
+    "library.png",
+    "teach-closeup.glb",
+    "teach-closeup.png",
+    "teach-closeup-top.png",
+    *[f"assets/gallery/{name}" for name in GALLERY_FILES],
+    "gzwpc-showcase.html",
+    "scripts/showcase-meta.json",
+]
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--check", action="store_true",
+                    help="stage the rebuild in .rebuild/ and compare, never write tracked files")
+parser.add_argument("--date", help="date stamped into the page (default: keep meta date)")
+parser.add_argument("--keep", action="store_true", help="keep .rebuild/ after a successful run")
+args = parser.parse_args()
+
+
+def run(cmd: list[str], label: str) -> str:
+    print(f"[{label}] {' '.join(str(part) for part in cmd)}", flush=True)
+    proc = subprocess.run(
+        [str(part) for part in cmd],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+    )
+    log = STAGE / "logs" / f"{label}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text(
+        f"$ {' '.join(str(part) for part in cmd)}\n\nEXIT: {proc.returncode}\n\n"
+        f"--- STDOUT ---\n{proc.stdout}\n\n--- STDERR ---\n{proc.stderr}\n",
+        encoding="utf-8",
+    )
+    if proc.returncode != 0:
+        tail = "\n".join((proc.stderr or proc.stdout).splitlines()[-12:])
+        raise SystemExit(f"{label} failed (exit {proc.returncode}):\n{tail}\nlog: {log}")
+    return proc.stdout
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+if STAGE.exists():
+    shutil.rmtree(STAGE)
+STAGE.mkdir(parents=True)
+
+# 1. Main model: GLB + ISO + SVG, then top/quad renders.
+eval_out = run(
+    [
+        *SCULTA, "eval", "--scene", "--strict", "--unit", "m",
+        "--out", STAGE / "gzwpc.glb",
+        "--render", STAGE / "gzwpc-iso.png", "--view", "iso", "--size", "2000",
+        "--draw", STAGE / "gzwpc.svg",
+        "--json", "gzwpc.sculta",
+    ],
+    "main-eval",
+)
+run(
+    [*SCULTA, "render", "--scene", "--size", "1800", "--view", "top",
+     "--out", STAGE / "gzwpc-top.png", "gzwpc.sculta"],
+    "main-top",
+)
+run(
+    [*SCULTA, "render", "--scene", "--size", "2000", "--view", "quad",
+     "--out", STAGE / "gzwpc-quad.png", "gzwpc.sculta"],
+    "main-quad",
+)
+
+counts = re.search(r"parts=(\d+)\s+insts=(\d+)", eval_out)
+if not counts:
+    raise SystemExit("main eval did not report parts=... insts=...")
+parts, insts = int(counts.group(1)), int(counts.group(2))
+
+# 2. Close-ups: gate, library, C teaching slice (iso + top).
+for scene in ("gate", "library", "teach-closeup"):
+    run(
+        [
+            *SCULTA, "eval", "--scene", "--strict", "--unit", "m",
+            "--out", STAGE / f"{scene}.glb",
+            "--render", STAGE / f"{scene}.png", "--view", "iso", "--size", "2000",
+            f"{scene}.sculta",
+        ],
+        f"{scene}-eval",
+    )
+run(
+    [*SCULTA, "render", "--scene", "--size", "2000", "--view", "top",
+     "--out", STAGE / "teach-closeup-top.png", "teach-closeup.sculta"],
+    "teach-closeup-top",
+)
+
+# 3. Metadata shared by the page build and the page harness.
+old_meta = {}
+if META.exists():
+    old_meta = json.loads(META.read_text(encoding="utf-8"))
+meta = {
+    "parts": parts,
+    "insts": insts,
+    "glb_kb": round((STAGE / "gzwpc.glb").stat().st_size / 1024),
+    "hotspots": old_meta.get("hotspots", 7),
+    "images": len(GALLERY_FILES),
+    "date": args.date or old_meta.get("date") or datetime.date.today().isoformat(),
+}
+(STAGE / "showcase-meta.json").write_text(
+    json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+)
+
+# 4. Gallery images and single-file page.
+run(
+    [sys.executable, "scripts/prepare-images.py",
+     "--render-dir", STAGE, "--out-dir", STAGE / "gallery"],
+    "gallery",
+)
+run(
+    [sys.executable, "scripts/build-showcase.py",
+     "--glb", STAGE / "gzwpc.glb",
+     "--gallery", STAGE / "gallery",
+     "--meta", STAGE / "showcase-meta.json",
+     "--out", STAGE / "gzwpc-showcase.html"],
+    "page",
+)
+
+# 5. Publish or compare.
+changed = []
+for relative in ARTIFACTS:
+    if relative == "scripts/showcase-meta.json":
+        staged = STAGE / "showcase-meta.json"
+    else:
+        staged = STAGE / (Path("gallery") / Path(relative).name
+                          if relative.startswith("assets/gallery/") else relative)
+    target = ROOT / relative
+    if not staged.exists():
+        changed.append(f"{relative} (staged file missing)")
+    elif not target.exists() or sha256(staged) != sha256(target):
+        changed.append(relative)
+
+if args.check:
+    if changed:
+        print("\nRebuild differs from tracked artifacts:")
+        for name in changed:
+            print(f"  - {name}")
+        print(f"\nRESULT: DRIFT ({len(changed)} files); staged in {STAGE}")
+        sys.exit(1)
+    print("\nRESULT: MATCH (canonical rebuild is byte-identical to tracked artifacts)")
+    if not args.keep:
+        shutil.rmtree(STAGE)
+    sys.exit(0)
+
+for relative in ARTIFACTS:
+    if relative == "scripts/showcase-meta.json":
+        staged = STAGE / "showcase-meta.json"
+    else:
+        staged = STAGE / (Path("gallery") / Path(relative).name
+                          if relative.startswith("assets/gallery/") else relative)
+    target = ROOT / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(staged, target)
+    print(f"updated {relative}")
+
+print(
+    f"\nRESULT: REBUILT ({parts} parts, {insts} insts, {meta['glb_kb']} KB GLB, "
+    f"{meta['hotspots']} hotspots, {meta['images']} images, "
+    f"{(ROOT / 'gzwpc-showcase.html').stat().st_size / 1024 / 1024:.2f} MiB page)"
+)
+if not args.keep:
+    shutil.rmtree(STAGE)

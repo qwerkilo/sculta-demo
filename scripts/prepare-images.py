@@ -6,18 +6,39 @@ left = south-east iso (facades, red cornice/stair ends/motto), top-right =
 plan view (all five corridors incl. the admin L link), bottom-right = stair-end
 and corridor detail crop.  This keeps the single gallery image honest about
 what each viewpoint can show.
+
+Fonts: ``--font`` or ``SHOWCASE_FONT`` overrides the CJK font; otherwise a
+short list of common Linux CJK paths is searched.  Missing fonts are a hard
+error with the override documented, never a silent tofu-labelled panel.
 """
 from pathlib import Path
+import argparse
+import os
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "assets" / "gallery"
-OUT.mkdir(parents=True, exist_ok=True)
-
 BG = (250, 249, 246)
 INK = (120, 112, 100)
 LINE = (224, 219, 209)
-FONT_PATH = "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf"
+FONT_CANDIDATES = (
+    os.environ.get("SHOWCASE_FONT"),
+    "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+)
+
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--render-dir", type=Path, default=ROOT,
+                    help="directory holding the sculta render PNGs (default: repo root)")
+parser.add_argument("--out-dir", type=Path, default=ROOT / "assets" / "gallery",
+                    help="gallery output directory (default: assets/gallery)")
+parser.add_argument("--font", default=None, help="CJK font path (default: auto-discover)")
+args = parser.parse_args()
+RENDERS = args.render_dir.resolve()
+OUT = args.out_dir.resolve()
+OUT.mkdir(parents=True, exist_ok=True)
 
 JOBS = [
     ("gzwpc-iso.png", "overview.webp", 2000),
@@ -25,6 +46,17 @@ JOBS = [
     ("gate.png", "gate.webp", 2000),
     ("library.png", "library.webp", 2000),
 ]
+
+
+def load_font(size: int) -> ImageFont.FreeTypeFont:
+    candidates = (args.font,) + FONT_CANDIDATES if args.font else FONT_CANDIDATES
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return ImageFont.truetype(candidate, size)
+    raise SystemExit(
+        "No CJK font found for the teach triptych. Pass --font PATH or set "
+        "SHOWCASE_FONT to a .ttf/.ttc with Chinese glyphs."
+    )
 
 
 def content_image(path: Path, margin_strip: int = 60) -> Image.Image:
@@ -104,15 +136,15 @@ def flatten(im: Image.Image) -> Image.Image:
 
 
 def compose_teach() -> None:
-    iso = flatten(content_image(ROOT / "teach-closeup.png"))
-    top = flatten(content_image(ROOT / "teach-closeup-top.png"))
-    detail = flatten(Image.open(ROOT / "teach-closeup.png").convert("RGB").crop((1120, 540, 1700, 1120)))
+    iso = flatten(content_image(RENDERS / "teach-closeup.png"))
+    top = flatten(content_image(RENDERS / "teach-closeup-top.png"))
+    detail = flatten(Image.open(RENDERS / "teach-closeup.png").convert("RGB").crop((1120, 540, 1700, 1120)))
 
     canvas = Image.new("RGB", (2000, 1500), BG)
     draw = ImageDraw.Draw(canvas)
-    label_font = ImageFont.truetype(FONT_PATH, 30)
-    small_font = ImageFont.truetype(FONT_PATH, 24)
-    note_font = ImageFont.truetype(FONT_PATH, 22)
+    label_font = load_font(30)
+    small_font = load_font(24)
+    note_font = load_font(22)
 
     # left: iso close-up, vertically centred in the left panel
     iso_panel = fit(iso, 1280, 1200)
@@ -140,7 +172,7 @@ def compose_teach() -> None:
 
 
 for src, dest, max_w in JOBS:
-    p = ROOT / src
+    p = RENDERS / src
     if not p.exists():
         print(f"SKIP {src} (missing)")
         continue
@@ -151,7 +183,7 @@ for src, dest, max_w in JOBS:
     im.save(out, "WEBP", quality=87, method=6)
     print(f"{dest}: {im.size[0]}x{im.size[1]} {out.stat().st_size // 1024} KB")
 
-if (ROOT / "teach-closeup.png").exists():
+if (RENDERS / "teach-closeup.png").exists():
     compose_teach()
 else:
     print("SKIP teach.webp (teach-closeup.png missing)")

@@ -1,3 +1,4 @@
 .verify/
+.rebuild/
 __pycache__/
 .scratch/gzwpc-hi-detail-proto/

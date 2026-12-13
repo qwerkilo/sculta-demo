@@ -13,8 +13,6 @@ const HOTSPOTS = [
 ];
 
 function init({ container, glbBase64, onSelect, onReady, onError }) {
-  const params = new URLSearchParams(window.location.search);
-  const noShadow = params.has('noshadow');
   const width = () => container.clientWidth || 1;
   const height = () => container.clientHeight || 1;
 
@@ -24,7 +22,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
-  renderer.shadowMap.enabled = !noShadow;
+  renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.style.display = 'block';
   renderer.domElement.style.width = '100%';
@@ -39,7 +37,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
 
   const key = new THREE.DirectionalLight(0xfff0d2, 2.5);
   key.position.set(260, 420, -180);
-  key.castShadow = !noShadow;
+  key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.camera.left = -320;
   key.shadow.camera.right = 320;
@@ -101,8 +99,8 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     const model = gltf.scene;
     model.traverse((o) => {
       if (o.isMesh) {
-        o.castShadow = !noShadow;
-        o.receiveShadow = !noShadow;
+        o.castShadow = true;
+        o.receiveShadow = true;
         if (o.material) o.material.envMapIntensity = 0.7;
       }
     });
