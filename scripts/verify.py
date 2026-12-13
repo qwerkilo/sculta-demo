@@ -80,6 +80,19 @@ MAIN_REQUIRED_PARTS = [
     "training_center_ribs", "training_center_ribs_s", "training_center_stair",
     # teaching cluster
     "teach_1", "teach_2", "teach_3",
+    # teaching/admin/report-hall west zone (ticket 03)
+    "teach_1_pergola", "teach_2_pergola",
+    "teach_1_stair", "teach_2_stair", "teach_3_stair",
+    "admin", "hall_report", "hall_report_band", "hall_report_roof",
+    "hall_report_glass", "step_1", "step_2", "step_3",
+    "step_1_roof", "step_2_roof", "step_3_roof",
+    # art + practical-training west zone (ticket 03)
+    "art_windows", "art_windows_s", "art_end_white",
+    "shixun_end_w", "shixun_end_e", "shixun_court_louvers",
+    "shixun_court_lawn", "shixun_bridge", "shixun_bridge_col",
+    # west gate + parking (ticket 03)
+    "west_wall_n", "west_wall_s", "west_drive", "parking", "park_lines",
+    "park_hedge",
     # eight dorm bodies and roofs
     *[f"dorm_body_{i}" for i in range(8)],
     *[f"dorm_roof_{i}" for i in range(8)],
@@ -455,6 +468,38 @@ def parse_counts(observation: dict | None) -> tuple[int, int] | None:
     return int(match.group(1)), int(match.group(2))
 
 
+def verify_west_axis(report: Report, glb: dict) -> None:
+    """The west gate must open onto the clear drive south of the art building."""
+    names = ("west_beam", "west_pier_1", "west_pier_2", "west_drive", "art")
+    bounds = glb["node_bounds"]
+    missing = [name for name in names if name not in bounds]
+    if missing:
+        report.add("model.west_axis", False, "missing: " + ", ".join(missing))
+        return
+    beam_low, beam_high = bounds["west_beam"]
+    art_high = bounds["art"][1]
+    drive_low, drive_high = bounds["west_drive"]
+    # GLB is Y-up: model y (north) is -z in the exported node bounds.
+    beam_y_low, beam_y_high = -beam_high[2], -beam_low[2]
+    art_y_low = -art_high[2]
+    drive_y_low, drive_y_high = -drive_high[2], -drive_low[2]
+    beam_mid_y = (beam_y_low + beam_y_high) / 2
+    pier_x = [bounds[name][0][0] for name in ("west_pier_1", "west_pier_2")]
+    axis_ok = (
+        20.0 <= beam_mid_y <= 40.0
+        and beam_y_high <= art_y_low - 5.0
+        and drive_y_low >= beam_y_low
+        and drive_y_high <= beam_y_high
+        and all(-190.0 <= x <= -186.0 for x in pier_x)
+    )
+    report.add(
+        "model.west_axis",
+        axis_ok,
+        f"beam y {beam_y_low:.1f}..{beam_y_high:.1f} (mid {beam_mid_y:.1f}), "
+        f"art starts y {art_y_low:.1f}, drive y {drive_y_low:.1f}..{drive_y_high:.1f}",
+    )
+
+
 def verify_model(report: Report, metrics: dict) -> None:
     # 1. scene lint ---------------------------------------------------------
     lint = run([*SCULTA, "lint", "--unit", "m", "gzwpc.sculta"], "model-lint", timeout=300)
@@ -536,6 +581,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                 if not missing
                 else "missing: " + ", ".join(missing[:8]),
             )
+            verify_west_axis(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
             report.add("model.bbox", False, "GLB could not be parsed")

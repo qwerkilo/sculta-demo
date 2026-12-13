@@ -45,9 +45,15 @@ road_dorm = box(30, 7, 0.2)
   | move(137, 30, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
-road_west = box(45, 7, 0.2)
+road_west = box(40, 7, 0.2)
   | align_z0(0.45)
-  | move(-117, 30, 0)
+  | move(-119, 30, 0)
+  | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
+
+# driveway from the west gate to the ring road (ticket 03)
+west_drive = box(49, 7, 0.2)
+  | align_z0(0.45)
+  | move(-163.5, 30, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
 parking = box(40, 30, 0.12)
@@ -57,9 +63,14 @@ parking = box(40, 30, 0.12)
 
 park_lines = box(4, 0.2, 0.03)
   | align_z0(0.63)
-  | move(-172, -6, 0)
-  | array(8, (0, 3, 0))
+  | move(-172, -9, 0)
+  | array(10, (0, 3, 0))
   | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+park_hedge = box(40, 1, 0.9)
+  | align_z0(0.5)
+  | move(-155, 20.6, 0)
+  | mat("hedge", color=(0.30, 0.46, 0.28), roughness=0.95)
 
 # ---------- entrance fan plaza ----------
 plaza_fan = extrude2d([(-42, 140), (-40, 128), (-35, 116), (-27, 106), (-15, 100), (0, 98), (15, 100), (27, 106), (35, 116), (40, 128), (42, 140)], 0.5, 0.7)
@@ -437,20 +448,134 @@ teach_3_roof = box(61, 16, 0.6)
   | move(-59, -16, 0)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
-admin = box(30, 20, 20)
+# roof pergolas on two of the three bars (report: some roofs have white pergolas)
+_pergola_beams = box(50, 0.6, 0.5)
+  | align_z0(22)
+  | move(0, -4.5, 0)
+  | array(2, (0, 9, 0))
+
+_pergola_posts = box(0.5, 0.5, 2)
+  | align_z0(20.5)
+  | move(-24, -4.5, 0)
+  | array(5, (12, 0, 0))
+  | array(2, (0, 9, 0))
+
+teach_1_pergola = _pergola_beams
+  | add(_pergola_posts, at=(0, 0, 0))
+  | rot(0, 0, 15)
+  | move(-25, 32, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+teach_2_pergola = _pergola_beams
+  | add(_pergola_posts, at=(0, 0, 0))
+  | rot(0, 0, 15)
+  | move(-42, 8, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+# east-end stair volumes, attached to the bar ends
+teach_1_stair = box(4.5, 15.5, 21.5)
   | align_z0(0.5)
-  | move(-78, 35, 0)
+  | rot(0, 0, 15)
+  | move(1.27, 39.04, 0)
   | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
 
-admin_bands = box(30.8, 20.8, 0.8)
+teach_2_stair = box(4.5, 15.5, 21.5)
+  | align_z0(0.5)
+  | rot(0, 0, 15)
+  | move(-15.73, 15.04, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+teach_3_stair = box(4.5, 15.5, 21.5)
+  | align_z0(0.5)
+  | rot(0, 0, 15)
+  | move(-32.73, -8.96, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+admin = box(34, 14, 20)
+  | align_z0(0.5)
+  | rot(0, 0, 15)
+  | move(-78, 38, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+admin_bands = box(34.8, 14.8, 0.8)
   | align_z0(3.9)
-  | move(-78, 35, 0)
+  | rot(0, 0, 15)
+  | move(-78, 38, 0)
   | array(4, (0, 0, 3.9))
   | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
 
-admin_roof = box(31, 21, 0.6)
+admin_roof = box(35, 15, 0.6)
   | align_z0(20.5)
-  | move(-78, 35, 0)
+  | rot(0, 0, 15)
+  | move(-78, 38, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+# ---------- academic report hall + stepped classrooms ----------
+hall_report = box(24, 16, 9)
+  | align_z0(0.5)
+  | move(-36, -40, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+hall_report_band = box(24.8, 16.8, 0.5)
+  | align_z0(4.0)
+  | move(-36, -40, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+hall_report_roof = box(25, 17, 0.5)
+  | align_z0(9.5)
+  | move(-36, -40, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+hall_report_glass = box(14, 0.3, 2.8)
+  | align_z0(0.5)
+  | move(-36, -48.1, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), roughness=0.5)
+
+step_1 = box(10, 9.2, 6)
+  | align_z0(0.5)
+  | move(-17, -44, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+step_2 = box(10, 9.2, 9)
+  | align_z0(0.5)
+  | move(-17, -35, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+step_3 = box(10, 9.2, 12)
+  | align_z0(0.5)
+  | move(-17, -26, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+step_1_band = box(10.8, 10, 0.5)
+  | align_z0(3.8)
+  | move(-17, -44, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+step_2_bands = box(10.8, 10, 0.5)
+  | align_z0(3.8)
+  | move(-17, -35, 0)
+  | array(2, (0, 0, 3.8))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+step_3_bands = box(10.8, 10, 0.5)
+  | align_z0(3.8)
+  | move(-17, -26, 0)
+  | array(3, (0, 0, 3.8))
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
+
+step_1_roof = box(10.6, 9.8, 0.4)
+  | align_z0(6.5)
+  | move(-17, -44, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+step_2_roof = box(10.6, 9.8, 0.4)
+  | align_z0(9.5)
+  | move(-17, -35, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+step_3_roof = box(10.6, 9.8, 0.4)
+  | align_z0(12.5)
+  | move(-17, -26, 0)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
 # ---------- art building + training centre ----------
@@ -470,20 +595,74 @@ art_windows = box(0.4, 1.2, 18)
   | array(8, (0, 3, 0))
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
+# south-face white vertical strips: the orange/white rhythm from the overview
+art_windows_s = box(0.5, 1.2, 18)
+  | align_z0(2)
+  | move(-150, 51.5, 0)
+  | array(8, (4, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+# white end panel at the east end of the south facade
+art_end_white = box(4, 1.2, 23)
+  | align_z0(0.5)
+  | move(-114, 51.5, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+# courtyard cut, open to the south (keeps a 0.1 m floor and cuts the roof)
+_shixun_court = box(14, 10, 23.5)
+  | align_z0(0.6)
+  | move(-135, 99, 0)
+
 shixun = box(30, 22, 22)
   | align_z0(0.5)
   | move(-135, 105, 0)
+  | cut(_shixun_court)
   | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
 
 shixun_roof = box(31, 23, 0.6)
   | align_z0(22.5)
   | move(-135, 105, 0)
+  | cut(_shixun_court)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
-shixun_louvers = box(0.3, 18, 0.5)
+shixun_louvers = box(0.3, 14, 0.5)
   | align_z0(2)
-  | move(-119.8, 96, 0)
+  | move(-119.8, 105, 0)
   | array(10, (0, 0, 1.8))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+# red-brick end walls flanking the courtyard
+shixun_end_w = box(1.6, 10, 22)
+  | align_z0(0.5)
+  | move(-142.7, 98.98, 0)
+  | mat("brick_red", color=(0.58, 0.30, 0.24), roughness=0.9)
+
+shixun_end_e = box(1.6, 10, 22)
+  | align_z0(0.5)
+  | move(-127.3, 98.98, 0)
+  | mat("brick_red", color=(0.58, 0.30, 0.24), roughness=0.9)
+
+# white horizontal louver wall at the back of the courtyard
+shixun_court_louvers = box(13, 0.3, 0.5)
+  | align_z0(2)
+  | move(-135, 103.85, 0)
+  | array(10, (0, 0, 1.8))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+shixun_court_lawn = box(13.4, 9.4, 0.08)
+  | align_z0(0.6)
+  | move(-135, 99, 0)
+  | mat("lawn", color=(0.52, 0.64, 0.44), roughness=0.95)
+
+shixun_bridge = box(16, 2, 1.6)
+  | align_z0(10.5)
+  | move(-135, 99, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+shixun_bridge_col = box(0.5, 0.5, 9.9)
+  | align_z0(0.6)
+  | move(-140.5, 99, 0)
+  | array(2, (11, 0, 0))
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
 training_center = box(20, 18, 22)
@@ -676,17 +855,28 @@ east_beam = box(3, 14, 2)
 
 west_pier_1 = box(3, 3, 6)
   | align_z0(0.5)
-  | move(-188, 48, 0)
+  | move(-188, 24.5, 0)
   | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
 
 west_pier_2 = box(3, 3, 6)
   | align_z0(0.5)
-  | move(-188, 62, 0)
+  | move(-188, 35.5, 0)
   | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
 
 west_beam = box(3, 14, 2)
   | align_z0(6)
-  | move(-188, 55, 0)
+  | move(-188, 30, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+# simplified white boundary walls, leaving the 14 m gate opening
+west_wall_n = box(0.6, 101, 2.5)
+  | align_z0(0.5)
+  | move(-188, 87.5, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+west_wall_s = box(0.6, 53, 2.5)
+  | align_z0(0.5)
+  | move(-188, -3.5, 0)
   | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
 
 # ---------- gymnasium + pool ----------
@@ -872,7 +1062,7 @@ _tree_round = cyl(0.35, 5, segs=24)
   | add(sphere(3), at=(0, 0, 6.5))
   | mat("tree", color=(0.30, 0.45, 0.28), roughness=0.95)
 
-inst(_tree_round, at=[(-50, 128, 0), (48, 128, 0), (55, 62, 0), (75, 62, 0), (95, 62, 0), (114, 80, 0), (114, 100, 0), (-15, 55, 0), (-35, 55, 0), (-55, 55, 0), (-75, 52, 0), (-5, -5, 0), (-20, -30, 0), (128, 100, 0), (128, 60, 0), (128, 20, 0), (128, -20, 0), (128, -70, 0), (-165, -60, 0), (-140, -60, 0), (-100, -60, 0), (-60, -60, 0), (0, -60, 0), (40, -60, 0), (70, -8, 0), (-160, 85, 0), (-120, 88, 0), (-160, 115, 0), (90, 40, 0), (112, 40, 0), (60, -8, 0)])
+inst(_tree_round, at=[(-50, 128, 0), (48, 128, 0), (55, 62, 0), (75, 62, 0), (95, 62, 0), (114, 80, 0), (114, 100, 0), (-15, 55, 0), (-35, 55, 0), (-55, 55, 0), (-75, 52, 0), (-5, -5, 0), (-40, -24, 0), (128, 100, 0), (128, 60, 0), (128, 20, 0), (128, -20, 0), (128, -70, 0), (-165, -60, 0), (-140, -60, 0), (-100, -60, 0), (-60, -60, 0), (0, -60, 0), (40, -60, 0), (70, -8, 0), (-160, 85, 0), (-120, 88, 0), (-160, 115, 0), (90, 40, 0), (112, 40, 0), (60, -8, 0), (-180, 22, 0), (-168, 22, 0), (-156, 22, 0), (-144, 22, 0)])
 
 _tree_pine = cyl(0.3, 4, segs=20)
   | align_z0(0.5)
@@ -880,6 +1070,16 @@ _tree_pine = cyl(0.3, 4, segs=20)
   | mat("pine", color=(0.24, 0.38, 0.26), roughness=0.95)
 
 inst(_tree_pine, at=[(-180, 0, 0), (-180, 100, 0), (186, 0, 0), (180, -100, 0), (-100, 125, 0), (120, 125, 0), (72, -125, 0), (-60, -125, 0), (150, 130, 0), (-150, 130, 0)])
+
+# palms: thin trunk + three crossed flat crown boxes (courtyard, report)
+_palm = cyl(0.25, 7.5, segs=12)
+  | align_z0(0.5)
+  | add(box(4.5, 0.5, 0.2) | rot(0, 0, 0), at=(0, 0, 7.9))
+  | add(box(4.5, 0.5, 0.2) | rot(0, 0, 60), at=(0, 0, 7.9))
+  | add(box(4.5, 0.5, 0.2) | rot(0, 0, 120), at=(0, 0, 7.9))
+  | mat("palm", color=(0.30, 0.45, 0.28), roughness=0.95)
+
+inst(_palm, at=[(-138, 100.5, 0), (-132, 100.5, 0)])
 
 # ---------- people + cars ----------
 _person_a = cyl(0.55, 3, segs=16)
@@ -901,7 +1101,7 @@ _car = box(1.9, 4.6, 1.4)
   | add(box(1.8, 2.6, 1.1), at=(0, -0.3, 1.9))
   | mat("car", color=(0.78, 0.78, 0.76), metallic=0.3, roughness=0.4)
 
-inst(_car, at=[(4, 132, 0), (4, 124, 0), (-160, 10, 0), (-160, -2, 0), (150, 30, 0), (118, -20, 0), (85, -20, 0)])
+inst(_car, at=[(4, 132, 0), (4, 124, 0), (-160, 10, 0), (-160, -2, 0), (-160, 16, 0), (-146, 6, 0), (150, 30, 0), (118, -20, 0), (85, -20, 0)])
 
 # ---------- title plaque + compass ----------
 title_plaque = box(180, 12, 0.5)
