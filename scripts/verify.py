@@ -62,11 +62,22 @@ CANONICAL_FILES = [
 # landmark/content contract from the spec, not internal construction details.
 MAIN_REQUIRED_PARTS = [
     # north gate ensemble
-    "gate_wall", "gate_zh", "gatehouse_l", "gatehouse_r", "tower_base",
+    "gate_wall", "gate_wall_cap", "gate_wall_seam", "gate_zh", "gate_en",
+    "gatehouse_l", "gatehouse_r", "tower_base", "tower_cap",
+    "tower_bar_1", "tower_bar_2", "tower_bar_3", "tower_bar_4",
+    "gate_hedge", "gate_flower",
     # fan plaza + curved comprehensive building / round hall
-    "plaza_fan", "hall_body", "hall_glass", "hall_roof",
+    "plaza_fan", "plaza_ring", "hall_body", "hall_glass", "hall_roof", "hall_door",
+    "zong_glass", "zong_badge", "zong_lobby", "zong_band_0", "zong_fin_0",
     # library
-    "library", "library_bands", "library_glass", "library_orange", "library_roof",
+    "library", "library_bands", "library_windows", "library_glass",
+    "library_mullion", "library_orange", "library_roof", "library_sign",
+    "library_sign_wall", "library_door", "library_canopy", "library_planter",
+    "library_trellis_post", "library_trellis_beam", "library_trellis_beam2",
+    "library_trellis_cross", "library_roof_tower",
+    # training centre
+    "training_center", "training_center_bands",
+    "training_center_ribs", "training_center_ribs_s", "training_center_stair",
     # teaching cluster
     "teach_1", "teach_2", "teach_3",
     # eight dorm bodies and roofs
@@ -75,17 +86,25 @@ MAIN_REQUIRED_PARTS = [
     # sports
     "gym", "gym_roof", "gym_glass", "track", "field",
     # P1/P2 landmarks from the research-driven detail pass
-    "art", "shixun", "training_center", "canteen", "canteen3",
+    "art", "shixun", "canteen", "canteen3",
 ]
 
 GATE_REQUIRED_PARTS = [
-    "gate_wall", "gate_zh", "gate_en", "gatehouse_l", "gatehouse_r",
-    "plaza_fan", "hall_body", "tower_base",
+    "gate_wall", "gate_wall_cap", "gate_wall_seam", "gate_zh", "gate_en",
+    "gatehouse_l", "gatehouse_r", "tower_base", "tower_cap",
+    "tower_bar_1", "tower_bar_2", "tower_bar_3", "tower_bar_4",
+    "gate_hedge", "gate_flower", "plaza_fan", "plaza_ring", "hall_body",
+    "hall_door",
 ]
 
 LIBRARY_REQUIRED_PARTS = [
-    "library", "library_bands", "library_door", "library_glass",
-    "library_orange", "library_roof", "library_trellis_post",
+    "library", "library_bands", "library_windows", "library_door",
+    "library_glass", "library_mullion", "library_orange", "library_roof",
+    "library_sign", "library_sign_wall", "library_trellis_post", "library_trellis_beam",
+    "library_trellis_beam2", "library_trellis_cross", "library_roof_tower",
+    "library_canopy", "library_planter", "training_center",
+    "training_center_bands", "training_center_ribs", "training_center_ribs_s",
+    "training_center_stair",
 ]
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
