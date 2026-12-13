@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] 场景 lint 与 strict 求值退出码为 0，无错误；导出的 GLB 可解析，包围盒在校园尺度内，无失控部件。
 - [ ] 必需的地标命名部件存在；命令报告部件数/实例数（当前 v1 为 128/180，允许后续变化但必须报告）。
@@ -14,3 +14,12 @@
 - [ ] 无外部网络请求；页面体积 ≤ 10 MB。
 - [ ] 命令一条入口运行两侧检查；移除一个热点或加入外部请求时失败（用临时副本验证后恢复）。
 - [ ] 命令可在当前环境运行；浏览器依赖可放在模型卷之外。
+
+## Comments
+
+- **Merged:** `ticket/01-verification-harness` (`d4fa42e`) → `integration/gzwpc-showcase-delivery` via merge commit `18c9a27a8c95e2933701a7e879314398ede0b5af`; no conflicts.
+- **Verified:** `python3 scripts/verify.py` in the main repo (`/mnt/sdcard/Download/sculta-demo`) → **PASS (26 checks)**.
+  - model: parts=128, insts=180, glb=545 KB, bbox 420.0 × 31.1 × 320.0; lint exit 0 (0 errors), strict eval ok; 43 landmark parts; iso/top/gate/library renders regenerated.
+  - page: 2.25 MiB (limit 10 MiB), 7 hotspots, 4 gallery images 1793×915 / 1621×1251 / 1793×1083 / 1793×935, viewer ready, 0 page errors, 0 console errors, 0 external requests.
+  - repo: tracked artifacts untouched.
+- No canonical model/gallery artifacts (`gzwpc.*`, `gate.*`, `library.*`) were changed by ticket 01; harness output stays in gitignored `.verify/`.
