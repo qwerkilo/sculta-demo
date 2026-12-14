@@ -500,11 +500,11 @@ async function runDesktop(browser, metrics) {
   const layoutRequired = [
     '11 块球场', '8 栋宿舍', '东南角', 'U 连接体在西', '庭院朝东',
     '图书馆在展厅正南', '体育馆南北长向', '泳池在体育馆南', '医务室在泳池南',
-    '学生活动中心', '约 33°', '非对称月牙',
+    '学生活动中心', '约 33°', '非对称月牙', '学术报告厅在东南',
   ];
   const layoutStale = [
     '培训中心', '教师公寓', '生活区在东侧', '馆西侧', '校园西南角',
-    '行政楼保持在 P0 位置', '8 m + 41.6 m', '右侧为培训中心',
+    '行政楼保持在 P0 位置', '8 m + 41.6 m', '右侧为培训中心', '报告厅在东北',
   ];
   const layoutMissing = layoutRequired.filter((text) => !copy.pageText.includes(text));
   const layoutFound = layoutStale.filter((text) => copy.pageText.includes(text));

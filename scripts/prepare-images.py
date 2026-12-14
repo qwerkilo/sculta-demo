@@ -151,7 +151,8 @@ def compose_teach() -> None:
     canvas.paste(iso_panel, (30, (1500 - iso_panel.height) // 2 - 30))
     draw.text((32, 26), "教学组团、西南侧近景（高模细节）", font=label_font, fill=INK)
     draw.text((34, 1360), "红色檐口带、楼梯间与竖排校训在三栋楼东北端；", font=note_font, fill=INK)
-    draw.text((34, 1396), "连廊为单层开敞廊，标高与开敞度为示意。", font=note_font, fill=INK)
+    draw.text((34, 1396), "报告厅与阶梯课室组合体在第三教学楼东端南侧，短连廊相接。", font=note_font, fill=INK)
+    draw.text((34, 1432), "连廊为单层开敞廊，标高与开敞度为示意。", font=note_font, fill=INK)
 
     # divider
     draw.line([(1348, 30), (1348, 1470)], fill=LINE, width=2)

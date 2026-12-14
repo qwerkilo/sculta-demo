@@ -474,8 +474,10 @@ C_HALL_PARTS = [
 # of the rotated bars and the report hall / first tiered classroom.
 CORRIDOR_SPECS = {
     # Ticket 02 re-routes the five links around the official-plan arrangement:
-    # bars at ~33 deg, admin south-west of teach_3, report hall north-east,
-    # first tiered classroom at teach_1's north-east end.
+    # bars at ~33 deg, admin south-west of teach_3, report hall south-east,
+    # first tiered classroom at teach_1's north-east end.  Ticket 06 moves the
+    # compact report hall + stepped annex to the south-east of teach_3 and
+    # keeps corridor 4 as a short 10.7 m link.
     "cor_1a": {
         "start": (-34.0, -3.0), "end": (-34.0, 7.0),
         "length": 10.0, "width": 5.0, "angle": 90.0,
@@ -497,9 +499,9 @@ CORRIDOR_SPECS = {
         "touch_start": "teach_2", "touch_end": "teach_1",
     },
     "cor_4": {
-        "start": (11.2, 58.3), "end": (36.0, 58.0),
-        "length": 24.8, "width": 5.0, "angle": -0.7,
-        "touch_start": "teach_3_stair", "touch_end": "hall_report",
+        "start": (12.0, 50.0), "end": (21.0, 44.2),
+        "length": 10.7, "width": 5.0, "angle": -29.5,
+        "touch_start": "teach_3_stair", "touch_end": "step_3",
     },
     "cor_5": {
         "start": (45.2, 110.3), "end": (58.0, 110.0),
@@ -1306,12 +1308,12 @@ def verify_layout(report: Report, glb: dict) -> None:
     )
     admin_sw = admin_mid[0] < t3[0] - 5.0 and admin_mid[1] < t3[1] - 25.0
     admin_ew = (admin_rect[1] - admin_rect[0]) > 1.6 * (admin_rect[3] - admin_rect[2])
-    report_ne = report_mid[0] > t3[0] + 30.0 and report_mid[1] > t3[1] + 10.0
+    report_se = report_mid[0] > t3[0] + 45.0 and report_mid[1] < t3[1] - 15.0
     step_mid = _rect_centre(glb, "step_first")
     step_ne = step_mid[0] > t1[0] + 30.0 and step_mid[1] > t1[1] + 5.0
     cluster_ok = (
         bars_angle_ok and bars_order_ok and admin_sw and admin_ew
-        and report_ne and step_ne
+        and report_se and step_ne
     )
     report.add(
         "model.zone_teaching",
@@ -1320,7 +1322,7 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); bar AABB aspects "
         f"{aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg), admin "
         f"({admin_mid[0]:.1f},{admin_mid[1]:.1f}) SW={admin_sw} E-W={admin_ew}, "
-        f"report ({report_mid[0]:.1f},{report_mid[1]:.1f}) NE={report_ne}, "
+        f"report ({report_mid[0]:.1f},{report_mid[1]:.1f}) SE={report_se}, "
         f"first classroom ({step_mid[0]:.1f},{step_mid[1]:.1f}) NE={step_ne}",
     )
 
@@ -1426,7 +1428,7 @@ def verify_layout(report: Report, glb: dict) -> None:
         and lib_mid[1] < hall_mid[1] - 60.0
         and library_ns                            # was a 55x36 E-W slab
         and admin_mid[1] < t3[1] - 25.0           # was NW of teach_3
-        and report_mid[1] > t3[1] + 10.0          # was far south of teach_3
+        and report_mid[1] < t3[1] - 15.0          # was north-east of teach_3
         and bars_angle_ok                         # was 15 deg, not ~33
         and east_end[1] > west_end[1] + 8.0       # crescent was symmetric south
     )
@@ -1435,7 +1437,7 @@ def verify_layout(report: Report, glb: dict) -> None:
         old_ok,
         "dorm row off the east edge; courts west of teaching; pool south "
         "(not west) of gym; hall/library off the north-gate axis; admin south "
-        "of teach_3; report hall north-east; bars ~33 deg; asymmetric crescent"
+        "of teach_3; report hall south-east; bars ~33 deg; asymmetric crescent"
         if old_ok else
         f"dorm x1 {dorm_rect[1]:.0f}, court x {court_mid[0]:.0f}, "
         f"pool x {pool_mid[0]:.0f} vs gym {gym_mid[0]:.0f}, "
@@ -2212,6 +2214,18 @@ def verify_c_slice(report: Report, glb: dict) -> None:
         hall_2_top = part_top(bounds, "hall_report_roof_2")
         hall_3_top = part_top(bounds, "hall_report_roof_3")
         first_w, _, first_d = part_size(bounds, "step_first")
+        t3_mid = _rect_centre(glb, "teach_3")
+        report_mid = _rect_centre(glb, "hall_report")
+        hall_rect = model_xy_range(glb, "hall_report")
+        wing_rect = _union_rect(glb, ["step_1", "step_2", "step_3"])
+        hall_se = (
+            report_mid[0] > t3_mid[0] + 45.0
+            and report_mid[1] < t3_mid[1] - 15.0
+        )
+        step_annex = (
+            -1.0 <= wing_rect[1] - hall_rect[0] <= 6.0
+            and min(wing_rect[3], hall_rect[3]) - max(wing_rect[2], hall_rect[2]) >= 2.0
+        )
         kit_ok = (
             33.0 <= admin_w <= 38.0
             and -31.5 <= admin_cx <= -28.5 and -11.5 <= admin_cy <= -8.5
@@ -2227,6 +2241,7 @@ def verify_c_slice(report: Report, glb: dict) -> None:
             and part_bottom(bounds, "hall_report_step") <= 0.7
             and hall_2_top <= 10.8 and hall_3_top <= 11.6
             and part_top(bounds, "hall_report_louver") <= 9.6
+            and hall_se and step_annex
             and 22.0 <= first_w <= 25.0 and 23.0 <= first_d <= 26.5
             and part_top(bounds, "step_first_roof_2") <= 8.2
             and part_bottom(bounds, "step_first_canopy") <= 4.2
@@ -2236,10 +2251,13 @@ def verify_c_slice(report: Report, glb: dict) -> None:
                 f"admin {admin_w:.0f} m at ({admin_cx:.1f},{admin_cy:.1f}) annex "
                 f"{admin_annex_w:.1f} m parapet {part_top(bounds, 'admin_roof_parapet'):.1f} "
                 f"tank {roof_tank_top:.1f} stair {stair_top:.1f}; hall roofs "
-                f"{hall_2_top:.1f}/{hall_3_top:.1f}; first classroom {first_w:.0f}x{first_d:.0f} m"
+                f"{hall_2_top:.1f}/{hall_3_top:.1f} at ({report_mid[0]:.1f},{report_mid[1]:.1f}) "
+                f"SE={hall_se} step-annex={step_annex}; "
+                f"first classroom {first_w:.0f}x{first_d:.0f} m"
             )
         details.append("; ".join(kit_bits) if kit_bits else
-                       f"admin at ({admin_cx:.1f},{admin_cy:.1f}) + C kit; hall tiers + "
+                       f"admin at ({admin_cx:.1f},{admin_cy:.1f}) + C kit; report hall "
+                       f"({report_mid[0]:.1f},{report_mid[1]:.1f}) SE + stepped annex; "
                        "first classroom present")
 
     # --- five corridor segments -------------------------------------------
@@ -2639,7 +2657,7 @@ def library_closeup_layout(glb: dict) -> tuple[bool, str]:
 
 
 def teach_closeup_layout(glb: dict) -> tuple[bool, str]:
-    """Ticket 04: 33 deg bars, admin SW of teach_3, report hall NE."""
+    """Ticket 06: 33 deg bars, admin SW of teach_3, report hall SE with a short link."""
     bars = {bar: inner_centre(model_xy_range(glb, f"teach_{bar}")) for bar in (1, 2, 3)}
     aspects = {
         bar: (model_xy_range(glb, f"teach_{bar}")[3] - model_xy_range(glb, f"teach_{bar}")[2])
@@ -2653,20 +2671,22 @@ def teach_closeup_layout(glb: dict) -> tuple[bool, str]:
     corridors = ["cor_1a_floor", "cor_1b_floor", "cor_2_floor",
                  "cor_3_floor", "cor_4_floor", "cor_5_floor"]
     corridor_parts = all(name in glb["node_bounds"] for name in corridors)
+    cor_len = CORRIDOR_SPECS["cor_4"]["length"]
     ok = (
         all(0.66 <= aspects[bar] <= 0.84 for bar in (1, 2, 3))
         and t1[0] > t2[0] + 5.0 and t1[1] > t2[1] + 15.0
         and t2[0] > t3[0] + 5.0 and t2[1] > t3[1] + 15.0
         and admin[0] < t3[0] - 5.0 and admin[1] < t3[1] - 25.0
-        and report[0] > t3[0] + 30.0 and report[1] > t3[1] + 10.0
+        and report[0] > t3[0] + 45.0 and report[1] < t3[1] - 15.0
+        and 8.0 <= cor_len <= 20.0
         and step[0] > t1[0] + 30.0 and step[1] > t1[1] + 5.0
         and corridor_parts
     )
     return ok, (
         f"bars aspects {aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg); "
         f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); admin ({admin[0]:.1f},{admin[1]:.1f}) SW; "
-        f"report ({report[0]:.1f},{report[1]:.1f}) NE; first classroom "
-        f"({step[0]:.1f},{step[1]:.1f}) NE; corridors={corridor_parts}"
+        f"report ({report[0]:.1f},{report[1]:.1f}) SE; cor_4 {cor_len:.1f} m; "
+        f"first classroom ({step[0]:.1f},{step[1]:.1f}) NE; corridors={corridor_parts}"
     )
 
 
