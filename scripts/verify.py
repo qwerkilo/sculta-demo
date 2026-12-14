@@ -21,6 +21,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import math
@@ -39,13 +40,19 @@ LOGS = VERIFY / "logs"
 BUILD_SCRIPT = ROOT / "scripts" / "build-showcase.py"
 PAGE_SCRIPT = ROOT / "scripts" / "verify-page.js"
 META = ROOT / "scripts" / "showcase-meta.json"
+COMPRESSED_GLB = ROOT / "gzwpc.compressed.glb"
 SCULTA = ["npx", "-y", "sculta-3d"]
 MAX_PAGE_BYTES = 10 * 1024 * 1024
+# Meshopt wasm is embedded as a base64 string inside the viewer bundle; the
+# prefix is stable across meshoptimizer builds and proves the decoder shipped.
+MESHOPT_WASM_MARKER = "b9H79Tebbbe"
+REQUIRED_COMPRESSION = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
 
 # Canonical artifacts: verification must leave every one of these untouched.
 CANONICAL_FILES = [
     "gzwpc.sculta",
     "gzwpc.glb",
+    "gzwpc.compressed.glb",
     "gzwpc-iso.png",
     "gzwpc-top.png",
     "gzwpc-quad.png",
@@ -725,6 +732,32 @@ def inspect_glb(path: Path) -> dict:
         "bbox": (global_low, global_high),
         "node_bounds": node_bounds,
     }
+
+
+def read_glb_document(path: Path) -> dict:
+    """Parse the JSON chunk of a GLB without walking its scene graph."""
+    data = path.read_bytes()
+    if len(data) < 20:
+        raise GlbError(f"{path.name}: file too small for a GLB header")
+    magic, version, declared_length = struct.unpack_from("<III", data, 0)
+    if magic != GLB_MAGIC:
+        raise GlbError(f"{path.name}: bad GLB magic 0x{magic:08x}")
+    if version != 2:
+        raise GlbError(f"{path.name}: unsupported glTF version {version}")
+    if declared_length != len(data):
+        raise GlbError(
+            f"{path.name}: header length {declared_length} != file size {len(data)}"
+        )
+    chunk_length, chunk_type = struct.unpack_from("<II", data, 12)
+    if chunk_type != GLB_JSON_CHUNK:
+        raise GlbError(f"{path.name}: missing JSON chunk")
+    end = 20 + chunk_length
+    if end > len(data):
+        raise GlbError(f"{path.name}: truncated JSON chunk")
+    try:
+        return json.loads(data[20:end].decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise GlbError(f"{path.name}: invalid JSON chunk ({exc})") from exc
 
 
 def bbox_size(bbox) -> tuple[float, float, float]:
@@ -1912,17 +1945,23 @@ def verify_model(report: Report, metrics: dict) -> None:
     else:
         canonical_glb = ROOT / "gzwpc.glb"
         glb_kb = round(canonical_glb.stat().st_size / 1024) if canonical_glb.exists() else -1
+        compressed_kb = (
+            round(COMPRESSED_GLB.stat().st_size / 1024)
+            if COMPRESSED_GLB.exists() else -1
+        )
         meta_ok = (
             counts is not None
             and meta.get("parts") == counts[0]
             and meta.get("insts") == counts[1]
             and meta.get("glb_kb") == glb_kb
+            and meta.get("glb_compressed_kb") == compressed_kb
         )
         report.add(
             "model.meta",
             meta_ok,
             f"{META.name}: parts={meta.get('parts')} insts={meta.get('insts')} "
-            f"glb={meta.get('glb_kb')} KB (eval {counts}, canonical {glb_kb} KB)",
+            f"glb={meta.get('glb_kb')} KB (eval {counts}, canonical {glb_kb} KB), "
+            f"compressed={meta.get('glb_compressed_kb')} KB (canonical {compressed_kb} KB)",
         )
 
     # The shipped viewer must not carry test-only switches (the page harness
@@ -2101,6 +2140,71 @@ def check_closeup(
 # page seam
 # --------------------------------------------------------------------------
 
+def verify_compression(report: Report, page_path: Path) -> None:
+    """Compressed page artifact: extensions, decoder, ratio, embedded bytes."""
+    source = ROOT / "gzwpc.glb"
+    try:
+        doc = read_glb_document(COMPRESSED_GLB)
+    except (OSError, GlbError) as exc:
+        for name in ("page.compressed-glb", "page.compressed-ratio", "page.embedded-glb"):
+            report.add(name, False, str(exc))
+    else:
+        used = set(doc.get("extensionsUsed") or [])
+        required = set(doc.get("extensionsRequired") or [])
+        generator = str(doc.get("asset", {}).get("generator", ""))
+        ok = REQUIRED_COMPRESSION <= used and REQUIRED_COMPRESSION <= required
+        report.add(
+            "page.compressed-glb",
+            ok,
+            f"{COMPRESSED_GLB.name}: {COMPRESSED_GLB.stat().st_size / 1024:.0f} KB, "
+            f"used={sorted(used)}, required={sorted(required)}, generator={generator}",
+        )
+        if source.exists():
+            source_bytes = source.stat().st_size
+            compressed_bytes = COMPRESSED_GLB.stat().st_size
+            ratio = compressed_bytes / source_bytes if source_bytes else 0
+            report.add(
+                "page.compressed-ratio",
+                0 < ratio < 0.75,
+                f"{source_bytes / 1024 / 1024:.2f} MiB -> "
+                f"{compressed_bytes / 1024 / 1024:.2f} MiB ({ratio:.0%} of source)",
+            )
+        else:
+            report.add("page.compressed-ratio", False, f"{source.name} missing")
+
+        try:
+            html = page_path.read_text(encoding="utf-8")
+            match = re.search(
+                r'<script id="glb-base64" type="text/plain">([^<]*)</script>', html
+            )
+            if not match:
+                raise ValueError("glb-base64 script block missing")
+            embedded = base64.b64decode(re.sub(r"\s+", "", match.group(1)))
+            expected = COMPRESSED_GLB.read_bytes()
+            report.add(
+                "page.embedded-glb",
+                embedded == expected,
+                f"embedded {len(embedded)} bytes; "
+                f"{'identical to' if embedded == expected else 'differs from'} "
+                f"{COMPRESSED_GLB.name} ({len(expected)} bytes)",
+            )
+        except (OSError, ValueError) as exc:
+            report.add("page.embedded-glb", False, str(exc))
+
+    try:
+        viewer_js = (ROOT / "assets" / "campus-viewer.bundle.js").read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("page.decoder-embedded", False, str(exc))
+    else:
+        has_decoder = MESHOPT_WASM_MARKER in viewer_js and "meshopt" in viewer_js.lower()
+        report.add(
+            "page.decoder-embedded",
+            has_decoder,
+            "meshopt decoder + inline wasm in viewer bundle"
+            if has_decoder else "meshopt decoder or embedded wasm missing from viewer bundle",
+        )
+
+
 def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
     page_path = Path(page_arg).expanduser().resolve() if page_arg else VERIFY / "gzwpc-showcase.html"
 
@@ -2131,15 +2235,15 @@ def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
         size <= MAX_PAGE_BYTES,
         f"{size / 1024 / 1024:.2f} MiB (limit 10 MiB)",
     )
+    verify_compression(report, page_path)
 
     smoke_cmd = ["node", str(PAGE_SCRIPT), str(page_path)]
     if "parts" in metrics:
         smoke_cmd.append(f"--parts={metrics['parts']}")
     if "insts" in metrics:
         smoke_cmd.append(f"--insts={metrics['insts']}")
-    canonical_glb = ROOT / "gzwpc.glb"
-    if canonical_glb.exists():
-        smoke_cmd.append(f"--glb-kb={round(canonical_glb.stat().st_size / 1024)}")
+    if COMPRESSED_GLB.exists():
+        smoke_cmd.append(f"--glb-kb={round(COMPRESSED_GLB.stat().st_size / 1024)}")
     smoke = run(smoke_cmd, "page-smoke", timeout=360)
     result = parse_eval_json(smoke.stdout)
     if result is None:

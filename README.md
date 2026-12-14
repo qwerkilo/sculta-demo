@@ -18,10 +18,14 @@ sculta-3d 0.4.6（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与
 - **高模升级（gzwpc-hi-detail）ticket 03**：行政楼、三栋教学楼、五段连廊、学术报告厅/阶梯课室升级为 C 近景细节——窗框/玻璃分格/窗台、白瓷砖方柱、不锈钢栏杆、水磨石双深色条带、实体屋面、楼梯端墙红色竖板与 2×4 校训字符块、屋顶白色花架与圆形构件、门廊/雨棚/台阶/灯具/屋顶设备。教学楼立面已改为**红色檐口带 + 红色楼梯间端墙 + 红色竖排校训**，不再每层连续红横带；行政楼保持在 P0 位置 (-78,38)、34×14 m / rot15（低模 ticket 03 体量）；行政楼→第三教学楼为 8 m 东 + 41.6 m 南的 L 形连廊（6×6 m 转折平台，总长 49.6 m），其余四段按总平面连接关系落位。调研的「先东 20–25 m、再东南 15–20 m」受 P0 楼距与 60×15 m 教学楼体量限制无法到达第三教学楼：调研的 20–25 m 东段会让南段穿过第二教学楼（P0 体量下约 14.6 m 就会贴到其西角），因此采用最接近的诚实路线并在 ADR 0003 记录。C 切片为页面放大查看重点。
 - **高模升级（gzwpc-hi-detail）ticket 04**：单文件页面装入 A 全校 + C 教学切片。北门特写按主模型重建圆形展厅（平顶环、绿色穹顶与径向肋、白柱廊、红/蓝腰带、白檐口）；新增 `teach-closeup.sculta` C 切片近景并生成三联图集（东南侧近景 + 顶视五段连廊 + 楼梯端墙/校训/连廊柱细节）。图集扩为 5 张，页面 6.19 MiB；07 桌面/手机/无 WebGL 检查重跑通过。
 - **高模升级（gzwpc-hi-detail）ticket 05**：最终模型/页面验证与文档完成（2026-12-13）。`python3 scripts/verify.py` → **PASS（79 项）**；`python3 scripts/rebuild.py --check` 确认 A 总览/顶视、C 切片近景/顶视与北门/图书馆特写、5 张图集和单文件页面均可由当前源码逐字节重建；README、需求设计文档与 ADR 0003 更新到最终状态。高模 ticket 01–05 至此全部完成，08 是最后一项人工验收。
+- **全校 C（gzwpc-all-c-lighting）ticket 01**：全校建筑与近景升级为 C 级细节（宿舍、食堂、体育馆、艺术楼、实训楼、培训中心、东西门、景观、图书馆与圆形展厅），主模型 **640 个命名部件 / 1904 个实例 / 4181 KB GLB**。
+- **全校 C（gzwpc-all-c-lighting）ticket 02**：GLB 以 **Meshopt + KHR_mesh_quantization** 压缩到 **1451 KB（35%）**，页面从 7.82 MiB 降到 **4.29 MiB**；MeshoptDecoder（wasm 内联）打包进查看器，单文件页面在 `file://` 下离线加载压缩 GLB，无 CDN/外部 decoder 请求。未压缩 `gzwpc.glb` 保留为场景源，`rebuild.py` 同时重建两者。
 
 C 切片连廊做法：单层开敞风雨连廊，5 m 宽、3.4 m 净高、4.5 m 柱距、0.55 m 白瓷砖方柱、不锈钢栏杆、水磨石地面双深色条带、实体白屋面。二层玻璃桁架桥只作为调研记录的备选，未默认使用。
 
 最终数字：**422 个命名部件 / 1904 个实例 / GLB 2971 KB**；展示页 **6.19 MiB**，7 个热点、5 张图集，桌面 1440×900 与手机 390×844 均通过自动化布局/触控检查，无 WebGL 时显示明确回退提示且图集仍可用。`python3 scripts/verify.py` 在最终状态 **79 项全部 PASS**（模型 28 + 页面 50 + 产物 1），0 外部请求、0 页面错误。
+
+当前 all-C 状态（gzwpc-all-c-lighting ticket 02）：**640 个命名部件 / 1904 个实例**；未压缩场景源 GLB **4181 KB**，页面内嵌压缩 GLB **1451 KB（1.42 MiB）**，展示页 **4.29 MiB**；`python3 scripts/verify.py` **92 项全部 PASS**（模型 35 + 页面 56 + 产物 1）。
 
 最终对照（2026-12-13，ticket 05）：重出的 A 总览/顶视、C 教学切片近景/顶视与北门/图书馆特写和仓库正式渲染逐字节一致；5 张图集与单文件页面也可由当前源码逐字节重建。对照调研照片与总平面，北门绿色穹顶/白柱廊/红蓝腰带、图书馆橙色端墙/窗格/屋顶花架、教学楼红色檐口/楼梯端墙/竖排校训、五段连廊及行政楼 L 形折线均可辨认；仍保留的偏差（C 切片沿用低模体量、行政楼 P0 位置下的 1 号连廊长度、2 号连廊长度、连廊标高/开敞度、行政楼立面/东西门/食堂外观/连廊立面等调研缺口）见文末「已知限制」。
 
@@ -29,16 +33,17 @@ C 切片连廊做法：单层开敞风雨连廊，5 m 宽、3.4 m 净高、4.5 m
 
 | 文件 | 说明 |
 |---|---|
-| `gzwpc-showcase.html` | **单文件、完全离线的展示页**（6.19 MiB）：内嵌 GLB、查看器（three.js 打包）、5 张图集、7 个热点、项目说明与「示意 · 非测绘」声明；桌面 1440×900 / 手机 390×844 响应式，触控目标 ≥44 px，无 WebGL 时显示回退提示而图集仍可用。 |
+| `gzwpc-showcase.html` | **单文件、完全离线的展示页**（4.29 MiB）：内嵌 Meshopt 压缩 GLB（1451 KB）、查看器（three.js 打包 + 内嵌 MeshoptDecoder）、5 张图集、7 个热点、项目说明与「示意 · 非测绘」声明；桌面 1440×900 / 手机 390×844 响应式，触控目标 ≥44 px，无 WebGL 时显示回退提示而图集仍可用。 |
 
-展示页由 `scripts/build-showcase.py` 从模板、`gzwpc.glb`、`assets/campus-viewer.bundle.js` 与 `assets/gallery/*.webp` 组装；不要手改生成的 HTML。
+展示页由 `scripts/build-showcase.py` 从模板、`gzwpc.compressed.glb`、`assets/campus-viewer.bundle.js` 与 `assets/gallery/*.webp` 组装；不要手改生成的 HTML。
 
 ### 模型与产物
 
 | 文件 | 说明 |
 |---|---|
-| `gzwpc.sculta` | 参数化源脚本（422 个命名部件 + 1904 个实例；含可复用 A 级立面细节函数与 C 级连廊/教学组团构件） |
-| `gzwpc.glb` | glTF 2.0 模型（约 2971 KB） |
+| `gzwpc.sculta` | 参数化源脚本（640 个命名部件 + 1904 个实例；含可复用 A 级立面细节函数与 C 级连廊/教学组团构件） |
+| `gzwpc.glb` | 未压缩 glTF 2.0 场景源（4181 KB），模型验证缝使用它 |
+| `gzwpc.compressed.glb` | 页面内嵌的压缩 GLB（1451 KB；`EXT_meshopt_compression` + `KHR_mesh_quantization`），保留原始节点/网格名称 |
 | `gzwpc-iso.png` | ISO 主渲染（2000 px；南侧/运动区视角） |
 | `gzwpc-quad.png` | 四视图（2000 px） |
 | `gzwpc-top.png` | 顶视图（1800 px） |
@@ -52,7 +57,7 @@ C 切片连廊做法：单层开敞风雨连廊，5 m 宽、3.4 m 净高、4.5 m
 
 ### 重建
 
-规范重建只需一条命令（主模型/GLB/ISO/顶视/四视图/SVG、北门/图书馆/C 教学切片特写、5 张图集、单文件页面与 `scripts/showcase-meta.json`）：
+规范重建只需一条命令（主模型/GLB/ISO/顶视/四视图/SVG、压缩 GLB、北门/图书馆/C 教学切片特写、5 张图集、单文件页面与 `scripts/showcase-meta.json`）：
 
 ```bash
 cd /mnt/sdcard/Download/sculta-demo
@@ -65,13 +70,27 @@ python3 scripts/rebuild.py
 python3 scripts/rebuild.py --check   # 在 .rebuild/ 内重建并逐字节对比，漂移时非零退出
 ```
 
-`verify.py` 与 `rebuild.py --check` 都只读正式产物；前者把中间结果写入 `.verify/`，后者写入 `.rebuild/`（均已 gitignore）。`scripts/showcase-meta.json` 是部件数/实例数/GLB 体积/热点数/图集数/日期的单一来源，`build-showcase.py`、`verify-page.js` 与 `verify.py` 都从它读取。
+`verify.py` 与 `rebuild.py --check` 都只读正式产物；前者把中间结果写入 `.verify/`，后者写入 `.rebuild/`（均已 gitignore）。`scripts/showcase-meta.json` 是部件数/实例数/未压缩与压缩 GLB 体积/热点数/图集数/日期的单一来源，`build-showcase.py`、`verify-page.js` 与 `verify.py` 都从它读取。
+
+### GLB 压缩（all-C ticket 02）
+
+页面内嵌的 `gzwpc.compressed.glb` 由未压缩场景源 `gzwpc.glb` 经固定管线生成（`scripts/compress-glb.py` 封装了同一条命令）：
+
+```bash
+npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
+  --level high --quantize-position 16 --quantize-normal 12 --quantization-volume mesh
+```
+
+- 输出使用 `EXT_meshopt_compression` + `KHR_mesh_quantization`；只跑 `meshopt` 一步，不 join/instance/flatten/palette，节点与网格名称、场景图保持原样。
+- 体积：`gzwpc.glb` 4181 KB（4.08 MiB）→ `gzwpc.compressed.glb` 1451 KB（1.42 MiB），约 **35%**；页面从 7.82 MiB 降到 **4.29 MiB**（硬上限 10 MB）。
+- 解码器：three.js r180 的 `MeshoptDecoder`（`meshopt_decoder.module.js`，约 24 KB，wasm 以 base64 内联）打包进 `assets/campus-viewer.bundle.js`（+22 KB）；页面不请求 CDN 或外部 decoder，`file://` 下可直接加载。
+- 重新生成只压缩 GLB：`python3 scripts/compress-glb.py`；`rebuild.py` 会重新生成它并纳入 `--check` 逐字节对比。编码器对固定输入/版本是确定性的。
 
 图集文字使用 CJK 字体：`prepare-images.py` 会自动查找 DroidSansFallback、Noto CJK、文泉驿等常见路径，也可用 `--font PATH` 或 `SHOWCASE_FONT` 指定。
 
 `teach-closeup.sculta` 是独立近景场景，复制了主场景的 A-kit 与 C 切片（sculta 没有跨场景 include）；修改 C 切片或 A-kit 时需要同步该文件，这是为独立渲染特写而保留的固有重复，不是遗漏。
 
-查看器源码在 `scripts/campus-viewer.js`（three.js + OrbitControls + GLTFLoader），构建依赖在 `/root/viewer-build`（因 `/mnt/sdcard` 不能放可执行依赖树）。打包：
+查看器源码在 `scripts/campus-viewer.js`（three.js + OrbitControls + GLTFLoader + MeshoptDecoder），构建依赖在 `/root/viewer-build`（因 `/mnt/sdcard` 不能放可执行依赖树）。打包：
 
 ```bash
 cp /mnt/sdcard/Download/sculta-demo/scripts/campus-viewer.js /root/viewer-build/viewer.js
@@ -90,12 +109,12 @@ python3 scripts/verify.py
 一条命令依次检查两侧：
 
 - **模型缝**：`sculta lint` 与 strict `eval` 退出码为 0、无错误；导出 GLB 并解析（GLB 结构、节点包围盒、校园尺度、无失控部件、地标命名部件），重出 ISO 与顶视图，重出北门、图书馆与 C 教学切片特写；报告部件数/实例数。
-- **页面缝**：从当前源码重新构建单文件页到 `.verify/`，用 Playwright（headless Chromium）以 `file://` 打开，共 50 项页面检查：
-  - **桌面 1440×900**：零页面报错、7 个热点、5 张图集、热点/图例/灯箱/显隐/重置交互、高模标题/页脚与教学立面文案、统计（422/1904/2971 KB）、无外部请求。
+- **页面缝**：从当前源码重新构建单文件页到 `.verify/`，用 Playwright（headless Chromium）以 `file://` 打开，共 56 项页面检查：
+  - **桌面 1440×900**：零页面报错、7 个热点、5 张图集、热点/图例/灯箱/显隐/重置交互、高模标题/页脚与教学立面文案、统计（640/1904/1451 KB）、压缩 GLB 扩展与内嵌 decoder、无外部请求。
   - **手机 390×844（touch）**：单栏、导航可见、无横向滚动、26 个可见交互控件均 ≥44 px、7 个热点不出查看器边框、触控交互、图集/关于可读。
   - **无 WebGL**：注入禁用 WebGL 后，查看器显示明确失败提示并禁用 3D 控件，5 张图集/灯箱仍可用，无未捕获页面错误。
 - 桌面/手机/回退截图写入 `.verify/screenshots/`；截图前隐藏 3D canvas（无头 SwiftShader 不可靠），仅用于检查布局，不把像素当 3D 验收。
-- 验证产物全部写入 `.verify/`（已 gitignore），不覆盖仓库中的正式产物；完整运行共 79 项检查（模型 28 + 页面 50 + 产物 1），失败时以非零码退出。
+- 验证产物全部写入 `.verify/`（已 gitignore），不覆盖仓库中的正式产物；完整运行共 92 项检查（模型 35 + 页面 56 + 产物 1），失败时以非零码退出。
 - `python3 scripts/verify.py --skip-model` 只跑页面缝；`--page <文件>` 可对指定页面副本跑页面缝（用于故障注入验证）。
 
 Playwright 默认从 `/root/pw/node_modules` 加载，可用 `PLAYWRIGHT_PATH` 覆盖。查看器不包含任何测试专用查询参数；无头 Chromium 仍不保证 3D 画面质量，3D 观感需在真实桌面/手机浏览器走查。
@@ -117,7 +136,7 @@ Playwright 默认从 `/root/pw/node_modules` 加载，可用 `PLAYWRIGHT_PATH` �
 - 体育馆已加 A 级幕墙/百叶/檐口桁架/屋面肋细节，但泳池与操场仍为 P0 级近似（池岸、看台与跑道细节未按实测细化）；食堂外观没有近景照片，仍按总平面与室内推断做示意；东/西校门形式未核实，只做门墙压顶与板缝，不虚构门房/道闸/题字。
 - C 切片沿用低模体量：教学楼按 60×15 m、行政楼按 34×14 m / rot15 做近景细节（调研估算分别约 90×12 m、80×20 m）。34×14 m 是低模 ticket 03 的体量，不是从基础模型继承；高模 ticket 03 曾把行政楼南移 10 m 以缩短连廊，本轮已恢复到 P0 位置 (-78,38)。调研的 1 号连廊「先东 20–25 m、转折、再东南 15–20 m（总长 35–45 m）」在 P0 楼距下无法到达第三教学楼：行政楼到第三教学楼北缘约 42 m，且调研的 20–25 m 东段会让南段穿过第二教学楼（P0 体量下约 14.6 m 就会贴到其西角）；实际采用 8 m 东 + 41.6 m 南（总长 49.6 m，6×6 m 转折平台）的最接近诚实路线，偏差记录于 ADR 0003。连廊 2 号段受三栋楼现有错位影响约 26.5 m（平面图约 15–20 m），其余四段与图面长度接近。教学组团图集为同一 C 切片的三联图（东南侧近景/顶视/楼梯端墙细节），顶视小图用于读清五段连廊与行政楼 L 形折线。
 - 连廊通行标高与开敞度没有地面照片可核实，按单层地面开敞廊建模（调研首选方案），并保留「示意」表述。
-- 展示页 6.19 MiB，低于 ADR 0003 的 7–9 MB 估算但未超过 10 MB 硬上限；这是已接受的偏差（C 切片本就在主 GLB 内，内嵌未新增载荷），没有为凑体积填充内容。
+- 展示页在本轮 all-C 压缩后为 4.29 MiB（未压缩 GLB 4181 KB → 页面内嵌压缩 GLB 1451 KB），低于 10 MB 硬上限；没有为凑体积填充内容。
 - 人物与车辆仅作点缀，比例偏大，不用于判断真实尺度。
 - 模型内中文无法直接刻字（text3d 仅支持 ASCII），校门用英文校名 + 红色字符块示意。
 - 渲染器使用固定棚拍光，无昼夜与天气变化。

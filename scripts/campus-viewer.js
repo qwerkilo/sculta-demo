@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const HOTSPOTS = [
   { key: 'gate', label: '北门', pos: [-20, 2.5, -140] },
@@ -91,6 +92,9 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   let hotspotsVisible = true;
 
   const loader = new GLTFLoader();
+  // The page embeds a Meshopt-compressed GLB; the decoder (with its wasm
+  // inlined) ships in this bundle, so file:// works without CDN fetches.
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const bin = atob(glbBase64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);

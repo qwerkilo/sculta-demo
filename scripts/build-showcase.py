@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "scripts" / "showcase-template.html"
 OUT = ROOT / "gzwpc-showcase.html"
 VIEWER = ROOT / "assets" / "campus-viewer.bundle.js"
-GLB = ROOT / "gzwpc.glb"
+GLB = ROOT / "gzwpc.compressed.glb"
 GALLERY = ROOT / "assets" / "gallery"
 META = ROOT / "scripts" / "showcase-meta.json"
 GALLERY_IMAGES = (
@@ -34,7 +34,7 @@ def data_uri(path: Path, mime: str) -> str:
 
 def load_meta(path: Path) -> dict:
     meta = json.loads(path.read_text(encoding="utf-8"))
-    for key in ("parts", "insts", "glb_kb", "hotspots", "images"):
+    for key in ("parts", "insts", "glb_kb", "glb_compressed_kb", "hotspots", "images"):
         if key not in meta:
             raise SystemExit(f"{path}: missing '{key}'")
     return meta
@@ -75,10 +75,10 @@ html = html.replace("__GLB_BASE64__", base64.b64encode(args.glb.read_bytes()).de
 for stem, placeholder in GALLERY_IMAGES:
     html = html.replace(placeholder, data_uri(args.gallery / f"{stem}.webp", "image/webp"))
 glb_kb = round(args.glb.stat().st_size / 1024)
-if glb_kb != meta["glb_kb"]:
+if glb_kb != meta["glb_compressed_kb"]:
     raise SystemExit(
-        f"{args.meta}: glb_kb {meta['glb_kb']} does not match {args.glb} ({glb_kb} KB); "
-        "run scripts/rebuild.py to refresh the metadata"
+        f"{args.meta}: glb_compressed_kb {meta['glb_compressed_kb']} does not match "
+        f"{args.glb} ({glb_kb} KB); run scripts/rebuild.py to refresh the metadata"
     )
 html = html.replace("__PART_COUNT__", str(meta["parts"]))
 html = html.replace("__INST_COUNT__", str(meta["insts"]))

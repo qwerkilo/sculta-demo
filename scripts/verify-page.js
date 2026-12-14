@@ -251,6 +251,67 @@ async function runDesktop(browser, metrics) {
       + `expected ${expectParts}/${expectInsts}/${expectedKb} KB`,
   );
 
+  const embedded = await page.evaluate(() => {
+    const raw = (document.getElementById('glb-base64')?.textContent || '').trim();
+    if (!raw) return { error: 'empty glb-base64 block' };
+    const bin = atob(raw);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    if (bytes.length < 20) return { error: `short GLB (${bytes.length} bytes)` };
+    const view = new DataView(bytes.buffer);
+    const magic = view.getUint32(0, true);
+    const version = view.getUint32(4, true);
+    const length = view.getUint32(8, true);
+    const jsonLength = view.getUint32(12, true);
+    const jsonType = view.getUint32(16, true);
+    if (jsonType !== 0x4e4f534a || 20 + jsonLength > bytes.length) {
+      return { error: `bad JSON chunk type=0x${jsonType.toString(16)} len=${jsonLength}` };
+    }
+    let doc;
+    try {
+      doc = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jsonLength)));
+    } catch (err) {
+      return { error: `JSON chunk parse failed: ${err.message}` };
+    }
+    return {
+      magic,
+      version,
+      length,
+      size: bytes.length,
+      used: doc.extensionsUsed || [],
+      required: doc.extensionsRequired || [],
+      generator: (doc.asset && doc.asset.generator) || '',
+      nodes: (doc.nodes || []).length,
+      meshes: (doc.meshes || []).length,
+    };
+  });
+  const embeddedCompressed = embedded.magic === 0x46546c67
+    && embedded.version === 2
+    && embedded.length === embedded.size
+    && (embedded.used || []).includes('EXT_meshopt_compression')
+    && (embedded.used || []).includes('KHR_mesh_quantization')
+    && (embedded.required || []).includes('EXT_meshopt_compression');
+  check(
+    'embedded-glb-compressed',
+    embeddedCompressed,
+    embedded.error
+      || `${embedded.size} bytes, ${embedded.nodes} nodes, ${embedded.meshes} meshes, `
+        + `extensions=${(embedded.used || []).join('+') || 'none'}, generator=${embedded.generator || 'n/a'}`,
+  );
+
+  const scriptText = await page.evaluate(() => (
+    [...document.scripts].map((script) => script.textContent || '').join('\n')
+  ));
+  const decoderEmbedded = /MeshoptDecoder|meshopt_decodeVertexBuffer/i.test(scriptText)
+    && scriptText.includes('b9H79Tebbbe');
+  check(
+    'viewer-meshopt-decoder',
+    decoderEmbedded,
+    decoderEmbedded
+      ? 'meshopt decoder and inline wasm embedded in page scripts'
+      : 'meshopt decoder or inline wasm missing from page scripts',
+  );
+
   const captions = await page.evaluate(() => (
     [...document.querySelectorAll('.shot')].map((fig) => ({
       caption: (fig.dataset.caption || '').replace(/\s+/g, ' ').trim(),
