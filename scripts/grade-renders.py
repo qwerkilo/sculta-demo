@@ -7,7 +7,9 @@ The viewer, however, is an ACES-filmic scene with a warm key, cool fill and a
 cream horizon.  This step is the honest bridge between the two: a deterministic
 global grade (slightly lifted midtones, a small warm white balance and a little
 extra contrast) is applied to the canonical renders before the gallery is cut.
-It does not move the studio light -- that limitation is documented in README.
+It does not move the studio light -- sculta has no such knob, and that limitation
+is documented in README.  Every formal render is graded, including the quad view
+(kept as a render, not a gallery image).
 
 Run from the repo root, usually through ``scripts/rebuild.py``:
 
@@ -20,9 +22,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# One grade for every gallery render so the five images share a light family.
-# LUTs are precomputed per channel and applied band-wise; same input + same
-# Pillow/libwebp build => byte-identical output (rebuild.py checks this).
+# One grade for every formal render so the gallery (and the quad) share a light
+# family. LUTs are precomputed per channel and applied band-wise; same input +
+# same Pillow/libwebp build => byte-identical output (rebuild.py checks this).
 GRADE = {
     "exposure": 1.0,
     "contrast": 1.025,
@@ -32,6 +34,7 @@ GRADE = {
 TARGETS = (
     "gzwpc-iso.png",
     "gzwpc-top.png",
+    "gzwpc-quad.png",
     "gate.png",
     "library.png",
     "teach-closeup.png",

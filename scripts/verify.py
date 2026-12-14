@@ -21,6 +21,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import ast
 import base64
 import hashlib
 import json
@@ -33,6 +34,8 @@ import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+
+from glb_json import GLB_BIN_CHUNK, GLB_JSON_CHUNK, GLB_MAGIC, GlbFormatError, read_glb_json
 
 ROOT = Path(__file__).resolve().parent.parent
 VERIFY = ROOT / ".verify"
@@ -149,9 +152,15 @@ MAIN_REQUIRED_PARTS = [
     "gym_fascia_n", "gym_fascia_s", "gym_eave_truss", "gym_truss_top",
     "gym_green_band", "gym_steps", "gym_door",
     "pool_deck", "pool_water", "pool_lanes", "pool_start_block", "pool_end_strip",
+    "pool_c_gutter", "pool_c_touch_pad", "pool_c_start_rail", "pool_c_ladder",
+    "pool_c_lane_tile",
     "track", "field",
     *[f"track_lane_{i}" for i in range(1, 7)],
     "goal_w", "goal_e", "stand_canopy", "stand_canopy_fascia",
+    "track_c_start_line", "track_c_start_mark", "track_c_curb",
+    "track_c_goal_net_w", "track_c_goal_net_e",
+    "track_c_stand_seat", "track_c_stand_rail", "track_c_stand_stair",
+    "track_c_corner_flag",
     "court1", "court2", "court3",
     "court1_line", "court2_line", "court3_line", "court3_border",
     "fitness", "fitness_equipment",
@@ -366,6 +375,19 @@ C_GYM_PARTS = [
     "gym_c_wall_lamp", "gym_c_roof_vent",
 ]
 
+# Review fixes: the pool and track are still P0-massings, but they now carry
+# C-level vocabulary (gutter/touch pad/backstroke rail/ladder; start line/lane
+# ticks/kerb/goal nets/seat rows/rail/aisle stairs/corner flags) inside the
+# unchanged P0 footprints.
+C_SPORTS_PARTS = [
+    "pool_c_gutter", "pool_c_touch_pad", "pool_c_start_rail",
+    "pool_c_ladder", "pool_c_lane_tile",
+    "track_c_start_line", "track_c_start_mark", "track_c_curb",
+    "track_c_goal_net_w", "track_c_goal_net_e",
+    "track_c_stand_seat", "track_c_stand_rail", "track_c_stand_stair",
+    "track_c_corner_flag",
+]
+
 C_WEST_PARTS = [
     "art_c_strip_mullion_e", "art_c_strip_mullion_s",
     "art_c_strip_transom_e", "art_c_strip_transom_s",
@@ -470,9 +492,6 @@ CORRIDOR_SPECS = {
 ENDPOINT_GAP = 2.2  # metres between a corridor endpoint and the target part
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-GLB_MAGIC = 0x46546C67  # "glTF"
-GLB_JSON_CHUNK = 0x4E4F534A  # "JSON"
-GLB_BIN_CHUNK = 0x004E4942  # "BIN\0"
 
 
 # --------------------------------------------------------------------------
@@ -743,28 +762,10 @@ def inspect_glb(path: Path) -> dict:
 
 def read_glb_document(path: Path) -> dict:
     """Parse the JSON chunk of a GLB without walking its scene graph."""
-    data = path.read_bytes()
-    if len(data) < 20:
-        raise GlbError(f"{path.name}: file too small for a GLB header")
-    magic, version, declared_length = struct.unpack_from("<III", data, 0)
-    if magic != GLB_MAGIC:
-        raise GlbError(f"{path.name}: bad GLB magic 0x{magic:08x}")
-    if version != 2:
-        raise GlbError(f"{path.name}: unsupported glTF version {version}")
-    if declared_length != len(data):
-        raise GlbError(
-            f"{path.name}: header length {declared_length} != file size {len(data)}"
-        )
-    chunk_length, chunk_type = struct.unpack_from("<II", data, 12)
-    if chunk_type != GLB_JSON_CHUNK:
-        raise GlbError(f"{path.name}: missing JSON chunk")
-    end = 20 + chunk_length
-    if end > len(data):
-        raise GlbError(f"{path.name}: truncated JSON chunk")
     try:
-        return json.loads(data[20:end].decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise GlbError(f"{path.name}: invalid JSON chunk ({exc})") from exc
+        return read_glb_json(path)
+    except GlbFormatError as exc:
+        raise GlbError(str(exc)) from exc
 
 
 def bbox_size(bbox) -> tuple[float, float, float]:
@@ -1464,6 +1465,30 @@ def verify_a_landscape(report: Report, glb: dict) -> None:
         )
 
 
+def _rotated_extent(length: float, width: float, angle_deg: float) -> tuple[float, float]:
+    """AABB extents (x, z) of a length x width rectangle rotated by angle."""
+    theta = math.radians(angle_deg)
+    return (
+        abs(length * math.cos(theta)) + abs(width * math.sin(theta)),
+        abs(length * math.sin(theta)) + abs(width * math.cos(theta)),
+    )
+
+
+def _point_in_bounds(bounds, point, pad: float = 0.0) -> bool:
+    low, high = bounds
+    return (
+        low[0] - pad <= point[0] <= high[0] + pad
+        and low[2] - pad <= point[1] <= high[2] + pad
+    )
+
+
+def _point_aabb_gap(point, bounds) -> float:
+    low, high = bounds
+    dx = max(low[0] - point[0], 0.0, point[0] - high[0])
+    dz = max(low[2] - point[1], 0.0, point[1] - high[2])
+    return math.hypot(dx, dz)
+
+
 def verify_all_c(report: Report, glb: dict) -> None:
     """Ticket 01: all remaining A buildings/close-ups reach C detail.
 
@@ -1528,9 +1553,9 @@ def verify_all_c(report: Report, glb: dict) -> None:
         "(exterior still inferred)",
     )
 
-    # --- gymnasium --------------------------------------------------------
+    # --- gymnasium + pool/track C vocabulary -----------------------------
     gym_geom = False
-    if not missing_parts(bounds, C_GYM_PARTS):
+    if not missing_parts(bounds, C_GYM_PARTS + C_SPORTS_PARTS):
         gym_geom = (
             part_size(bounds, "gym_c_window_mullion")[0] >= 58
             and part_size(bounds, "gym_c_window_transom")[0] >= 58
@@ -1541,11 +1566,29 @@ def verify_all_c(report: Report, glb: dict) -> None:
             and 1.7 <= part_bottom(bounds, "gym_c_window_sill") <= 2.0
             and 5.3 <= part_top(bounds, "gym_c_entry_canopy") <= 5.6
             and 2.3 <= part_top(bounds, "gym_c_step_rail") <= 2.9
+            # pool: C kit stays inside the 48x28 m P0 deck
+            and part_size(bounds, "pool_c_gutter")[0] >= 44
+            and part_size(bounds, "pool_c_gutter")[2] >= 22
+            and part_size(bounds, "pool_c_touch_pad")[0] >= 43
+            and 1.5 <= part_top(bounds, "pool_c_start_rail") <= 1.6
+            and part_size(bounds, "pool_c_ladder")[1] >= 0.9
+            # track/stand: C kit stays inside the 90x60 m P0 ellipse/stand
+            and part_size(bounds, "track_c_start_line")[2] >= 7
+            and part_size(bounds, "track_c_curb")[0] >= 74
+            and part_size(bounds, "track_c_goal_net_w")[1] >= 2.3
+            and part_size(bounds, "track_c_stand_seat")[2] >= 43
+            and part_top(bounds, "track_c_stand_rail") >= 3.0
+            and part_top(bounds, "track_c_stand_stair") >= 5.2
+            and part_bottom(bounds, "track_c_corner_flag") <= 0.6
+            and part_top(bounds, "track_c_corner_flag") <= 2.2
         )
     zone(
-        "model.c_gym", C_GYM_PARTS, gym_geom,
+        "model.c_gym", C_GYM_PARTS + C_SPORTS_PARTS, gym_geom,
         "curtain-wall mullion/transom grid + sill; door frame/handles, entry "
-        "canopy, step rails, red-base panel seams, downpipes, wall lamps, roof vents",
+        "canopy, step rails, red-base panel seams, downpipes, wall lamps, roof "
+        "vents; P0 pool gets gutter/touch pads/backstroke rails/ladders/lane "
+        "tiles; P0 track/stand get start line + lane ticks/kerb/goal nets/seat "
+        "rows/front rail/aisle stairs/corner flags",
     )
 
     # --- art / shixun / training centre -----------------------------------
@@ -1635,33 +1678,6 @@ def verify_all_c(report: Report, glb: dict) -> None:
         "door frame/handles, downpipes, lamps, roof vents; hall column bases/caps, "
         "glass mullions/transoms, belt seams, door frame, canopy braces, step rails, "
         "lamps, coping",
-    )
-
-
-
-
-
-def _point_in_bounds(bounds, point, pad: float = 0.0) -> bool:
-    low, high = bounds
-    return (
-        low[0] - pad <= point[0] <= high[0] + pad
-        and low[2] - pad <= point[1] <= high[2] + pad
-    )
-
-
-def _point_aabb_gap(point, bounds) -> float:
-    low, high = bounds
-    dx = max(low[0] - point[0], 0.0, point[0] - high[0])
-    dz = max(low[2] - point[1], 0.0, point[1] - high[2])
-    return math.hypot(dx, dz)
-
-
-def _rotated_extent(length: float, width: float, angle_deg: float) -> tuple[float, float]:
-    """AABB extents (x, z) of a length x width rectangle rotated by angle."""
-    theta = math.radians(angle_deg)
-    return (
-        abs(length * math.cos(theta)) + abs(width * math.sin(theta)),
-        abs(length * math.sin(theta)) + abs(width * math.cos(theta)),
     )
 
 
@@ -2212,63 +2228,94 @@ def verify_compression(report: Report, page_path: Path) -> None:
         )
 
 
-def verify_lighting(report: Report, metrics: dict) -> None:
-    """Viewer lighting config + reproducible, consistently-papered gallery.
+def graded_render_targets() -> set[str]:
+    """Read grade-renders.py TARGETS without importing its CLI side effects."""
+    try:
+        tree = ast.parse((ROOT / "scripts" / "grade-renders.py").read_text(encoding="utf-8"))
+    except (OSError, SyntaxError):
+        return set()
+    for node in tree.body:
+        if (
+            isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "TARGETS"
+                    for target in node.targets)
+            and isinstance(node.value, ast.Tuple)
+        ):
+            return {str(item.value) for item in node.value.elts}
+    return set()
 
-    The shipped viewer is checked through both its source and the minified
-    bundle: the source keeps the tuning readable, the bundle proves the page
-    actually carries it. Gallery images are regenerated from the tracked
-    renders into .verify/ and compared byte-for-byte, which is the same
-    canonical path ``rebuild.py`` uses.
-    """
+
+def check_viewer_lighting_source(report: Report) -> None:
+    """Readable viewer source: the real renderer/light settings, no test flag."""
     try:
         source = VIEWER_SOURCE.read_text(encoding="utf-8")
-        bundle = VIEWER_BUNDLE.read_text(encoding="utf-8")
     except OSError as exc:
         report.add("lighting.viewer-source", False, str(exc))
+        return
+
+    source_markers = {
+        "ACES tone mapping": "THREE.ACESFilmicToneMapping" in source,
+        "exposure 1.0": bool(
+            re.search(r"toneMappingExposure\s*=\s*1(?:\.0+)?\s*;", source)
+        ),
+        "PCF soft shadows": "THREE.PCFSoftShadowMap" in source,
+        "2048 map": bool(re.search(r"shadow\.mapSize\.set\(\s*2048\s*,\s*2048\s*\)", source)),
+        "hemisphere light": "new THREE.HemisphereLight" in source,
+        "directional key/fill": source.count("new THREE.DirectionalLight") >= 2,
+        "named lights": all(
+            name in source
+            for name in ("lighting-key", "lighting-fill", "lighting-hemisphere")
+        ),
+        "contact shadow": "'contact-shadow'" in source,
+        "viewer backdrop + fog": (
+            "makeStageBackdrop" in source
+            and "texture.name = 'stage-backdrop'" in source
+            and "new THREE.Fog(" in source
+        ),
+        "no test-only scene flag": "userData" not in source,
+    }
+    missing = [label for label, ok in source_markers.items() if not ok]
+    report.add(
+        "lighting.viewer-source",
+        not missing,
+        "ACES/1.0 + PCFSoft 2048 + key/fill/hemi + contact shadow + fog; no test-only scene flag"
+        if not missing else "missing: " + ", ".join(missing),
+    )
+
+
+def check_viewer_lighting_bundle(report: Report) -> None:
+    """The shipped bundle actually carries the tuned renderer/light names."""
+    try:
+        bundle = VIEWER_BUNDLE.read_text(encoding="utf-8")
+    except OSError as exc:
         report.add("lighting.viewer-bundle", False, str(exc))
-    else:
-        source_markers = {
-            "ACES tone mapping": "THREE.ACESFilmicToneMapping" in source,
-            "exposure 1.0": bool(
-                re.search(r"toneMappingExposure\s*=\s*1(?:\.0+)?\s*;", source)
-            ),
-            "PCF soft shadows": "THREE.PCFSoftShadowMap" in source,
-            "hemisphere light": "new THREE.HemisphereLight" in source,
-            "directional key/fill": source.count("new THREE.DirectionalLight") >= 2,
-            "named lights": all(
-                name in source
-                for name in ("lighting-key", "lighting-fill", "lighting-hemisphere")
-            ),
-            "contact shadow": "'contact-shadow'" in source,
-            "horizon backdrop": "'stage-backdrop'" in source and "new THREE.Fog(" in source,
-        }
-        missing = [label for label, ok in source_markers.items() if not ok]
-        report.add(
-            "lighting.viewer-source",
-            not missing,
-            "ACES + soft shadows + key/fill/hemi + contact shadow + horizon"
-            if not missing else "missing: " + ", ".join(missing),
-        )
+        return
 
-        bundle_markers = (
-            "ACESFilmicToneMapping",
-            "lighting-rig-v2",
-            "lighting-key",
-            "lighting-fill",
-            "lighting-hemisphere",
-            "contact-shadow",
-            "stage-backdrop",
-        )
-        missing = [marker for marker in bundle_markers if marker not in bundle]
-        report.add(
-            "lighting.viewer-bundle",
-            not missing,
-            "shipped bundle carries the tuned lighting scene"
-            if not missing else "missing from bundle: " + ", ".join(missing),
-        )
+    # Minification keeps property names and the runtime light/texture names but
+    # inlines enum constants (PCFSoftShadowMap becomes a number), so the bundle
+    # check targets strings that survive; the source check above owns the enum.
+    bundle_markers = (
+        "ACESFilmicToneMapping",
+        "toneMappingExposure",
+        "shadowMap",
+        "lighting-key",
+        "lighting-fill",
+        "lighting-hemisphere",
+        "contact-shadow",
+        "stage-backdrop",
+    )
+    missing = [marker for marker in bundle_markers if marker not in bundle]
+    report.add(
+        "lighting.viewer-bundle",
+        not missing,
+        "shipped bundle carries ACES exposure, shadow map, named key/fill/hemi, "
+        "contact shadow and stage backdrop"
+        if not missing else "missing from bundle: " + ", ".join(missing),
+    )
 
-    # Regenerate the five gallery images from the tracked (graded) renders.
+
+def check_gallery_rebuild(report: Report) -> None:
+    """Regenerate the gallery from the tracked graded renders and compare bytes."""
     gallery_dir = VERIFY / "gallery"
     if gallery_dir.exists():
         shutil.rmtree(gallery_dir)
@@ -2288,64 +2335,89 @@ def verify_lighting(report: Report, metrics: dict) -> None:
             drift.append(f"{stem} (missing)")
         elif hashlib.sha256(fresh.read_bytes()).digest() != hashlib.sha256(tracked.read_bytes()).digest():
             drift.append(stem)
+
+    # Every tracked formal PNG must pass through the shared grade: the five
+    # gallery sources plus the quad (kept as a render, not a gallery image).
+    expected_renders = {name for name in CANONICAL_FILES if name.endswith(".png")}
+    graded = graded_render_targets()
+    ungraded = sorted(expected_renders - graded)
     report.add(
         "gallery.rebuild",
-        gallery_build.returncode == 0 and not drift,
-        f"5 images regenerate byte-identically"
-        if not drift and gallery_build.returncode == 0
+        gallery_build.returncode == 0 and not drift and not ungraded,
+        "5 images regenerate byte-identically; all "
+        f"{len(expected_renders)} formal renders graded"
+        if not drift and not ungraded and gallery_build.returncode == 0
         else "drift: " + ", ".join(drift)
+        + (f"; ungraded: {', '.join(ungraded)}" if ungraded else "")
         + (f"; exit {gallery_build.returncode}" if gallery_build.returncode != 0 else ""),
     )
 
+
+def check_gallery_images(report: Report, metrics: dict) -> None:
+    """Gallery file set, dimensions and shared warm paper border."""
     try:
         from PIL import Image
     except ImportError as exc:
         report.add("gallery.files", False, f"Pillow unavailable: {exc}")
         report.add("gallery.paper", False, f"Pillow unavailable: {exc}")
-    else:
-        present = sorted(path.name for path in GALLERY_DIR.glob("*.webp"))
-        expected = sorted(f"{stem}.webp" for stem in GALLERY_STEMS)
-        files_ok = present == expected
-        details = []
-        paper_ok = True
-        for stem in GALLERY_STEMS:
-            path = GALLERY_DIR / f"{stem}.webp"
-            try:
-                with Image.open(path) as image:
-                    image = image.convert("RGB")
-                    width, height = image.size
-                    samples = (
-                        image.getpixel((0, 0)),
-                        image.getpixel((width - 1, 0)),
-                        image.getpixel((0, height - 1)),
-                        image.getpixel((width - 1, height - 1)),
-                        image.getpixel((width // 2, 0)),
-                        image.getpixel((width // 2, height - 1)),
-                    )
-            except (OSError, ValueError) as exc:
-                files_ok = False
-                paper_ok = False
-                details.append(f"{stem}: {exc}")
-                continue
-            files_ok = files_ok and width >= 800 and height >= 600
-            worst = max(
-                max(abs(channel - target) for channel, target in zip(px, GALLERY_PAPER))
-                for px in samples
-            )
-            paper_ok = paper_ok and worst <= GALLERY_PAPER_TOLERANCE
-            details.append(f"{stem} {width}x{height} paper±{worst}")
-        metrics["gallery"] = details
-        report.add(
-            "gallery.files",
-            files_ok,
-            f"{len(expected)} WebP images" if files_ok else "; ".join(details),
+        return
+
+    present = sorted(path.name for path in GALLERY_DIR.glob("*.webp"))
+    expected = sorted(f"{stem}.webp" for stem in GALLERY_STEMS)
+    files_ok = present == expected
+    details = []
+    paper_ok = True
+    for stem in GALLERY_STEMS:
+        path = GALLERY_DIR / f"{stem}.webp"
+        try:
+            with Image.open(path) as image:
+                image = image.convert("RGB")
+                width, height = image.size
+                samples = (
+                    image.getpixel((0, 0)),
+                    image.getpixel((width - 1, 0)),
+                    image.getpixel((0, height - 1)),
+                    image.getpixel((width - 1, height - 1)),
+                    image.getpixel((width // 2, 0)),
+                    image.getpixel((width // 2, height - 1)),
+                )
+        except (OSError, ValueError) as exc:
+            files_ok = False
+            paper_ok = False
+            details.append(f"{stem}: {exc}")
+            continue
+        files_ok = files_ok and width >= 800 and height >= 600
+        worst = max(
+            max(abs(channel - target) for channel, target in zip(px, GALLERY_PAPER))
+            for px in samples
         )
-        report.add(
-            "gallery.paper",
-            paper_ok,
-            "shared warm paper background on all five images"
-            if paper_ok else "border paper mismatch: " + "; ".join(details),
-        )
+        paper_ok = paper_ok and worst <= GALLERY_PAPER_TOLERANCE
+        details.append(f"{stem} {width}x{height} paper±{worst}")
+    metrics["gallery"] = details
+    report.add(
+        "gallery.files",
+        files_ok,
+        f"{len(expected)} WebP images" if files_ok else "; ".join(details),
+    )
+    report.add(
+        "gallery.paper",
+        paper_ok,
+        "shared warm paper background on all five images"
+        if paper_ok else "border paper mismatch: " + "; ".join(details),
+    )
+
+
+def verify_lighting(report: Report, metrics: dict) -> None:
+    """One lighting seam split into focused checks.
+
+    Viewer source -> shipped bundle -> deterministic gallery -> image borders.
+    Static renders use sculta's fixed studio light; only a deterministic grade
+    is possible, which is documented in README and checked by byte comparison.
+    """
+    check_viewer_lighting_source(report)
+    check_viewer_lighting_bundle(report)
+    check_gallery_rebuild(report)
+    check_gallery_images(report, metrics)
 
 
 def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:

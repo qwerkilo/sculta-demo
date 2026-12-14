@@ -9,7 +9,8 @@ scene source used for the model verification seam.
 Fixed, reproducible pipeline (pinned CLI + flags):
 
   npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
-      --level high --quantize-position 16 --quantize-normal 12
+      --level high --quantize-position 16 --quantize-normal 12 \
+      --quantization-volume mesh
 
 Output extensions: EXT_meshopt_compression + KHR_mesh_quantization. The
 compressed GLB keeps the source node/mesh names and scene graph (only the
@@ -24,11 +25,11 @@ Usage:
 from __future__ import annotations
 
 import argparse
-import json
-import struct
 import subprocess
 import sys
 from pathlib import Path
+
+from glb_json import GlbFormatError, read_glb_json
 
 ROOT = Path(__file__).resolve().parent.parent
 CLI = ["npx", "-y", "@gltf-transform/cli@4.5.1"]
@@ -40,19 +41,6 @@ CODEC_ARGS = [
     "--quantization-volume", "mesh",
 ]
 REQUIRED = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
-
-
-def read_glb_json(path: Path) -> dict:
-    data = path.read_bytes()
-    if len(data) < 20:
-        raise SystemExit(f"{path}: file too small for a GLB header")
-    magic, version, length = struct.unpack_from("<III", data, 0)
-    if magic != 0x46546C67 or version != 2 or length != len(data):
-        raise SystemExit(f"{path}: not a valid glTF 2.0 GLB")
-    chunk_length, chunk_type = struct.unpack_from("<II", data, 12)
-    if chunk_type != 0x4E4F534A or 20 + chunk_length > len(data):
-        raise SystemExit(f"{path}: JSON chunk missing or truncated")
-    return json.loads(data[20:20 + chunk_length].decode("utf-8"))
 
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -67,7 +55,10 @@ if source.resolve() == target.resolve():
     raise SystemExit("--output must differ from --input (keep the uncompressed source)")
 target.parent.mkdir(parents=True, exist_ok=True)
 
-doc_in = read_glb_json(source)
+try:
+    doc_in = read_glb_json(source)
+except GlbFormatError as exc:
+    raise SystemExit(str(exc)) from exc
 cmd = [*CLI, "meshopt", str(source), str(target), *CODEC_ARGS[1:]]
 print(f"[compress] {' '.join(cmd)}", flush=True)
 proc = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
@@ -75,7 +66,10 @@ if proc.returncode != 0:
     tail = "\n".join((proc.stderr or proc.stdout).splitlines()[-12:])
     raise SystemExit(f"gltf-transform meshopt failed (exit {proc.returncode}):\n{tail}")
 
-doc = read_glb_json(target)
+try:
+    doc = read_glb_json(target)
+except GlbFormatError as exc:
+    raise SystemExit(str(exc)) from exc
 used = set(doc.get("extensionsUsed") or [])
 required = set(doc.get("extensionsRequired") or [])
 if not REQUIRED <= used or not REQUIRED <= required:

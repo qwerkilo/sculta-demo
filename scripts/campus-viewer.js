@@ -96,7 +96,6 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   const scene = new THREE.Scene();
   scene.background = makeStageBackdrop();
   scene.fog = new THREE.Fog(0xf0e6d6, 800, 2800);
-  scene.userData.lighting = 'lighting-rig-v2-aces-pcfsoft-key-fill-hemi-contact';
   const camera = new THREE.PerspectiveCamera(35, width() / height(), 1, 6000);
 
   const hemi = new THREE.HemisphereLight(0xe7eff7, 0x8a7458, 1.12);

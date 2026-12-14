@@ -59,7 +59,21 @@ const pagePath = path.resolve(pageArg);
 const expectParts = Number(option('parts', String(meta.parts ?? 0)));
 const expectInsts = Number(option('insts', String(meta.insts ?? 0)));
 // The page embeds the compressed GLB; meta.glb_kb is the uncompressed source.
-const expectGlbKb = Number(option('glb-kb', String(meta.glb_compressed_kb ?? meta.glb_kb ?? 0)));
+// glb_compressed_kb is required: falling back to the source size would silently
+// accept an uncompressed page, so a stale/missing key is a hard runner failure.
+if (typeof meta.glb_compressed_kb !== 'number' || meta.glb_compressed_kb <= 0) {
+  console.log(JSON.stringify({
+    ok: false,
+    checks: [{
+      name: 'runner',
+      ok: false,
+      detail: `${metaPath} is missing glb_compressed_kb; run scripts/rebuild.py to refresh the metadata`,
+    }],
+    metrics: {},
+  }));
+  process.exit(1);
+}
+const expectGlbKb = Number(option('glb-kb', String(meta.glb_compressed_kb)));
 const expectSourceKb = Number(option('source-glb-kb', String(meta.glb_kb ?? 0)));
 const expectHotspots = Number(option('hotspots', String(meta.hotspots ?? 0)));
 const expectImages = Number(option('images', String(meta.images ?? 0)));
@@ -271,6 +285,11 @@ async function runDesktop(browser, metrics) {
   );
 
   const embedded = await page.evaluate(() => {
+    // Minimal browser-side GLB reader. The canonical magic/chunk rules live in
+    // scripts/glb_json.py; these constants repeat the glTF 2.0 values because
+    // the page cannot import Python. Only the JSON chunk is needed here.
+    const GLB_MAGIC = 0x46546c67; // "glTF"
+    const GLB_JSON_CHUNK = 0x4e4f534a; // "JSON"
     const raw = (document.getElementById('glb-base64')?.textContent || '').trim();
     if (!raw) return { error: 'empty glb-base64 block' };
     const bin = atob(raw);
@@ -283,7 +302,7 @@ async function runDesktop(browser, metrics) {
     const length = view.getUint32(8, true);
     const jsonLength = view.getUint32(12, true);
     const jsonType = view.getUint32(16, true);
-    if (jsonType !== 0x4e4f534a || 20 + jsonLength > bytes.length) {
+    if (jsonType !== GLB_JSON_CHUNK || 20 + jsonLength > bytes.length) {
       return { error: `bad JSON chunk type=0x${jsonType.toString(16)} len=${jsonLength}` };
     }
     let doc;
