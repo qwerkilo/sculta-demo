@@ -54,6 +54,7 @@ ARTIFACTS = [
     "teach-closeup-top.png",
     *[f"assets/gallery/{name}" for name in GALLERY_FILES],
     "gzwpc-showcase.html",
+    "index.html",
     "scripts/showcase-meta.json",
 ]
 
@@ -182,7 +183,8 @@ run(
      "--glb", STAGE / "gzwpc.compressed.glb",
      "--gallery", STAGE / "gallery",
      "--meta", STAGE / "showcase-meta.json",
-     "--out", STAGE / "gzwpc-showcase.html"],
+     "--out", STAGE / "gzwpc-showcase.html",
+     "--index", STAGE / "index.html"],
     "page",
 )
 

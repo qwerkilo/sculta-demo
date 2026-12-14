@@ -52,9 +52,19 @@ parser.add_argument("--viewer", type=Path, default=VIEWER)
 parser.add_argument("--glb", type=Path, default=GLB)
 parser.add_argument("--gallery", type=Path, default=GALLERY)
 parser.add_argument("--meta", type=Path, default=META)
+parser.add_argument(
+    "--index",
+    type=Path,
+    default=ROOT / "index.html",
+    help="canonical homepage copy of the page (default: index.html in the repo root)",
+)
 args = parser.parse_args()
 out = args.out if args.out.is_absolute() else Path.cwd() / args.out
 out.parent.mkdir(parents=True, exist_ok=True)
+index_out = None
+if args.index:
+    index_out = args.index if args.index.is_absolute() else ROOT / args.index
+    index_out.parent.mkdir(parents=True, exist_ok=True)
 
 meta = load_meta(args.meta)
 html = args.template.read_text(encoding="utf-8")
@@ -99,5 +109,9 @@ for _ in range(3):
     page_mb = measured
 else:
     raise SystemExit("page-size placeholder did not converge")
-out.write_text(html.replace("__PAGE_MB__", f"{page_mb:.2f}"), encoding="utf-8")
+final_html = html.replace("__PAGE_MB__", f"{page_mb:.2f}")
+out.write_text(final_html, encoding="utf-8")
+if index_out is not None:
+    index_out.write_text(final_html, encoding="utf-8")
+    print(f"{index_out.name}: {index_out.stat().st_size / 1024 / 1024:.2f} MB (canonical homepage)")
 print(f"{out.name}: {out.stat().st_size / 1024 / 1024:.2f} MB")

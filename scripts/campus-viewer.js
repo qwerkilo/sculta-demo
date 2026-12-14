@@ -4,13 +4,13 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 const HOTSPOTS = [
-  { key: 'gate', label: '北门', pos: [-20, 2.5, -140] },
-  { key: 'plaza', label: '扇形广场', pos: [0, 0.8, -116] },
-  { key: 'library', label: '图书馆', pos: [82, 10, -86] },
-  { key: 'teaching', label: '教学楼群', pos: [-42, 10, -8] },
-  { key: 'dorms', label: '宿舍群', pos: [155, 12, -30] },
-  { key: 'gym', label: '体育馆 / 泳池', pos: [25, 9, 95] },
-  { key: 'track', label: '操场', pos: [-125, 0.6, 95] }
+  { key: 'gate', label: '北门', pos: [22, 3, -220] },
+  { key: 'plaza', label: '扇形广场', pos: [48, 1, -190] },
+  { key: 'library', label: '图书馆', pos: [102, 10, -114] },
+  { key: 'teaching', label: '教学楼群', pos: [3, 10, -68] },
+  { key: 'dorms', label: '宿舍群', pos: [93, 12, 100] },
+  { key: 'gym', label: '体育馆 / 泳池', pos: [21, 9, 106] },
+  { key: 'track', label: '操场', pos: [-69, 0.8, 130] }
 ];
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -144,6 +144,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     b.className = 'hotspot';
     b.dataset.landmark = h.key;
     b.dataset.name = h.label;
+    b.dataset.pos = h.pos.join(',');
     b.setAttribute('aria-label', h.label);
     b.textContent = String(HOTSPOTS.indexOf(h) + 1);
     b.addEventListener('click', (e) => {
