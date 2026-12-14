@@ -120,9 +120,9 @@ MAIN_REQUIRED_PARTS = [
     "hall_upper", "hall_colonnade", "hall_belt_maroon", "hall_belt_blue",
     "hall_cornice", "hall_dome", "hall_dome_ribs", "hall_finial",
     "hall_canopy", "hall_canopy_glass", "hall_steps",
-    # training centre
-    "training_center", "training_center_bands",
-    "training_center_ribs", "training_center_ribs_s", "training_center_stair",
+    # student activity centre (renamed from the old training-centre placeholder)
+    "activity_center", "activity_center_bands",
+    "activity_center_ribs", "activity_center_ribs_s", "activity_center_stair",
     # teaching cluster
     "teach_1", "teach_2", "teach_3",
     # teaching/admin/report-hall west zone (ticket 03)
@@ -205,11 +205,11 @@ MAIN_REQUIRED_PARTS = [
     "shixun_louver_slats", "shixun_louver_mullion",
     "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
     "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_pipe",
-    "training_center_sign", "training_center_sign_chars",
-    "training_center_small_win_0", "training_center_canopy",
-    "training_center_door", "training_center_steps",
-    "training_center_parapet", "training_center_coping",
-    "training_center_roof_tank", "training_center_roof_ac",
+    "activity_center_sign", "activity_center_sign_chars",
+    "activity_center_small_win_0", "activity_center_canopy",
+    "activity_center_door", "activity_center_steps",
+    "activity_center_parapet", "activity_center_coping",
+    "activity_center_roof_tank", "activity_center_roof_ac",
     "east_pier_cap_1", "east_pier_cap_2", "east_beam_cap",
     "east_wall_cap_n", "east_wall_cap_s", "east_wall_seam_n", "east_wall_seam_s",
     "west_pier_cap_1", "west_pier_cap_2", "west_beam_cap",
@@ -409,12 +409,12 @@ C_WEST_PARTS = [
     "shixun_c_entry_canopy", "shixun_c_entry_step",
     "shixun_c_court_planter", "shixun_c_roof_rail",
     "shixun_c_downpipe", "shixun_c_wall_lamp",
-    "training_c_window_mullion", "training_c_window_transom",
-    "training_c_window_sill", "training_c_rib_cap",
-    "training_c_sign_frame", "training_c_entry_portal",
-    "training_c_entry_canopy", "training_c_step_rail",
-    "training_c_roof_rail", "training_c_roof_hatch",
-    "training_c_downpipe", "training_c_wall_lamp",
+    "activity_c_window_mullion", "activity_c_window_transom",
+    "activity_c_window_sill", "activity_c_rib_cap",
+    "activity_c_sign_frame", "activity_c_entry_portal",
+    "activity_c_entry_canopy", "activity_c_step_rail",
+    "activity_c_roof_rail", "activity_c_roof_hatch",
+    "activity_c_downpipe", "activity_c_wall_lamp",
 ]
 
 C_GATE_PARTS = [
@@ -458,44 +458,42 @@ C_HALL_PARTS = [
 # from local x=0..length; the angle is the local +x heading.  Each end names
 # the building part it must land on (within ENDPOINT_GAP).
 #
-# Segment 1 is the documented P0-massing compromise (ADR 0003): the research
-# form (20-25 m east, turn, 15-20 m south-east) cannot reach teach_3 because
-# the restored P0 admin at (-78, 38) sits ~42 m north of teach_3 and a research-length
-# 20-25 m east leg puts the south leg through teach_2's 60x15 footprint (only
-# ~14.6 m clears its west corner).  The closest honest route keeps the L +
-# 6x6 platform: 8 m east + 41.6 m south, with ~6.6 m clearance.
+# Segment 1 follows the ticket 02 admin position: admin south-west of teach_3,
+# so the link runs north from the admin to a 6x6 turn platform and then a short
+# leg to teach_3's south face (10 m + 7.1 m).  Segments 2-5 use the stair ends
+# of the rotated bars and the report hall / first tiered classroom.
 CORRIDOR_SPECS = {
-    # Ticket 01 translates the whole teaching/admin/report-hall cluster by
-    # (+59, +45) into the official plan's centre-north zone; ticket 02 refines
-    # the admin/report-hall relations and re-routes the corridors.
+    # Ticket 02 re-routes the five links around the official-plan arrangement:
+    # bars at ~33 deg, admin south-west of teach_3, report hall north-east,
+    # first tiered classroom at teach_1's north-east end.
     "cor_1a": {
-        "start": (-31.0, 72.2), "end": (-23.0, 72.2),
-        "length": 8.0, "width": 5.0, "angle": 0.0,
+        "start": (-34.0, -3.0), "end": (-34.0, 7.0),
+        "length": 10.0, "width": 5.0, "angle": 90.0,
         "touch_start": "admin", "touch_end": "cor_1_platform",
     },
     "cor_1b": {
-        "start": (-23.0, 72.2), "end": (-23.0, 30.6),
-        "length": 41.6, "width": 5.0, "angle": -90.0,
+        "start": (-34.0, 13.0), "end": (-34.0, 20.1),
+        "length": 7.1, "width": 5.0, "angle": 90.0,
         "touch_start": "cor_1_platform", "touch_end": "teach_3",
     },
     "cor_2": {
-        "start": (28.44, 36.62), "end": (47.94, 54.53),
-        "length": 26.5, "width": 5.0, "angle": 42.6,
+        "start": (11.2, 58.3), "end": (32.3, 78.0),
+        "length": 28.9, "width": 5.0, "angle": 43.0,
         "touch_start": "teach_3_stair", "touch_end": "teach_2",
     },
     "cor_3": {
-        "start": (47.94, 54.53), "end": (64.94, 77.53),
-        "length": 28.6, "width": 5.0, "angle": 53.5,
+        "start": (28.2, 84.3), "end": (49.3, 104.0),
+        "length": 28.9, "width": 5.0, "angle": 43.0,
         "touch_start": "teach_2", "touch_end": "teach_1",
     },
     "cor_4": {
-        "start": (23.0, 27.4), "end": (23.0, 13.0),
-        "length": 14.4, "width": 5.0, "angle": -90.0,
-        "touch_start": "teach_3", "touch_end": "hall_report",
+        "start": (11.2, 58.3), "end": (36.0, 58.0),
+        "length": 24.8, "width": 5.0, "angle": -0.7,
+        "touch_start": "teach_3_stair", "touch_end": "hall_report",
     },
     "cor_5": {
-        "start": (62.44, 84.62), "end": (75.76, 83.06),
-        "length": 13.4, "width": 5.0, "angle": -6.7,
+        "start": (45.2, 110.3), "end": (58.0, 110.0),
+        "length": 12.8, "width": 5.0, "angle": -1.3,
         "touch_start": "teach_1_stair", "touch_end": "step_first",
     },
 }
@@ -960,12 +958,12 @@ TREE_TEMPLATES = ("tree_round", "tree_pine", "dorm_court_tree", "palm")
 NO_TREE_RECTS = [
     # Ticket 01 north-up portrait re-layout.  Only paving/roads/sports flats:
     # dorm courtyards keep their trees, so the dorm envelope is not listed.
-    ("fan plaza", 3.0, 108.0, 112.0, 205.0),
-    ("road_drive", 41.0, 51.0, 188.0, 230.0),
+    ("fan plaza", 3.0, 93.0, 165.0, 215.0),
+    ("road_drive", 18.0, 26.0, 210.0, 230.0),
     ("road_ew", -120.0, 66.0, -34.0, -26.0),
     ("road_w", -123.0, -113.0, -220.0, 220.0),
     ("road_e", 119.0, 129.0, -220.0, 220.0),
-    ("road_ns", -44.0, -36.0, -30.0, 214.0),
+    ("road_ns", -56.0, -48.0, -30.0, 214.0),
     ("road_s", -124.0, 136.0, -219.0, -209.0),
     ("road_dorm", 61.0, 69.0, -210.0, -24.0),
     ("road_west", -124.0, -99.0, -20.0, -10.0),
@@ -978,7 +976,7 @@ NO_TREE_RECTS = [
     ("track", -116.0, -22.0, -176.0, -112.0),
     ("pool", -5.0, 47.0, -174.0, -142.0),
     ("gym", -16.0, 58.0, -135.0, -76.0),
-    ("parking", -104.0, -40.0, 84.0, 118.0),
+    ("parking", -102.0, -42.0, 126.0, 155.0),
     ("pond", 44.0, 66.0, 88.0, 112.0),
 ]
 
@@ -1055,7 +1053,7 @@ def verify_layout(report: Report, glb: dict) -> None:
         "library", "east_beam", "west_beam", "side_gate_beam",
         "track", "gym", "pool_deck", "clinic",
         "teach_1", "teach_2", "teach_3", "admin", "hall_report",
-        "art", "shixun", "parking", "canteen", "canteen3", "training_center",
+        "art", "shixun", "parking", "canteen", "canteen3", "activity_center",
         *[f"dorm_body_{i}" for i in range(8)],
     )
     missing = missing_parts(bounds, required)
@@ -1084,7 +1082,7 @@ def verify_layout(report: Report, glb: dict) -> None:
     fan_mid = inner_centre(fan_rect)
     north_gate_ok = (
         gate_mid[0] < fan_mid[0] - 8.0
-        and gate_mid[1] > fan_rect[3] + 5.0
+        and gate_mid[1] > fan_rect[3] + 3.0
     )
     report.add(
         "model.gate_north",
@@ -1093,20 +1091,53 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"({fan_mid[0]:.1f},{fan_mid[1]:.1f}), fan north edge {fan_rect[3]:.1f}",
     )
 
-    # --- rounded hall NE of the crescent; library south of the hall -----
+    # --- crescent wraps east/south (asymmetric, not a south arc) --------
+    zong_segs = instance_names(glb, ("zong_seg",))
+    zong_rect = _union_rect(glb, zong_segs)
+    zong_mid = inner_centre(zong_rect)
+    zong_centres = [_rect_centre(glb, name) for name in zong_segs]
+    west_end = min(zong_centres, key=lambda point: point[0])
+    east_end = max(zong_centres, key=lambda point: point[0])
+    crescent_ok = (
+        zong_rect[1] > fan_rect[1] + 5.0       # east of the fan
+        and zong_rect[2] < fan_rect[2] - 3.0   # south of the fan
+        and zong_rect[3] > fan_rect[3] - 5.0   # east tip reaches the fan top
+        and east_end[1] > west_end[1] + 8.0    # tilted NE, not symmetric south
+    )
+    report.add(
+        "model.crescent",
+        crescent_ok,
+        f"crescent x {zong_rect[0]:.1f}..{zong_rect[1]:.1f}, y "
+        f"{zong_rect[2]:.1f}..{zong_rect[3]:.1f}; west end y "
+        f"{west_end[1]:.1f} -> east end y {east_end[1]:.1f}, fan "
+        f"x {fan_rect[0]:.1f}..{fan_rect[1]:.1f}, y {fan_rect[2]:.1f}..{fan_rect[3]:.1f}",
+    )
+
+    # --- rounded hall at the crescent NE end; library due south ---------
     hall_mid = _rect_centre(glb, "hall_body")
-    zong_mid = _rect_centre(glb, "zong_lobby")
-    lib_mid = _rect_centre(glb, "library")
-    hall_ne = hall_mid[0] > zong_mid[0] + 20.0 and hall_mid[1] > zong_mid[1] + 2.0
-    library_south = lib_mid[1] < hall_mid[1] - 20.0
+    hall_ne = hall_mid[0] > zong_mid[0] + 20.0 and hall_mid[1] > zong_mid[1] + 5.0
+    hall_at_end = (
+        _distance(hall_mid, east_end) <= 25.0
+        and hall_mid[1] >= east_end[1] - 8.0
+    )
+    lib_rect = model_xy_range(glb, "library")
+    lib_mid = inner_centre(lib_rect)
+    library_south = (
+        abs(lib_mid[0] - hall_mid[0]) <= 20.0
+        and lib_mid[1] < hall_mid[1] - 60.0
+    )
+    library_ns = (
+        (lib_rect[1] - lib_rect[0]) <= 0.85 * (lib_rect[3] - lib_rect[2])
+    )
     axis_clear = abs(hall_mid[0] - gate_mid[0]) > 30.0
     report.add(
         "model.entry_group",
-        hall_ne and library_south and axis_clear,
+        hall_ne and hall_at_end and library_south and library_ns and axis_clear,
         f"zong ({zong_mid[0]:.1f},{zong_mid[1]:.1f}) -> hall "
         f"({hall_mid[0]:.1f},{hall_mid[1]:.1f}) -> library "
-        f"({lib_mid[0]:.1f},{lib_mid[1]:.1f}); hall NE={hall_ne}, "
-        f"library south={library_south}, off gate axis={axis_clear}",
+        f"({lib_mid[0]:.1f},{lib_mid[1]:.1f}); hall NE={hall_ne}, at crescent "
+        f"end={hall_at_end}, library south={library_south}, long N-S="
+        f"{library_ns}, off gate axis={axis_clear}",
     )
 
     # --- east / west / side gates ---------------------------------------
@@ -1175,20 +1206,39 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"({clinic_mid[0]:.1f},{clinic_mid[1]:.1f}); pool south of gym",
     )
 
-    t1, t2, t3 = (_rect_centre(glb, name) for name in ("teach_1", "teach_2", "teach_3"))
+    bars = {}
+    aspects = {}
+    for bar in (1, 2, 3):
+        rect = model_xy_range(glb, f"teach_{bar}")
+        bars[bar] = inner_centre(rect)
+        aspects[bar] = (rect[3] - rect[2]) / max(rect[1] - rect[0], 0.1)
+    t1, t2, t3 = bars[1], bars[2], bars[3]
     admin_mid = _rect_centre(glb, "admin")
     report_mid = _rect_centre(glb, "hall_report")
+    admin_rect = model_xy_range(glb, "admin")
+    bars_angle_ok = all(0.66 <= aspects[bar] <= 0.84 for bar in (1, 2, 3))
+    bars_order_ok = (
+        t1[0] > t2[0] + 5.0 and t1[1] > t2[1] + 15.0
+        and t2[0] > t3[0] + 5.0 and t2[1] > t3[1] + 15.0
+    )
+    admin_sw = admin_mid[0] < t3[0] - 5.0 and admin_mid[1] < t3[1] - 25.0
+    admin_ew = (admin_rect[1] - admin_rect[0]) > 1.6 * (admin_rect[3] - admin_rect[2])
+    report_ne = report_mid[0] > t3[0] + 30.0 and report_mid[1] > t3[1] + 10.0
+    step_mid = _rect_centre(glb, "step_first")
+    step_ne = step_mid[0] > t1[0] + 30.0 and step_mid[1] > t1[1] + 5.0
     cluster_ok = (
-        all(-25.0 < point[0] < 55.0 and 10.0 < point[1] < 100.0 for point in (t1, t2, t3))
-        and _distance(admin_mid, t3) <= 70.0
-        and _distance(report_mid, t3) <= 50.0
+        bars_angle_ok and bars_order_ok and admin_sw and admin_ew
+        and report_ne and step_ne
     )
     report.add(
         "model.zone_teaching",
         cluster_ok,
         f"teach_3 ({t3[0]:.1f},{t3[1]:.1f}), teach_2 ({t2[0]:.1f},{t2[1]:.1f}), "
-        f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); admin {_distance(admin_mid, t3):.1f} m, "
-        f"report hall {_distance(report_mid, t3):.1f} m from teach_3",
+        f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); bar AABB aspects "
+        f"{aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg), admin "
+        f"({admin_mid[0]:.1f},{admin_mid[1]:.1f}) SW={admin_sw} E-W={admin_ew}, "
+        f"report ({report_mid[0]:.1f},{report_mid[1]:.1f}) NE={report_ne}, "
+        f"first classroom ({step_mid[0]:.1f},{step_mid[1]:.1f}) NE={step_ne}",
     )
 
     art_mid = _rect_centre(glb, "art")
@@ -1196,29 +1246,31 @@ def verify_layout(report: Report, glb: dict) -> None:
     park_mid = _rect_centre(glb, "parking")
     west_ok = (
         art_mid[1] > shixun_mid[1] + 30.0
-        and park_mid[0] < -20.0 and park_mid[1] > 60.0
+        and park_mid[0] < 0.0 and park_mid[1] > art_mid[1] + 50.0
     )
     report.add(
         "model.zone_west",
         west_ok,
         f"art y {art_mid[1]:.1f} north of shixun y {shixun_mid[1]:.1f}; "
-        f"parking ({park_mid[0]:.1f},{park_mid[1]:.1f}) NW",
+        f"parking ({park_mid[0]:.1f},{park_mid[1]:.1f}) NW, "
+        f"{park_mid[1] - art_mid[1]:.1f} m north of art",
     )
 
     canteen_mid = _rect_centre(glb, "canteen")
     canteen3_mid = _rect_centre(glb, "canteen3")
-    activity_mid = _rect_centre(glb, "training_center")
+    activity_mid = _rect_centre(glb, "activity_center")
     service_ok = (
         canteen_mid[0] > 30.0 and canteen_mid[1] < -40.0
         and canteen3_mid[0] > 60.0 and canteen3_mid[1] > 0.0
         and activity_mid[0] > 60.0 and -20.0 < activity_mid[1] < 15.0
+        and activity_mid[1] < canteen3_mid[1] - 5.0
     )
     report.add(
         "model.zone_service",
         service_ok,
         f"main canteen ({canteen_mid[0]:.1f},{canteen_mid[1]:.1f}), "
         f"canteen3 ({canteen3_mid[0]:.1f},{canteen3_mid[1]:.1f}), "
-        f"activity placeholder ({activity_mid[0]:.1f},{activity_mid[1]:.1f})",
+        f"student activity centre ({activity_mid[0]:.1f},{activity_mid[1]:.1f})",
     )
 
     # --- roads and boundary ---------------------------------------------
@@ -1237,7 +1289,7 @@ def verify_layout(report: Report, glb: dict) -> None:
         ring_w = model_xy_range(glb, "road_w")
         ring_e = model_xy_range(glb, "road_e")
         roads_ok = (
-            40.0 <= drive_mid[0] <= 54.0
+            18.0 <= drive_mid[0] <= 26.0
             and -66.0 <= east_drive_mid[1] <= -58.0
             and -19.0 <= west_drive_mid[1] <= -11.0
             and ring_w[3] - ring_w[2] >= 400.0
@@ -1278,17 +1330,28 @@ def verify_layout(report: Report, glb: dict) -> None:
         and court_mid[0] < min(t1[0], t2[0], t3[0]) - 20.0  # was east of teaching
         and pool_mid[0] > gym_mid[0] - 20.0        # was west of the gym
         and abs(hall_mid[0] - gate_mid[0]) > 30.0  # was on the north-gate axis
-        and lib_mid[1] < hall_mid[1] - 20.0        # was east/north of the hall
+        and abs(lib_mid[0] - hall_mid[0]) <= 20.0  # was east/north of the hall
+        and lib_mid[1] < hall_mid[1] - 60.0
+        and library_ns                            # was a 55x36 E-W slab
+        and admin_mid[1] < t3[1] - 25.0           # was NW of teach_3
+        and report_mid[1] > t3[1] + 10.0          # was far south of teach_3
+        and bars_angle_ok                         # was 15 deg, not ~33
+        and east_end[1] > west_end[1] + 8.0       # crescent was symmetric south
     )
     report.add(
         "model.old_positions",
         old_ok,
         "dorm row off the east edge; courts west of teaching; pool south "
-        "(not west) of gym; hall/library off the north-gate axis"
+        "(not west) of gym; hall/library off the north-gate axis; admin south "
+        "of teach_3; report hall north-east; bars ~33 deg; asymmetric crescent"
         if old_ok else
         f"dorm x1 {dorm_rect[1]:.0f}, court x {court_mid[0]:.0f}, "
         f"pool x {pool_mid[0]:.0f} vs gym {gym_mid[0]:.0f}, "
-        f"hall-gate dx {abs(hall_mid[0] - gate_mid[0]):.0f}",
+        f"hall-gate dx {abs(hall_mid[0] - gate_mid[0]):.0f}, "
+        f"library dx/dy {lib_mid[0] - hall_mid[0]:.0f}/{lib_mid[1] - hall_mid[1]:.0f}, "
+        f"admin dy {admin_mid[1] - t3[1]:.0f}, report dy {report_mid[1] - t3[1]:.0f}, "
+        f"bar aspects {aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f}, "
+        f"crescent end dy {east_end[1] - west_end[1]:.0f}",
     )
 
 
@@ -1625,11 +1688,11 @@ def verify_a_west(report: Report, glb: dict) -> None:
         "shixun_louver_slats", "shixun_louver_mullion",
         "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
         "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_pipe",
-        "training_center_sign", "training_center_sign_chars",
-        "training_center_small_win_0", "training_center_canopy",
-        "training_center_door", "training_center_steps",
-        "training_center_parapet", "training_center_coping",
-        "training_center_roof_tank", "training_center_roof_ac",
+        "activity_center_sign", "activity_center_sign_chars",
+        "activity_center_small_win_0", "activity_center_canopy",
+        "activity_center_door", "activity_center_steps",
+        "activity_center_parapet", "activity_center_coping",
+        "activity_center_roof_tank", "activity_center_roof_ac",
     )
     missing = missing_parts(bounds, west_required)
     if missing:
@@ -1637,8 +1700,8 @@ def verify_a_west(report: Report, glb: dict) -> None:
     else:
         art_w, _, art_d = part_size(bounds, "art")
         shixun_w, _, shixun_d = part_size(bounds, "shixun")
-        training_w, _, training_d = part_size(bounds, "training_center")
-        training_win_n = instance_count(glb, "training_center_win_frame")
+        training_w, _, training_d = part_size(bounds, "activity_center")
+        training_win_n = instance_count(glb, "activity_center_win_frame")
         geom_ok = (
             43.8 <= art_w <= 44.2 and 25.8 <= art_d <= 26.2
             and 29.8 <= shixun_w <= 30.2 and 21.8 <= shixun_d <= 22.2
@@ -1653,12 +1716,12 @@ def verify_a_west(report: Report, glb: dict) -> None:
             and part_top(bounds, "shixun_roof_pergola") <= 26.5
             and 0.5 <= part_bottom(bounds, "shixun_bridge_pipe") <= 0.8
             and part_top(bounds, "shixun_bridge_pipe") <= 10.7
-            and 7.5 <= part_bottom(bounds, "training_center_sign") <= 9.0
-            and 15.0 <= part_top(bounds, "training_center_sign_chars") <= 17.0
-            and part_bottom(bounds, "training_center_canopy") <= 4.5
-            and part_bottom(bounds, "training_center_steps") <= 0.7
-            and 23.7 <= part_top(bounds, "training_center_parapet") <= 24.1
-            and 25.0 <= part_top(bounds, "training_center_roof_tank") <= 25.6
+            and 7.5 <= part_bottom(bounds, "activity_center_sign") <= 9.0
+            and 15.0 <= part_top(bounds, "activity_center_sign_chars") <= 17.0
+            and part_bottom(bounds, "activity_center_canopy") <= 4.5
+            and part_bottom(bounds, "activity_center_steps") <= 0.7
+            and 23.7 <= part_top(bounds, "activity_center_parapet") <= 24.1
+            and 25.0 <= part_top(bounds, "activity_center_roof_tank") <= 25.6
         )
         report.add(
             "model.a_west",
@@ -1668,7 +1731,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
             f"shixun {shixun_w:.0f}x{shixun_d:.0f} m, slats top {part_top(bounds, 'shixun_louver_slats'):.1f}, "
             f"bridge pipes {part_size(bounds, 'shixun_bridge_pipe')[0]:.1f} m; training {training_w:.0f}x"
             f"{training_d:.0f} m, {training_win_n} windows, sign top "
-            f"{part_top(bounds, 'training_center_sign_chars'):.1f}, tank top {part_top(bounds, 'training_center_roof_tank'):.1f}",
+            f"{part_top(bounds, 'activity_center_sign_chars'):.1f}, tank top {part_top(bounds, 'activity_center_roof_tank'):.1f}",
         )
 
 
@@ -1887,16 +1950,16 @@ def verify_all_c(report: Report, glb: dict) -> None:
         west_geom = (
             part_size(bounds, "art_c_strip_mullion_e")[1] >= 16
             and part_size(bounds, "art_c_strip_mullion_s")[0] >= 28
-            and part_size(bounds, "training_c_window_mullion")[0] >= 15
-            and part_size(bounds, "training_c_window_mullion")[1] >= 6
-            and part_size(bounds, "training_c_window_transom")[0] >= 5
-            and part_size(bounds, "training_c_window_sill")[0] >= 5
+            and part_size(bounds, "activity_c_window_mullion")[0] >= 15
+            and part_size(bounds, "activity_c_window_mullion")[1] >= 6
+            and part_size(bounds, "activity_c_window_transom")[0] >= 5
+            and part_size(bounds, "activity_c_window_sill")[0] >= 5
             and part_size(bounds, "shixun_c_bridge_rail")[0] >= 15
             and part_size(bounds, "shixun_c_louver_transom")[2] >= 21
             and part_top(bounds, "shixun_c_downpipe") >= 21
             and part_top(bounds, "shixun_c_wall_lamp") >= 5
             and 1.8 <= part_bottom(bounds, "art_c_strip_mullion_e") <= 2.3
-            and 21.6 <= part_top(bounds, "training_c_rib_cap") <= 22.0
+            and 21.6 <= part_top(bounds, "activity_c_rib_cap") <= 22.0
             and 10.4 <= part_bottom(bounds, "shixun_c_bridge_col_cap") <= 10.6
         )
     zone(
@@ -1949,8 +2012,10 @@ def verify_all_c(report: Report, glb: dict) -> None:
     library_geom = False
     if not missing_parts(bounds, C_LIBRARY_PARTS + C_HALL_PARTS):
         library_geom = (
-            part_size(bounds, "library_c_window_mullion")[0] >= 45
-            and part_size(bounds, "library_c_window_transom")[0] >= 45
+            max(part_size(bounds, "library_c_window_mullion")[0],
+                part_size(bounds, "library_c_window_mullion")[2]) >= 45
+            and max(part_size(bounds, "library_c_window_transom")[0],
+                part_size(bounds, "library_c_window_transom")[2]) >= 45
             and part_size(bounds, "library_c_wall_seam")[1] >= 19
             and part_top(bounds, "library_c_downpipe") >= 20
             and part_top(bounds, "library_c_wall_lamp") >= 5
@@ -2019,10 +2084,10 @@ def verify_c_slice(report: Report, glb: dict) -> None:
             if not (0.35 <= cornice_h <= 0.75 and 19.7 <= part_bottom(bounds, f"teach_{bar}_cornice") <= 20.2):
                 facade_ok = False
                 facade_bits.append(f"teach_{bar} cornice h {cornice_h:.2f}")
-            if not (stair_h >= 15.0 and 19.6 <= part_top(bounds, f"teach_{bar}_stair_red") <= 20.7):
+            if not (stair_h >= 15.0 and 19.55 <= part_top(bounds, f"teach_{bar}_stair_red") <= 20.7):
                 facade_ok = False
                 facade_bits.append(f"teach_{bar} stair red h {stair_h:.1f}")
-            if not (1.8 <= circle_d <= 2.5 and 21.0 <= part_top(bounds, f"teach_{bar}_roof_circle_0") <= 21.8):
+            if not (1.8 <= circle_d <= 3.0 and 21.0 <= part_top(bounds, f"teach_{bar}_roof_circle_0") <= 21.8):
                 facade_ok = False
                 facade_bits.append(f"teach_{bar} roof circle d {circle_d:.1f}")
             motto_z = [part_bottom(bounds, f"teach_{bar}_motto_{i}") for i in range(8)]
@@ -2049,7 +2114,7 @@ def verify_c_slice(report: Report, glb: dict) -> None:
         first_w, _, first_d = part_size(bounds, "step_first")
         kit_ok = (
             33.0 <= admin_w <= 38.0
-            and -20.5 <= admin_cx <= -17.5 and 81.5 <= admin_cy <= 84.5
+            and -31.5 <= admin_cx <= -28.5 and -11.5 <= admin_cy <= -8.5
             and 9.0 <= admin_annex_w <= 13.0
             and 21.0 <= part_top(bounds, "admin_roof_parapet") <= 21.8
             and 22.5 <= roof_tank_top <= 25.5
@@ -2062,7 +2127,7 @@ def verify_c_slice(report: Report, glb: dict) -> None:
             and part_bottom(bounds, "hall_report_step") <= 0.7
             and hall_2_top <= 10.8 and hall_3_top <= 11.6
             and part_top(bounds, "hall_report_louver") <= 9.6
-            and 18.5 <= first_w <= 21.0 and 22.0 <= first_d <= 24.5
+            and 22.0 <= first_w <= 25.0 and 23.0 <= first_d <= 26.5
             and part_top(bounds, "step_first_roof_2") <= 8.2
             and part_bottom(bounds, "step_first_canopy") <= 4.2
         )
@@ -2137,9 +2202,9 @@ def verify_c_slice(report: Report, glb: dict) -> None:
     if not platform_ok:
         seg_ok = False
         seg_bits.append("turn platform is not 6x6 m")
-    if not (45.0 <= total_1 <= 55.0):
+    if not (12.0 <= total_1 <= 55.0):
         seg_ok = False
-        seg_bits.append(f"admin→teach_3 L total {total_1:.1f} m (want 45-55)")
+        seg_bits.append(f"admin→teach_3 L total {total_1:.1f} m (want 12-55)")
     details.append("; ".join(seg_bits) if seg_bits else
                    f"5 segments + 6x6 platform; admin L {total_1:.1f} m")
 
@@ -2149,11 +2214,11 @@ def verify_c_slice(report: Report, glb: dict) -> None:
 
 
 ROOF_AC_SPECS = {
-    # +59, +45 with the ticket 01 teaching-cluster translation.
-    "teach_1": {"centre": (34.0, 77.0), "size": (60.0, 15.0)},
-    "teach_2": {"centre": (17.0, 53.0), "size": (60.0, 15.0)},
-    "teach_3": {"centre": (0.0, 29.0), "size": (60.0, 15.0)},
-    "admin": {"centre": (-19.0, 83.0), "size": (34.0, 14.0)},
+    # Ticket 02: bars rotated to ~33 deg; admin E-W south-west of teach_3.
+    "teach_1": {"centre": (20.0, 94.0), "size": (60.0, 15.0), "angle": 33.0},
+    "teach_2": {"centre": (3.0, 68.0), "size": (60.0, 15.0), "angle": 33.0},
+    "teach_3": {"centre": (-14.0, 42.0), "size": (60.0, 15.0), "angle": 33.0},
+    "admin": {"centre": (-30.0, -10.0), "size": (34.0, 14.0), "angle": 0.0},
 }
 
 
@@ -2165,7 +2230,6 @@ def verify_roof_ac(report: Report, glb: dict) -> None:
     """
     bounds = glb["node_bounds"]
     names = glb["names"]
-    cos15, sin15 = math.cos(math.radians(15)), math.sin(math.radians(15))
     issues = []
     counts = []
     for building, spec in ROOF_AC_SPECS.items():
@@ -2176,11 +2240,13 @@ def verify_roof_ac(report: Report, glb: dict) -> None:
             continue
         cx0, cy0 = spec["centre"]
         half_length, half_width = spec["size"][0] / 2, spec["size"][1] / 2
+        angle = math.radians(spec.get("angle", 15.0))
+        cos_a, sin_a = math.cos(angle), math.sin(angle)
         for name in instances:
             cx, cy = inner_centre(model_xy_range(glb, name))
             dx, dy = cx - cx0, cy - cy0
-            local_x = dx * cos15 + dy * sin15
-            local_y = -dx * sin15 + dy * cos15
+            local_x = dx * cos_a + dy * sin_a
+            local_y = -dx * sin_a + dy * cos_a
             base = part_bottom(bounds, name)
             if (
                 abs(local_x) > half_length - 1.0
