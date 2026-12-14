@@ -2,7 +2,7 @@
 
 ## 摘要
 
-在现有校园沙盘（`gzwpc.sculta` / `gzwpc.glb`）上做一轮「展示层优先」的迭代：先把 ISO、顶视、校门特写、图书馆/广场四张图重新构图，再组装一个面向学校师生、完全离线的单文件 HTML 展示页，内含可旋转缩放的 GLB 查看器、7 个热点、图集灯箱、项目说明与显著的「示意沙盘 / 非测绘」声明；页面支持桌面与手机，中文、浅色暖调、体积 ≤10 MB。展示页第一版完成后由用户走查，按暴露的问题列模型修改清单，再改模型并重建页面。视觉原型见 [`sculta-demo-requirements-visual.html`](./sculta-demo-requirements-visual.html)。高模升级（`gzwpc-hi-detail`）先把图书馆/圆形展厅与教学组团升到 C 级近景；全校 C 迭代（`gzwpc-all-c-lighting`）再把所有建筑统一到 C 级细节，并用 Meshopt 压缩 GLB、优化查看器与图集光影，最终页面 **4.32 MiB**、5 张图集（全校 C + 光影）；all-C ticket 01–03 已完成，ticket 04 的页面/QA 复验已提交（待合并与 05 最终验证），ticket 05 与 ticket 08 仍待人工/最终验证。
+在现有校园沙盘（`gzwpc.sculta` / `gzwpc.glb`）上做一轮「展示层优先」的迭代：先把 ISO、顶视、校门特写、图书馆/广场四张图重新构图，再组装一个面向学校师生、完全离线的单文件 HTML 展示页，内含可旋转缩放的 GLB 查看器、7 个热点、图集灯箱、项目说明与显著的「示意沙盘 / 非测绘」声明；页面支持桌面与手机，中文、浅色暖调、体积 ≤10 MB。展示页第一版完成后由用户走查，按暴露的问题列模型修改清单，再改模型并重建页面。视觉原型见 [`sculta-demo-requirements-visual.html`](./sculta-demo-requirements-visual.html)。高模升级（`gzwpc-hi-detail`）先把图书馆/圆形展厅与教学组团升到 C 级近景；全校 C 迭代（`gzwpc-all-c-lighting`）再把所有建筑统一到 C 级细节，并用 Meshopt 压缩 GLB、优化查看器与图集光影，最终页面 **4.32 MiB**、5 张图集（全校 C + 光影）；all-C ticket 01–04 已完成（ticket 04 的页面/QA 复验 102 项 PASS 已合并），ticket 05 与 ticket 08 仍待最终验证/人工走查。
 
 ## 术语
 
@@ -180,5 +180,5 @@
 2. ~~桌面 + 手机走查第一版，列出模型问题清单。~~（已由调研与 ticket 01–07 吸收）
 3. ~~结合调研报告按优先级补 P1/P2，重出图、重建页面。~~（ticket 01–06 已完成）
 4. ~~高模升级 gzwpc-hi-detail：A 全校 + C 教学切片、5 张图集、最终验证与文档。~~（ticket 01–05 已完成，页面 6.19 MiB）
-5. ~~全校 C + 压缩 + 光影 gzwpc-all-c-lighting：全楼 C 细节、Meshopt 压缩 GLB、柔和光影、5 张图集与页面 QA。~~（ticket 01–03 已完成；ticket 04 页面 4.32 MiB / 102 项 PASS，待合并；ticket 05 最终验证与文档未开始）
+5. ~~全校 C + 压缩 + 光影 gzwpc-all-c-lighting：全楼 C 细节、Meshopt 压缩 GLB、柔和光影、5 张图集与页面 QA。~~（ticket 01–04 已完成；ticket 04 页面 4.32 MiB / 102 项 PASS 已合并；ticket 05 最终验证与文档未开始）
 6. **下一步（ticket 08）**：按 [`gzwpc-walkthrough-08.md`](./gzwpc-walkthrough-08.md) 在真实桌面/手机浏览器走查最终全校 C + 光影页面，记录症状并给出验收意见；完成前不宣称真机验收通过。
