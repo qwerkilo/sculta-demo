@@ -3,9 +3,10 @@
 
 Runs two independent seams:
 
-  model  sculta lint + strict scene evaluation, GLB export and parsing,
-         landmark named-part contract, bounding box, top/iso renders and
-         gate/library close-up renders.
+  model  sculta lint + strict scene evaluation (Rust/WASM engine via the
+         official CLI or MCP), GLB export and parsing, landmark named-part
+         contract, layout/orientation/gate guards, bounding box, top/iso
+         renders and gate/library close-up renders.
   page   rebuild the single-file page from current sources, then drive it
          through headless Chromium over file:// (Playwright): page errors,
          hotspot/gallery counts, interactions, external requests, size.
@@ -51,6 +52,10 @@ GALLERY_DIR = ROOT / "assets" / "gallery"
 GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
 GALLERY_PAPER_TOLERANCE = 10
+# Official sculta entry point. The Node CLI is only the launcher for
+# sculta-3d 0.4.6's Rust/WASM engine; all eval/export/render work happens in
+# that engine (or the equivalent sculta MCP tools).  This harness never
+# reimplements or parses the DSL.
 SCULTA = ["npx", "-y", "sculta-3d"]
 MAX_PAGE_BYTES = 10 * 1024 * 1024
 # Meshopt wasm is embedded as a base64 string inside the viewer bundle; the
@@ -95,6 +100,9 @@ MAIN_REQUIRED_PARTS = [
     "gatehouse_l", "gatehouse_r", "tower_base", "tower_cap",
     "tower_bar_1", "tower_bar_2", "tower_bar_3", "tower_bar_4",
     "gate_hedge", "gate_flower",
+    # ticket 01 re-layout: north-east side gate + boundary walls
+    "side_gate_pier_w", "side_gate_pier_e", "side_gate_beam", "side_gate_cap",
+    "north_wall_w", "north_wall_e", "south_wall",
     # fan plaza + curved comprehensive building / round hall
     "plaza_fan", "plaza_ring", "hall_body", "hall_glass", "hall_roof", "hall_door",
     "zong_glass", "zong_badge", "zong_lobby", "zong_band_0", "zong_fin_0",
@@ -457,33 +465,36 @@ C_HALL_PARTS = [
 # ~14.6 m clears its west corner).  The closest honest route keeps the L +
 # 6x6 platform: 8 m east + 41.6 m south, with ~6.6 m clearance.
 CORRIDOR_SPECS = {
+    # Ticket 01 translates the whole teaching/admin/report-hall cluster by
+    # (+59, +45) into the official plan's centre-north zone; ticket 02 refines
+    # the admin/report-hall relations and re-routes the corridors.
     "cor_1a": {
-        "start": (-90.0, 27.2), "end": (-82.0, 27.2),
+        "start": (-31.0, 72.2), "end": (-23.0, 72.2),
         "length": 8.0, "width": 5.0, "angle": 0.0,
         "touch_start": "admin", "touch_end": "cor_1_platform",
     },
     "cor_1b": {
-        "start": (-82.0, 27.2), "end": (-82.0, -14.4),
+        "start": (-23.0, 72.2), "end": (-23.0, 30.6),
         "length": 41.6, "width": 5.0, "angle": -90.0,
         "touch_start": "cor_1_platform", "touch_end": "teach_3",
     },
     "cor_2": {
-        "start": (-30.56, -8.38), "end": (-11.06, 9.53),
+        "start": (28.44, 36.62), "end": (47.94, 54.53),
         "length": 26.5, "width": 5.0, "angle": 42.6,
         "touch_start": "teach_3_stair", "touch_end": "teach_2",
     },
     "cor_3": {
-        "start": (-11.06, 9.53), "end": (5.94, 32.53),
+        "start": (47.94, 54.53), "end": (64.94, 77.53),
         "length": 28.6, "width": 5.0, "angle": 53.5,
         "touch_start": "teach_2", "touch_end": "teach_1",
     },
     "cor_4": {
-        "start": (-36.0, -17.6), "end": (-36.0, -32.0),
+        "start": (23.0, 27.4), "end": (23.0, 13.0),
         "length": 14.4, "width": 5.0, "angle": -90.0,
         "touch_start": "teach_3", "touch_end": "hall_report",
     },
     "cor_5": {
-        "start": (3.44, 39.62), "end": (16.76, 38.06),
+        "start": (62.44, 84.62), "end": (75.76, 83.06),
         "length": 13.4, "width": 5.0, "angle": -6.7,
         "touch_start": "teach_1_stair", "touch_end": "step_first",
     },
@@ -842,7 +853,7 @@ def parse_counts(observation: dict | None) -> tuple[int, int] | None:
 
 
 def verify_west_axis(report: Report, glb: dict) -> None:
-    """The west gate must open onto the clear drive south of the art building."""
+    """The west gate opens onto the clear drive south of the art building."""
     names = ("west_beam", "west_pier_1", "west_pier_2", "west_drive", "art")
     bounds = glb["node_bounds"]
     missing = [name for name in names if name not in bounds]
@@ -859,11 +870,11 @@ def verify_west_axis(report: Report, glb: dict) -> None:
     beam_mid_y = (beam_y_low + beam_y_high) / 2
     pier_x = [bounds[name][0][0] for name in ("west_pier_1", "west_pier_2")]
     axis_ok = (
-        20.0 <= beam_mid_y <= 40.0
+        -25.0 <= beam_mid_y <= -5.0
         and beam_y_high <= art_y_low - 5.0
         and drive_y_low >= beam_y_low
         and drive_y_high <= beam_y_high
-        and all(-190.0 <= x <= -186.0 for x in pier_x)
+        and all(-124.0 <= x <= -120.0 for x in pier_x)
     )
     report.add(
         "model.west_axis",
@@ -874,10 +885,17 @@ def verify_west_axis(report: Report, glb: dict) -> None:
 
 
 def verify_east_axis(report: Report, glb: dict) -> None:
-    """The east gate must open through the clear gap between dorm pairs 2 and 3."""
+    """The east gate opens through the east boundary to a clear drive.
+
+    Ticket 01 moves the gate to the official plan's east-boundary position
+    (y ~= -62) and the dorm row into the southeast.  Tickets 02/03 re-space the
+    dorm pairs and insert the canteen/gate gap; until then this guard pins the
+    gate, opening, boundary walls and drive rather than the old conn_2/conn_3
+    gap, which is deliberately deferred.
+    """
     names = (
         "east_beam", "east_pier_1", "east_pier_2", "east_drive",
-        "east_wall_n", "east_wall_s", "conn_2", "conn_3", "road_e",
+        "east_wall_n", "east_wall_s", "road_e",
     )
     bounds = glb["node_bounds"]
     missing = [name for name in names if name not in bounds]
@@ -896,8 +914,6 @@ def verify_east_axis(report: Report, glb: dict) -> None:
     drive_lo, drive_hi = y_range("east_drive")
     wall_n_lo = y_range("east_wall_n")[0]
     wall_s_hi = y_range("east_wall_s")[1]
-    conn2_lo, conn2_hi = y_range("conn_2")
-    conn3_lo, conn3_hi = y_range("conn_3")
 
     # Order the piers south -> north and take the clear opening between them.
     south, north = sorted(
@@ -911,21 +927,18 @@ def verify_east_axis(report: Report, glb: dict) -> None:
     road_e_hi = bounds["road_e"][1][0]
 
     axis_ok = (
-        # gate sits in the ~8 m gap between pair 2 (y>=4) and pair 3 (y<=-4)
-        -2.0 <= beam_mid <= 2.0
-        and all(186.0 <= x <= 189.5 for x in pier_x)
+        # east gate at the official plan's east-boundary position (~y -62)
+        -70.0 <= beam_mid <= -52.0
+        and all(132.5 <= x <= 135.5 for x in pier_x)
         # beam spans the full clear opening; opening is wide enough for a drive
         and beam_lo <= opening_lo + 0.1
         and beam_hi >= opening_hi - 0.1
         and opening_width >= 5.0
-        # the opening itself is not covered by either dorm connector
-        and conn2_lo >= opening_hi - 0.5
-        and conn3_hi <= opening_lo + 0.5
         # driveway runs through the opening and joins road_e to the gate
         and opening_lo - 0.1 <= drive_lo
         and drive_hi <= opening_hi + 0.1
         and drive_x[0] <= road_e_hi + 0.5
-        and drive_x[1] >= 187.0
+        and drive_x[1] >= 133.0
         # boundary walls flank the opening, not the drive
         and wall_n_lo >= opening_hi - 0.5
         and wall_s_hi <= opening_lo + 0.5
@@ -935,7 +948,6 @@ def verify_east_axis(report: Report, glb: dict) -> None:
         axis_ok,
         f"beam y {beam_lo:.1f}..{beam_hi:.1f} (mid {beam_mid:.1f}), "
         f"opening y {opening_lo:.1f}..{opening_hi:.1f} ({opening_width:.1f} m), "
-        f"conn2 y {conn2_lo:.1f}..{conn2_hi:.1f}, conn3 y {conn3_lo:.1f}..{conn3_hi:.1f}, "
         f"drive y {drive_lo:.1f}..{drive_hi:.1f} x {drive_x[0]:.1f}..{drive_x[1]:.1f}",
     )
 
@@ -946,22 +958,28 @@ TREE_TEMPLATES = ("tree_round", "tree_pine", "dorm_court_tree", "palm")
 # are model metres (GLB z is -y); the fan plaza is approximated by its widest
 # extent south of the gate line.
 NO_TREE_RECTS = [
-    ("fan plaza", -42.0, 42.0, 98.0, 140.0),
-    ("road_drive", 0.5, 7.5, 100.0, 140.0),
-    ("road_ew", -100.0, 120.0, 56.5, 63.5),
-    ("road_w", -105.5, -98.5, -50.0, 60.0),
-    ("road_e", 118.5, 125.5, -50.0, 60.0),
-    ("road_ns", 6.5, 13.5, -55.0, 60.0),
-    ("road_s", -70.0, 120.0, -58.5, -51.5),
-    ("road_dorm", 122.0, 152.0, 26.5, 33.5),
-    ("road_west", -139.0, -99.0, 26.5, 33.5),
-    ("west_drive", -188.0, -139.0, 26.5, 33.5),
-    ("east_drive", 122.0, 188.0, -3.0, 3.0),
-    ("courts", 25.5, 114.5, -38.5, -21.5),
-    ("fitness", 79.0, 91.0, -49.0, -41.0),
-    ("track", -170.0, -80.0, -125.0, -65.0),
-    ("pool", -59.0, -11.0, -109.0, -81.0),
-    ("gym", -10.0, 60.0, -122.5, -67.5),
+    # Ticket 01 north-up portrait re-layout.  Only paving/roads/sports flats:
+    # dorm courtyards keep their trees, so the dorm envelope is not listed.
+    ("fan plaza", 3.0, 108.0, 112.0, 205.0),
+    ("road_drive", 41.0, 51.0, 188.0, 230.0),
+    ("road_ew", -120.0, 66.0, -34.0, -26.0),
+    ("road_w", -123.0, -113.0, -220.0, 220.0),
+    ("road_e", 119.0, 129.0, -220.0, 220.0),
+    ("road_ns", -44.0, -36.0, -30.0, 214.0),
+    ("road_s", -124.0, 136.0, -219.0, -209.0),
+    ("road_dorm", 61.0, 69.0, -210.0, -24.0),
+    ("road_west", -124.0, -99.0, -20.0, -10.0),
+    ("road_north", -124.0, 136.0, 209.0, 219.0),
+    ("road_side", 105.0, 115.0, 212.0, 230.0),
+    ("west_drive", -124.0, -99.0, -20.0, -10.0),
+    ("east_drive", 63.0, 136.0, -67.0, -57.0),
+    ("courts", -92.0, -22.0, -89.0, -61.0),
+    ("fitness", -12.0, 2.0, -57.0, -43.0),
+    ("track", -116.0, -22.0, -176.0, -112.0),
+    ("pool", -5.0, 47.0, -174.0, -142.0),
+    ("gym", -16.0, 58.0, -135.0, -76.0),
+    ("parking", -104.0, -40.0, 84.0, 118.0),
+    ("pond", 44.0, 66.0, 88.0, 112.0),
 ]
 
 
@@ -1001,6 +1019,277 @@ def model_xy_range(glb: dict, name: str) -> tuple[float, float, float, float]:
 def inner_centre(rect: tuple[float, float, float, float]) -> tuple[float, float]:
     x0, x1, y0, y1 = rect
     return ((x0 + x1) / 2, (y0 + y1) / 2)
+
+
+def _rect_centre(glb: dict, name: str) -> tuple[float, float]:
+    return inner_centre(model_xy_range(glb, name))
+
+
+def _union_rect(glb: dict, names) -> tuple[float, float, float, float]:
+    rects = [model_xy_range(glb, name) for name in names if name in glb["node_bounds"]]
+    return (
+        min(rect[0] for rect in rects),
+        max(rect[1] for rect in rects),
+        min(rect[2] for rect in rects),
+        max(rect[3] for rect in rects),
+    )
+
+
+def _distance(a: tuple[float, float], b: tuple[float, float]) -> float:
+    return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def verify_layout(report: Report, glb: dict) -> None:
+    """Ticket 01 (plan correction): portrait north-up base, zoning and gates.
+
+    The official plan is the layout source.  The old model was a 420x320
+    landscape base with the long axis swapped, so these guards pin the
+    re-based 300x480 portrait frame, the four gates, the entry/vs/sports
+    zoning, and the specific old wrong positions that must not return.
+    Coordinates below are model metres (x east, y north); tolerances are
+    coarse on purpose because tickets 02/03 refine each zone.
+    """
+    bounds = glb["node_bounds"]
+    required = (
+        "base", "ground", "plaza_fan", "gate_wall", "hall_body", "zong_lobby",
+        "library", "east_beam", "west_beam", "side_gate_beam",
+        "track", "gym", "pool_deck", "clinic",
+        "teach_1", "teach_2", "teach_3", "admin", "hall_report",
+        "art", "shixun", "parking", "canteen", "canteen3", "training_center",
+        *[f"dorm_body_{i}" for i in range(8)],
+    )
+    missing = missing_parts(bounds, required)
+    if missing:
+        report.add("model.layout", False, "missing: " + ", ".join(missing))
+        return
+
+    # --- portrait north-up base -----------------------------------------
+    bx0, bx1, by0, by1 = model_xy_range(glb, "base")
+    base_w, base_d = bx1 - bx0, by1 - by0
+    base_ok = (
+        295.0 <= base_w <= 305.0
+        and 475.0 <= base_d <= 485.0
+        and base_d >= 1.45 * base_w
+    )
+    report.add(
+        "model.layout_base",
+        base_ok,
+        f"base {base_w:.1f} x {base_d:.1f} m (E-W x N-S), portrait ratio "
+        f"{base_d / base_w:.2f}",
+    )
+
+    # --- north gate at the fan's NW corner ------------------------------
+    gate_mid = _rect_centre(glb, "gate_wall")
+    fan_rect = model_xy_range(glb, "plaza_fan")
+    fan_mid = inner_centre(fan_rect)
+    north_gate_ok = (
+        gate_mid[0] < fan_mid[0] - 8.0
+        and gate_mid[1] > fan_rect[3] + 5.0
+    )
+    report.add(
+        "model.gate_north",
+        north_gate_ok,
+        f"gate wall centre ({gate_mid[0]:.1f},{gate_mid[1]:.1f}), fan centre "
+        f"({fan_mid[0]:.1f},{fan_mid[1]:.1f}), fan north edge {fan_rect[3]:.1f}",
+    )
+
+    # --- rounded hall NE of the crescent; library south of the hall -----
+    hall_mid = _rect_centre(glb, "hall_body")
+    zong_mid = _rect_centre(glb, "zong_lobby")
+    lib_mid = _rect_centre(glb, "library")
+    hall_ne = hall_mid[0] > zong_mid[0] + 20.0 and hall_mid[1] > zong_mid[1] + 2.0
+    library_south = lib_mid[1] < hall_mid[1] - 20.0
+    axis_clear = abs(hall_mid[0] - gate_mid[0]) > 30.0
+    report.add(
+        "model.entry_group",
+        hall_ne and library_south and axis_clear,
+        f"zong ({zong_mid[0]:.1f},{zong_mid[1]:.1f}) -> hall "
+        f"({hall_mid[0]:.1f},{hall_mid[1]:.1f}) -> library "
+        f"({lib_mid[0]:.1f},{lib_mid[1]:.1f}); hall NE={hall_ne}, "
+        f"library south={library_south}, off gate axis={axis_clear}",
+    )
+
+    # --- east / west / side gates ---------------------------------------
+    east_mid = _rect_centre(glb, "east_beam")
+    west_mid = _rect_centre(glb, "west_beam")
+    side_mid = _rect_centre(glb, "side_gate_beam")
+    gates_ok = (
+        130.0 <= east_mid[0] <= 138.0 and -70.0 <= east_mid[1] <= -52.0
+        and -126.0 <= west_mid[0] <= -118.0 and -25.0 <= west_mid[1] <= -5.0
+        and side_mid[0] >= 95.0 and side_mid[1] >= 220.0
+    )
+    report.add(
+        "model.gates_ew_side",
+        gates_ok,
+        f"east ({east_mid[0]:.1f},{east_mid[1]:.1f}), west "
+        f"({west_mid[0]:.1f},{west_mid[1]:.1f}), side "
+        f"({side_mid[0]:.1f},{side_mid[1]:.1f})",
+    )
+
+    # --- zone centres ----------------------------------------------------
+    dorm_rect = _union_rect(glb, [f"dorm_body_{i}" for i in range(8)])
+    dorm_mid = inner_centre(dorm_rect)
+    dorm_ok = (
+        dorm_rect[0] > 60.0 and dorm_rect[1] < 125.0
+        and dorm_rect[2] > -230.0 and dorm_rect[3] < -5.0
+        and dorm_mid[1] < -80.0
+    )
+    report.add(
+        "model.zone_dorms",
+        dorm_ok,
+        f"8-body envelope ({dorm_rect[0]:.1f}..{dorm_rect[1]:.1f}, "
+        f"{dorm_rect[2]:.1f}..{dorm_rect[3]:.1f}) centre "
+        f"({dorm_mid[0]:.1f},{dorm_mid[1]:.1f}) - southeast, not the east edge",
+    )
+
+    court_rect = _union_rect(glb, ["court1", "court2", "court3"])
+    court_mid = inner_centre(court_rect)
+    track_mid = _rect_centre(glb, "track")
+    courts_ok = (
+        court_rect[1] < 0.0
+        and -120.0 < court_rect[2] < -50.0
+        and court_mid[1] > track_mid[1] + 30.0
+    )
+    report.add(
+        "model.zone_courts",
+        courts_ok,
+        f"courts x {court_rect[0]:.1f}..{court_rect[1]:.1f}, y "
+        f"{court_rect[2]:.1f}..{court_rect[3]:.1f}; track centre y "
+        f"{track_mid[1]:.1f} - courts north of track, west of teaching",
+    )
+
+    gym_mid = _rect_centre(glb, "gym")
+    pool_rect = model_xy_range(glb, "pool_deck")
+    pool_mid = inner_centre(pool_rect)
+    clinic_mid = _rect_centre(glb, "clinic")
+    sports_ok = (
+        pool_mid[1] < gym_mid[1] - 20.0
+        and abs(pool_mid[0] - gym_mid[0]) < 25.0
+        and clinic_mid[1] < pool_mid[1] - 8.0
+    )
+    report.add(
+        "model.zone_sports",
+        sports_ok,
+        f"gym ({gym_mid[0]:.1f},{gym_mid[1]:.1f}) -> pool "
+        f"({pool_mid[0]:.1f},{pool_mid[1]:.1f}) -> clinic "
+        f"({clinic_mid[0]:.1f},{clinic_mid[1]:.1f}); pool south of gym",
+    )
+
+    t1, t2, t3 = (_rect_centre(glb, name) for name in ("teach_1", "teach_2", "teach_3"))
+    admin_mid = _rect_centre(glb, "admin")
+    report_mid = _rect_centre(glb, "hall_report")
+    cluster_ok = (
+        all(-25.0 < point[0] < 55.0 and 10.0 < point[1] < 100.0 for point in (t1, t2, t3))
+        and _distance(admin_mid, t3) <= 70.0
+        and _distance(report_mid, t3) <= 50.0
+    )
+    report.add(
+        "model.zone_teaching",
+        cluster_ok,
+        f"teach_3 ({t3[0]:.1f},{t3[1]:.1f}), teach_2 ({t2[0]:.1f},{t2[1]:.1f}), "
+        f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); admin {_distance(admin_mid, t3):.1f} m, "
+        f"report hall {_distance(report_mid, t3):.1f} m from teach_3",
+    )
+
+    art_mid = _rect_centre(glb, "art")
+    shixun_mid = _rect_centre(glb, "shixun")
+    park_mid = _rect_centre(glb, "parking")
+    west_ok = (
+        art_mid[1] > shixun_mid[1] + 30.0
+        and park_mid[0] < -20.0 and park_mid[1] > 60.0
+    )
+    report.add(
+        "model.zone_west",
+        west_ok,
+        f"art y {art_mid[1]:.1f} north of shixun y {shixun_mid[1]:.1f}; "
+        f"parking ({park_mid[0]:.1f},{park_mid[1]:.1f}) NW",
+    )
+
+    canteen_mid = _rect_centre(glb, "canteen")
+    canteen3_mid = _rect_centre(glb, "canteen3")
+    activity_mid = _rect_centre(glb, "training_center")
+    service_ok = (
+        canteen_mid[0] > 30.0 and canteen_mid[1] < -40.0
+        and canteen3_mid[0] > 60.0 and canteen3_mid[1] > 0.0
+        and activity_mid[0] > 60.0 and -20.0 < activity_mid[1] < 15.0
+    )
+    report.add(
+        "model.zone_service",
+        service_ok,
+        f"main canteen ({canteen_mid[0]:.1f},{canteen_mid[1]:.1f}), "
+        f"canteen3 ({canteen3_mid[0]:.1f},{canteen3_mid[1]:.1f}), "
+        f"activity placeholder ({activity_mid[0]:.1f},{activity_mid[1]:.1f})",
+    )
+
+    # --- roads and boundary ---------------------------------------------
+    road_required = (
+        "road_drive", "road_ew", "road_w", "road_e", "road_ns", "road_s",
+        "road_dorm", "road_west", "west_drive", "east_drive", "road_north",
+        "road_side",
+    )
+    road_missing = missing_parts(bounds, road_required)
+    if road_missing:
+        report.add("model.roads", False, "missing: " + ", ".join(road_missing))
+    else:
+        drive_mid = _rect_centre(glb, "road_drive")
+        east_drive_mid = _rect_centre(glb, "east_drive")
+        west_drive_mid = _rect_centre(glb, "west_drive")
+        ring_w = model_xy_range(glb, "road_w")
+        ring_e = model_xy_range(glb, "road_e")
+        roads_ok = (
+            40.0 <= drive_mid[0] <= 54.0
+            and -66.0 <= east_drive_mid[1] <= -58.0
+            and -19.0 <= west_drive_mid[1] <= -11.0
+            and ring_w[3] - ring_w[2] >= 400.0
+            and ring_e[3] - ring_e[2] >= 400.0
+        )
+        report.add(
+            "model.roads",
+            roads_ok,
+            f"north drive x {drive_mid[0]:.1f}, east drive y {east_drive_mid[1]:.1f}, "
+            f"west drive y {west_drive_mid[1]:.1f}, ring E/W span "
+            f"{ring_e[3] - ring_e[2]:.0f}/{ring_w[3] - ring_w[2]:.0f} m",
+        )
+
+    wall_required = ("north_wall_w", "north_wall_e", "south_wall",
+                     "east_wall_n", "east_wall_s", "west_wall_n", "west_wall_s")
+    wall_missing = missing_parts(bounds, wall_required)
+    if wall_missing:
+        report.add("model.boundary", False, "missing: " + ", ".join(wall_missing))
+    else:
+        north = _union_rect(glb, ["north_wall_w", "north_wall_e"])
+        south = model_xy_range(glb, "south_wall")
+        east = _union_rect(glb, ["east_wall_n", "east_wall_s"])
+        west = _union_rect(glb, ["west_wall_n", "west_wall_s"])
+        boundary_ok = (
+            north[2] >= 220.0 and south[3] <= -215.0
+            and east[0] >= 130.0 and west[1] <= -118.0
+        )
+        report.add(
+            "model.boundary",
+            boundary_ok,
+            f"north y {north[2]:.0f}, south y {south[3]:.0f}, east x "
+            f"{east[0]:.0f}, west x {west[1]:.0f}",
+        )
+
+    # --- explicit old-wrong-position regression -------------------------
+    old_ok = (
+        dorm_rect[1] < 130.0                       # was 137..202 on the east edge
+        and court_mid[0] < min(t1[0], t2[0], t3[0]) - 20.0  # was east of teaching
+        and pool_mid[0] > gym_mid[0] - 20.0        # was west of the gym
+        and abs(hall_mid[0] - gate_mid[0]) > 30.0  # was on the north-gate axis
+        and lib_mid[1] < hall_mid[1] - 20.0        # was east/north of the hall
+    )
+    report.add(
+        "model.old_positions",
+        old_ok,
+        "dorm row off the east edge; courts west of teaching; pool south "
+        "(not west) of gym; hall/library off the north-gate axis"
+        if old_ok else
+        f"dorm x1 {dorm_rect[1]:.0f}, court x {court_mid[0]:.0f}, "
+        f"pool x {pool_mid[0]:.0f} vs gym {gym_mid[0]:.0f}, "
+        f"hall-gate dx {abs(hall_mid[0] - gate_mid[0]):.0f}",
+    )
 
 
 def verify_greenery(report: Report, glb: dict) -> None:
@@ -1088,11 +1377,12 @@ def verify_landscape(report: Report, glb: dict) -> None:
         and 3.0 <= paifang_top <= 5.0
         and water_top <= 1.2
     )
-    # library forecourt bust; pond west of the library; flute on the south lawn
+    # north-up re-layout: bust in the library forecourt, pond west of the
+    # library (not the old north-gate axis), flute on the west sports lawn.
     placement_ok = (
-        50.0 <= bust_x <= 75.0 and 104.0 <= bust_y <= 125.0
-        and 25.0 <= water_x <= 55.0 and 66.0 <= water_y <= 96.0
-        and 45.0 <= flute_x <= 90.0 and 35.0 <= flute_y <= 62.0
+        70.0 <= bust_x <= 80.0 and 120.0 <= bust_y <= 135.0
+        and 45.0 <= water_x <= 65.0 and 90.0 <= water_y <= 110.0
+        and -30.0 <= flute_x <= -10.0 and -105.0 <= flute_y <= -85.0
         and portals_in_water
     )
     report.add(
@@ -1759,7 +2049,7 @@ def verify_c_slice(report: Report, glb: dict) -> None:
         first_w, _, first_d = part_size(bounds, "step_first")
         kit_ok = (
             33.0 <= admin_w <= 38.0
-            and -79.5 <= admin_cx <= -76.5 and 36.5 <= admin_cy <= 39.5
+            and -20.5 <= admin_cx <= -17.5 and 81.5 <= admin_cy <= 84.5
             and 9.0 <= admin_annex_w <= 13.0
             and 21.0 <= part_top(bounds, "admin_roof_parapet") <= 21.8
             and 22.5 <= roof_tank_top <= 25.5
@@ -1859,10 +2149,11 @@ def verify_c_slice(report: Report, glb: dict) -> None:
 
 
 ROOF_AC_SPECS = {
-    "teach_1": {"centre": (-25.0, 32.0), "size": (60.0, 15.0)},
-    "teach_2": {"centre": (-42.0, 8.0), "size": (60.0, 15.0)},
-    "teach_3": {"centre": (-59.0, -16.0), "size": (60.0, 15.0)},
-    "admin": {"centre": (-78.0, 38.0), "size": (34.0, 14.0)},
+    # +59, +45 with the ticket 01 teaching-cluster translation.
+    "teach_1": {"centre": (34.0, 77.0), "size": (60.0, 15.0)},
+    "teach_2": {"centre": (17.0, 53.0), "size": (60.0, 15.0)},
+    "teach_3": {"centre": (0.0, 29.0), "size": (60.0, 15.0)},
+    "admin": {"centre": (-19.0, 83.0), "size": (34.0, 14.0)},
 }
 
 
@@ -2034,6 +2325,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                 if not missing
                 else "missing: " + ", ".join(missing[:8]),
             )
+            verify_layout(report, glb)
             verify_west_axis(report, glb)
             verify_east_axis(report, glb)
             verify_greenery(report, glb)
@@ -2521,6 +2813,8 @@ def hash_canonical() -> dict[str, str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--skip-model", action="store_true", help="run only the page seam")
+    parser.add_argument("--skip-page", action="store_true",
+                        help="run the model/lighting seams only (fast layout iteration)")
     parser.add_argument("--page", metavar="FILE", help="page seam against an existing HTML instead of building")
     args = parser.parse_args()
 
@@ -2545,8 +2839,9 @@ def main() -> int:
     print("\n[lighting seam]")
     verify_lighting(report, metrics)
 
-    print("\n[page seam]")
-    verify_page(report, metrics, args.page)
+    if not args.skip_page:
+        print("\n[page seam]")
+        verify_page(report, metrics, args.page)
 
     after = hash_canonical()
     changed = sorted(name for name in set(before) | set(after) if before.get(name) != after.get(name))
