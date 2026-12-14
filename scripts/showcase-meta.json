@@ -1,9 +1,9 @@
 {
-  "parts": 654,
-  "insts": 1904,
-  "glb_kb": 4312,
-  "glb_compressed_kb": 1482,
+  "parts": 665,
+  "insts": 2002,
+  "glb_kb": 4382,
+  "glb_compressed_kb": 1499,
   "hotspots": 7,
   "images": 5,
-  "date": "2026-12-13"
+  "date": "2026-12-14"
 }
