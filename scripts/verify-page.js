@@ -3,7 +3,7 @@
  * Headless page-seam smoke test for the built campus showcase page.
  *
  * Usage: node scripts/verify-page.js /absolute/path/to/page.html \
- *          [--parts=422] [--insts=1904] [--glb-kb=2971]
+ *          [--parts=640] [--insts=1904] [--glb-kb=1451] [--source-glb-kb=4181]
  *
  * Expected counts/hotspots/images default to scripts/showcase-meta.json (the
  * same source used by build-showcase.py and rebuild.py). The Python harness
@@ -58,10 +58,12 @@ const pageArg = rawArgs.find((arg) => !arg.startsWith('--'))
 const pagePath = path.resolve(pageArg);
 const expectParts = Number(option('parts', String(meta.parts ?? 0)));
 const expectInsts = Number(option('insts', String(meta.insts ?? 0)));
-const expectGlbKb = Number(option('glb-kb', String(meta.glb_kb ?? 0)));
+// The page embeds the compressed GLB; meta.glb_kb is the uncompressed source.
+const expectGlbKb = Number(option('glb-kb', String(meta.glb_compressed_kb ?? meta.glb_kb ?? 0)));
+const expectSourceKb = Number(option('source-glb-kb', String(meta.glb_kb ?? 0)));
 const expectHotspots = Number(option('hotspots', String(meta.hotspots ?? 0)));
 const expectImages = Number(option('images', String(meta.images ?? 0)));
-if (![expectParts, expectInsts, expectHotspots, expectImages].every((value) => value > 0)) {
+if (![expectParts, expectInsts, expectGlbKb, expectSourceKb, expectHotspots, expectImages].every((value) => value > 0)) {
   console.log(JSON.stringify({
     ok: false,
     checks: [{ name: 'runner', ok: false, detail: `cannot read expectations from ${metaPath}` }],
@@ -348,7 +350,9 @@ async function runDesktop(browser, metrics) {
     && captions[3].caption.includes('培训中心')
     && captions[4].caption.includes('教学')
     && captions[4].caption.includes('连廊')
-    && captions[4].caption.includes('L 形');
+    && captions[4].caption.includes('L 形')
+    && captions[4].caption.includes('三联图')
+    && captions[4].caption.includes('示意');
   check(
     'content-captions',
     captionsOk,
@@ -398,24 +402,80 @@ async function runDesktop(browser, metrics) {
     afterLegend.desc || 'dorm panel empty',
   );
 
-  // High-detail positioning replaces the superseded low-poly wording, and the
-  // teaching copy must describe the corrected cornice/stair-end/motto facade.
-  const title = await page.title();
-  const footer = await page.evaluate(() => (
-    (document.querySelector('footer')?.innerText || '').replace(/\s+/g, ' ').trim()
-  ));
+  // The all-C page must describe every building at C detail (no A/C split), the
+  // compressed GLB and the lighting rig; page size is shown and must match the
+  // built file. These checks read the shipped copy, not private constants.
+  const copy = await page.evaluate(() => ({
+    title: document.title,
+    meta: document.querySelector('meta[name="description"]')?.content || '',
+    h1Sub: (document.querySelector('h1 span')?.textContent || '').replace(/\s+/g, ' ').trim(),
+    lead: (document.querySelector('.lead')?.textContent || '').replace(/\s+/g, ' ').trim(),
+    viewerAria: document.getElementById('viewer3d')?.getAttribute('aria-label') || '',
+    footer: (document.querySelector('footer')?.innerText || '').replace(/\s+/g, ' ').trim(),
+    modelPanel: (document.querySelectorAll('.about-grid .panel')[1]?.innerText || '')
+      .replace(/\s+/g, ' ').trim(),
+    galleryHead: (document.querySelector('#gallery .section-head p')?.textContent || '')
+      .replace(/\s+/g, ' ').trim(),
+    pageText: (document.body.innerText || '').replace(/\s+/g, ' '),
+  }));
+  const pageMb = (fs.statSync(pagePath).size / 1024 / 1024).toFixed(2);
+  const zoneNames = ['图书馆', '宿舍', '食堂', '体育馆', '艺术', '实训', '培训', '校门'];
+  const allCOk = copy.h1Sub.includes('全校 C')
+    && copy.h1Sub.includes('光影')
+    && !copy.h1Sub.includes('A 级')
+    && copy.lead.includes('C 级')
+    && zoneNames.every((name) => copy.lead.includes(name))
+    && copy.viewerAria.includes('全校 C')
+    && copy.modelPanel.includes('全校')
+    && copy.modelPanel.includes('C 级')
+    && copy.footer.includes('全校 C')
+    && copy.footer.includes('光影');
+  check(
+    'content-all-c',
+    allCOk,
+    `H1="${copy.h1Sub}"; aria="${copy.viewerAria}"; `
+      + `lead zones=${zoneNames.filter((name) => copy.lead.includes(name)).join('+')}; `
+      + `footer="${copy.footer.slice(0, 80)}"`,
+  );
   check(
     'content-title',
-    title.includes('高模') && !title.includes('低模示意沙盘'),
-    title,
+    copy.title.includes('高模')
+      && copy.title.includes('全校 C')
+      && !copy.title.includes('A 级')
+      && !copy.title.includes('低模示意沙盘'),
+    copy.title,
   );
-  const metaDesc = await page.evaluate(() => (
-    document.querySelector('meta[name="description"]')?.content || ''
-  ));
   check(
     'content-meta',
-    metaDesc.includes('高模') && metaDesc.includes('A 级') && !metaDesc.includes('低模示意'),
-    metaDesc || 'meta description missing',
+    copy.meta.includes('高模')
+      && copy.meta.includes('全校 C')
+      && copy.meta.includes('光影')
+      && /压缩|Meshopt/i.test(copy.meta)
+      && !copy.meta.includes('A 级')
+      && !copy.meta.includes('低模示意'),
+    copy.meta || 'meta description missing',
+  );
+  check(
+    'content-glb-sizes',
+    copy.modelPanel.includes(`${expectSourceKb} KB`)
+      && copy.modelPanel.includes(`${expectGlbKb} KB`)
+      && /Meshopt/i.test(copy.modelPanel)
+      && copy.pageText.includes('源 GLB')
+      && copy.pageText.includes('压缩 GLB'),
+    `source ${expectSourceKb} KB / page ${expectGlbKb} KB; `
+      + `meshopt=${/Meshopt/i.test(copy.modelPanel)}`,
+  );
+  check(
+    'content-page-size',
+    copy.pageText.includes(`${pageMb} MiB`),
+    `built ${pageMb} MiB; shown=${copy.pageText.includes(`${pageMb} MiB`)}`,
+  );
+  check(
+    'content-gallery-copy',
+    copy.galleryHead.includes('C 级')
+      && copy.galleryHead.includes('三联图')
+      && copy.galleryHead.includes('暖调'),
+    copy.galleryHead || 'gallery intro missing',
   );
   await page.locator('.lm-btn[data-landmark="teaching"]').click();
   await page.waitForTimeout(250);
@@ -427,10 +487,12 @@ async function runDesktop(browser, metrics) {
   check('content-teaching-copy', teachingCopyOk, teachingPanel.desc || 'teaching panel empty');
   check(
     'content-footer',
-    footer.includes('高模校园沙盘')
-      && footer.includes('A 级全校')
-      && footer.includes('C 教学切片'),
-    footer || 'footer missing',
+    copy.footer.includes('高模校园沙盘')
+      && copy.footer.includes('全校 C')
+      && copy.footer.includes('光影')
+      && !copy.footer.includes('A 级')
+      && !copy.footer.includes('C 教学切片'),
+    copy.footer || 'footer missing',
   );
 
   const bodyText = await page.locator('body').innerText();
