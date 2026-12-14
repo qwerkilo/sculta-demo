@@ -59,9 +59,9 @@ road_drive = box(8, 16, 0.2)
   | move(22, 220, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
-road_ew = box(180, 8, 0.2)
+road_ew = box(160, 8, 0.2)
   | align_z0(0.45)
-  | move(-30, -30, 0)
+  | move(-40, -30, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
 road_w = box(8, 420, 0.2)
@@ -84,9 +84,9 @@ road_s = box(252, 8, 0.2)
   | move(6, -214, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
-road_dorm = box(8, 240, 0.2)
+road_dorm = box(8, 96, 0.2)
   | align_z0(0.45)
-  | move(57, -100, 0)
+  | move(40, -24, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
 road_west = box(14, 8, 0.2)
@@ -2372,6 +2372,179 @@ activity_center_roof_ac = a_roof_ac()
   | add(a_roof_ac() | move(108, 61, 23.1), at=(0, 0, 0))
   | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(-24, 3, 0)
 
+# ---------- training centre (ticket 08, official 3D-map label) ----------
+# The official 3D map labels a separate six-storey training centre west of the
+# dorm row, next to 蕙园 A/B, 学生食堂 and 绿叶广场.  It is NOT the library-side
+# student activity centre (`activity_center` stays at (84,58)); this block fills
+# the former lawn west of the dorm row with a long N-S slab.  Schematic massing
+# with C-level window frames/glass, red floor bands, entrance canopy/steps,
+# downpipes, roof parapet/AC/tank and a vertical gold sign.
+training_center = box(17, 56, 22)
+  | align_z0(0.5)
+  | move(53.5, -40, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+training_center_bands = box(17.8, 56.8, 0.35)
+  | align_z0(3.8)
+  | move(53.5, -40, 0)
+  | array(5, (0, 0, 3.6))
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
+
+training_center_roof = box(17.4, 56.4, 0.6)
+  | align_z0(22.5)
+  | move(53.5, -40, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
+training_center_parapet = box(17.4, 0.25, 0.8)
+  | align_z0(22.5)
+  | move(53.5, -68.1, 0)
+  | add(box(17.4, 0.25, 0.8) | align_z0(22.5) | move(53.5, -11.9, 0), at=(0, 0, 0))
+  | add(box(0.25, 56.4, 0.8) | align_z0(22.5) | move(44.9, -40, 0), at=(0, 0, 0))
+  | add(box(0.25, 56.4, 0.8) | align_z0(22.5) | move(62.1, -40, 0), at=(0, 0, 0))
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
+
+training_center_coping = box(17.8, 0.35, 0.2)
+  | align_z0(23.3)
+  | move(53.5, -68.1, 0)
+  | add(box(17.8, 0.35, 0.2) | align_z0(23.3) | move(53.5, -11.9, 0), at=(0, 0, 0))
+  | add(box(0.35, 56.4, 0.2) | align_z0(23.3) | move(44.9, -40, 0), at=(0, 0, 0))
+  | add(box(0.35, 56.4, 0.2) | align_z0(23.3) | move(62.1, -40, 0), at=(0, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+_tc_frame = a_win_frame(2.4, 1.7)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+_tc_glass = a_win_glass(2.4, 1.7)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+inst(_tc_frame, at=[(62.06, -64 + 8 * i, 1.4) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_frame_e_0")
+inst(_tc_frame, at=[(62.06, -64 + 8 * i, 5.0) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_frame_e_1")
+inst(_tc_frame, at=[(62.06, -64 + 8 * i, 8.6) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_frame_e_2")
+inst(_tc_frame, at=[(62.06, -64 + 8 * i, 12.2) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_frame_e_3")
+inst(_tc_frame, at=[(62.06, -64 + 8 * i, 15.8) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_frame_e_4")
+inst(_tc_frame, at=[(62.06, -64 + 8 * i, 19.4) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_frame_e_5")
+inst(_tc_frame, at=[(44.94, -64 + 8 * i, 1.4) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_frame_w_0")
+inst(_tc_frame, at=[(44.94, -64 + 8 * i, 5.0) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_frame_w_1")
+inst(_tc_frame, at=[(44.94, -64 + 8 * i, 8.6) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_frame_w_2")
+inst(_tc_frame, at=[(44.94, -64 + 8 * i, 12.2) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_frame_w_3")
+inst(_tc_frame, at=[(44.94, -64 + 8 * i, 15.8) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_frame_w_4")
+inst(_tc_frame, at=[(44.94, -64 + 8 * i, 19.4) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_frame_w_5")
+inst(_tc_glass, at=[(62.06, -64 + 8 * i, 1.4) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_glass_e_0")
+inst(_tc_glass, at=[(62.06, -64 + 8 * i, 5.0) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_glass_e_1")
+inst(_tc_glass, at=[(62.06, -64 + 8 * i, 8.6) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_glass_e_2")
+inst(_tc_glass, at=[(62.06, -64 + 8 * i, 12.2) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_glass_e_3")
+inst(_tc_glass, at=[(62.06, -64 + 8 * i, 15.8) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_glass_e_4")
+inst(_tc_glass, at=[(62.06, -64 + 8 * i, 19.4) for i in range(7)],
+     rot=[(0, 0, -90) for _ in range(7)], name="training_center_win_glass_e_5")
+inst(_tc_glass, at=[(44.94, -64 + 8 * i, 1.4) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_glass_w_0")
+inst(_tc_glass, at=[(44.94, -64 + 8 * i, 5.0) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_glass_w_1")
+inst(_tc_glass, at=[(44.94, -64 + 8 * i, 8.6) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_glass_w_2")
+inst(_tc_glass, at=[(44.94, -64 + 8 * i, 12.2) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_glass_w_3")
+inst(_tc_glass, at=[(44.94, -64 + 8 * i, 15.8) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_glass_w_4")
+inst(_tc_glass, at=[(44.94, -64 + 8 * i, 19.4) for i in range(7)],
+     rot=[(0, 0, 90) for _ in range(7)], name="training_center_win_glass_w_5")
+
+_tc_small = a_win_frame(1.4, 1.5)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+_tc_small_glass = a_win_glass(1.4, 1.5)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+inst(_tc_small, at=[(49.5 + 4 * i, -68.06, 1.7) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_s_0")
+inst(_tc_small, at=[(49.5 + 4 * i, -68.06, 5.3) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_s_1")
+inst(_tc_small, at=[(49.5 + 4 * i, -68.06, 8.9) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_s_2")
+inst(_tc_small, at=[(49.5 + 4 * i, -68.06, 12.5) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_s_3")
+inst(_tc_small, at=[(49.5 + 4 * i, -68.06, 16.1) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_s_4")
+inst(_tc_small, at=[(49.5 + 4 * i, -68.06, 19.7) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_s_5")
+inst(_tc_small_glass, at=[(49.5 + 4 * i, -68.06, 1.7) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_glass_s_0")
+inst(_tc_small_glass, at=[(49.5 + 4 * i, -68.06, 5.3) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_glass_s_1")
+inst(_tc_small_glass, at=[(49.5 + 4 * i, -68.06, 8.9) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_glass_s_2")
+inst(_tc_small_glass, at=[(49.5 + 4 * i, -68.06, 12.5) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_glass_s_3")
+inst(_tc_small_glass, at=[(49.5 + 4 * i, -68.06, 16.1) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_glass_s_4")
+inst(_tc_small_glass, at=[(49.5 + 4 * i, -68.06, 19.7) for i in range(3)],
+     rot=[(0, 0, 180) for _ in range(3)], name="training_center_small_win_glass_s_5")
+
+training_center_canopy = a_canopy(3.0, 6.0)
+  | move(63.4, -58, 4.0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+training_center_canopy_glass = a_canopy_glass(2.6, 5.4)
+  | move(63.4, -58, 4.18)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+training_center_door = box(0.25, 3.0, 2.8)
+  | align_z0(0.5)
+  | move(62.0, -58, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+training_center_steps = a_steps(5.4, 0.5)
+  | rot(0, 0, 90)
+  | move(63.8, -58, 0.5)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85)
+
+training_center_sign = box(0.16, 1.2, 7.6)
+  | align_z0(7.2)
+  | move(62.10, -52.5, 0)
+  | mat("gold", color=(0.78, 0.62, 0.26), metallic=0.35, roughness=0.45)
+
+training_center_sign_chars = box(0.12, 0.9, 0.9)
+  | align_z0(9.2)
+  | move(62.18, -52.5, 0)
+  | array(4, (0, 0, 1.45))
+  | mat("gold_dark", color=(0.66, 0.50, 0.20), metallic=0.4, roughness=0.4)
+
+training_center_stair = box(4, 3, 2.5)
+  | align_z0(23.1)
+  | move(57, -62, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+
+training_center_roof_tank = cyl(1.0, 2.2, segs=20)
+  | align_z0(23.1)
+  | add(cyl(1.1, 0.2, segs=20) | align_z0(25.3), at=(0, 0, 0))
+  | move(58, -20, 0)
+  | mat("tank_blue", color=(0.30, 0.52, 0.66), roughness=0.55)
+
+_tc_roof_ac = a_roof_ac()
+  | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7)
+inst(_tc_roof_ac, at=[(49, -22, 23.1), (49, -45, 23.1)], name="training_center_roof_ac")
+
+_tc_downpipe = cyl(0.1, 22.0, segs=10)
+  | align_z0(0.5)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
+inst(_tc_downpipe, at=[(45.3, -66.5, 0), (61.7, -66.5, 0),
+                       (45.3, -13.5, 0), (61.7, -13.5, 0)],
+     name="training_center_downpipe")
+
 # ---------- all-C art / shixun / training detail (ticket 01) ----------
 # Art: glazing bars + centre mullions + sills inside the full-height white
 # strips, orange-facade floor seams, white corner pilasters, entrance canopy/
@@ -4517,7 +4690,7 @@ inst(_tree_round, at=[
   (-40, -180, 0), (-30, -180, 0), (-20, -170, 0), (-20, -155, 0), (-20, -140, 0),
   (-20, -125, 0), (-20, -110, 0), (-18, -80, 0), (-18, -72, 0), (-18, -64, 0),
   (-18, -56, 0), (-18, -48, 0), (-18, -40, 0), (-15, -60, 0), (-10, -60, 0),
-  (-5, -60, 0), (40, -60, 0), (50, -60, 0), (-18, -90, 0), (10, -45, 0),
+  (-5, -60, 0), (-18, -90, 0), (10, -45, 0),
   (20, -45, 0), (-20, -190, 0), (-10, -190, 0), (0, -190, 0), (-20, 120, 0),
   (-20, 135, 0), (-20, 150, 0), (-20, 165, 0), (-20, 180, 0), (112, 145, 0),
   (112, 160, 0), (112, 175, 0), (112, 190, 0),
@@ -4582,7 +4755,7 @@ _road_lamp = cyl(0.08, 4.0, segs=12)
 
 inst(_road_lamp, at=[
   (14, 222, 0), (14, 226, 0), (34, 222, 0), (-100, -24, 0), (-70, -24, 0),
-  (-40, -24, 0), (10, -24, 0), (40, -24, 0), (-59, 40, 0), (-59, 80, 0),
+  (-40, -24, 0), (10, -24, 0), (34, -24, 0), (-59, 40, 0), (-59, 80, 0),
   (-59, 130, 0), (-59, 170, 0), (-110, -200, 0), (-110, -90, 0), (-110, 0, 0),
   (-110, 80, 0), (-110, 160, 0), (132, -180, 0), (132, -100, 0), (132, -20, 0),
   (132, 60, 0), (132, 140, 0), (-80, -206, 0), (-40, -206, 0), (0, -206, 0),
@@ -4832,7 +5005,7 @@ _car = box(1.9, 4.6, 1.4)
 inst(_car, at=[
   (-90, 95, 0.12), (-80, 95, 0.12), (-70, 95, 0.12), (-60, 95, 0.12), (-50, 95, 0.12),
   (-100, -33, 0.15), (-60, -33, 0.15), (20, -33, 0.15), (132, -100, 0.15), (132, -20, 0.15),
-  (58, 200, 0.15), (56, -33, 0.15), (-60, -214, 0.15), (60, -214, 0.15),
+  (58, 200, 0.15), (30, -33, 0.15), (-60, -214, 0.15), (60, -214, 0.15),
 ], rot=[(0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 0), (0, 0, 0)])
 
 # ---------- title plaque + compass ----------
