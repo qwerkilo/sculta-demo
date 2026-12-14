@@ -6,17 +6,23 @@
 >
 > 本版面向最终**全校 C + 压缩 + 光影**页（gzwpc-all-c-lighting）：640 个命名部件 /
 > 1904 个实例，源 GLB 4181 KB → 页面内嵌 Meshopt 压缩 GLB 1451 KB，5 张图集，
-> 页面 4.32 MiB。ticket 04 复验 `python3 scripts/verify.py` 102 项 PASS（模型 35 +
-> 光影 5 + 页面 61 + 产物 1）；ticket 08 仍待人工走查，ticket 05 的最终验证在 04 之后进行。
+> 页面 **4,529,951 bytes（4.32 MiB）**。ticket 05 最终验证（2026-12-14）：
+> `python3 scripts/verify.py` **102 项 PASS**（模型 35 + 光影 5 + 页面 61 + 产物 1），
+> `python3 scripts/rebuild.py --check` **MATCH**。ticket 08 仍待人工走查
+> （`Blocked by` 已含 `gzwpc-all-c-lighting/05`），本清单不代表 ticket 08 已完成，
+> 也不要在清单里预先勾选。
 
 ## 打开方式
 
 - 最终单文件：`/mnt/sdcard/Download/sculta-demo/gzwpc-showcase.html`
-  （4.32 MiB 全校 C 版；仓库根目录下即 `gzwpc-showcase.html`；合并后直接使用这一份）
+  （4,529,951 bytes / 4.32 MiB 全校 C 版；仓库根目录下即 `gzwpc-showcase.html`；合并后直接使用这一份）
 - 直接双击/用浏览器打开本地文件，地址栏应以 `file://` 开头；不要起本地服务器。
 - 页面内嵌的是 **Meshopt + KHR_mesh_quantization** 压缩 GLB（1451 KB，源 GLB 4181 KB），
   MeshoptDecoder 与 wasm 已内联在页面里；走查时应全程离线，不应出现 CDN 或 decoder 请求。
 - 记录设备、操作系统、浏览器与版本；桌面建议 1440×900 左右，手机建议 390×844 左右。
+- 自动化基线（ticket 05）：`verify.py` 102 项 PASS、`rebuild.py --check` MATCH；无头
+  SwiftShader 截图会隐藏/丢失 3D 画面，自动化只验收布局、交互与回退，**不能替代本清单的
+  真实 3D 走查**。
 
 ## 桌面浏览器
 

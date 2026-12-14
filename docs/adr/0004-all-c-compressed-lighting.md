@@ -1,7 +1,8 @@
 # ADR 0004: 全校 C 高模 + 压缩 GLB + 光影
 
-Status: accepted
+Status: accepted（最终结果记录于 2026-12-14）
 Date: 2026-12-13
+Finalized: 2026-12-14
 Supersedes: ADR 0003 的「A 全校 + C 切片」精度范围（保留 ADR 0002 的单文件/离线目标，但页面预算改为「压缩后 ≤10 MB」）
 
 ## Context
@@ -24,6 +25,15 @@ Supersedes: ADR 0003 的「A 全校 + C 切片」精度范围（保留 ADR 0002 
 
 - GLB 需要解压 decoder，页面/viewer 增加少量体积与初始化成本；需离线内嵌。
 - 全校 C 的模型、近景、图集、页面全部重建；08 走查对象再次更新。
-- 10 MB 预算仍保留；如果压缩无法达标，需回头找用户决定放宽或拆页。
+- 10 MB 预算仍保留；如果压缩无法达标，需回头找用户决定放宽或拆页。实际压缩后页面 4.32 MiB，预算达标，无需放宽或拆页。
 - 光影会改变现有 5 张图集与 viewer 观感，需要重新走查。
 - 研究缺口（行政楼立面、东西校门、食堂外观、连廊标高）仍不虚构。
+
+## Outcome（2026-12-14 最终验证）
+
+- 页面 `gzwpc-showcase.html` **4,529,951 bytes（4.32 MiB）**，低于 10 MB 硬上限，也低于 7–8.5 MB 目标；压缩效率高于预估，未删减 C 细节。源 `gzwpc.glb` **4,281,824 bytes（4181 KB）** → `gzwpc.compressed.glb` **1,485,336 bytes（1451 KB，35%）**；页面内嵌 GLB 与压缩产物逐字节一致。
+- 压缩扩展为 `EXT_meshopt_compression` + `KHR_mesh_quantization`（glTF-Transform v4.5.1）；MeshoptDecoder 与 wasm 内联，`file://` 离线加载，0 外部请求。
+- `python3 scripts/verify.py` **PASS（102 项：模型 35 + 光影 5 + 页面 61 + 产物 1）**，覆盖 lint/strict、640 命名部件 / 1904 实例、桌面 1440×900、手机 390×844 touch、无 WebGL 回退、7 热点、5 图集。
+- `python3 scripts/rebuild.py --check` **MATCH**：主模型/特写渲染、5 张图集与单文件页面均可由当前源码逐字节重建。
+- 保留的偏差与限制：C 切片沿用 P0 低模体量（教学楼 60×15 m、行政楼 34×14 m / rot15）；1 号连廊为 8 m 东 + 41.6 m 南（总长 49.6 m，偏离调研 35–45 m），2 号连廊约 26.5 m；行政楼立面、东西门、食堂外观、连廊立面等调研缺口不虚构；sculta 静态渲染固定棚拍光，无法与查看器光位完全一致（只统一曝光/色温）；手机真机帧率与阴影观感仍由 ticket 08 走查，不在自动化验收范围。
+- ADR 状态维持 accepted；08 仍为 ready-for-human（`Blocked by` 含本迭代 05）。
