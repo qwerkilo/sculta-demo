@@ -4,10 +4,11 @@
 Runs the same pipeline documented in README.md:
 
   main model  sculta strict eval -> GLB + ISO + SVG, top/quad renders
+  compression gzwpc.glb -> gzwpc.compressed.glb (gltf-transform meshopt)
   close-ups   gate, library, C teaching slice (iso + top) eval/render
   gallery     scripts/prepare-images.py (5 WebP images)
   page        scripts/build-showcase.py (single-file offline HTML)
-  metadata    scripts/showcase-meta.json (parts/insts/glb_kb/date)
+  metadata    scripts/showcase-meta.json (parts/insts/glb_kb/...)
 
 Usage:
   python3 scripts/rebuild.py            # rebuild the tracked artifacts
@@ -37,6 +38,7 @@ META = ROOT / "scripts" / "showcase-meta.json"
 GALLERY_FILES = ["overview.webp", "top.webp", "gate.webp", "library.webp", "teach.webp"]
 ARTIFACTS = [
     "gzwpc.glb",
+    "gzwpc.compressed.glb",
     "gzwpc-iso.png",
     "gzwpc-top.png",
     "gzwpc-quad.png",
@@ -117,7 +119,15 @@ if not counts:
     raise SystemExit("main eval did not report parts=... insts=...")
 parts, insts = int(counts.group(1)), int(counts.group(2))
 
-# 2. Close-ups: gate, library, C teaching slice (iso + top).
+# 2. Compressed page artifact (uncompressed gzwpc.glb stays the scene source).
+run(
+    [sys.executable, "scripts/compress-glb.py",
+     "--input", STAGE / "gzwpc.glb",
+     "--output", STAGE / "gzwpc.compressed.glb"],
+    "compress",
+)
+
+# 3. Close-ups: gate, library, C teaching slice (iso + top).
 for scene in ("gate", "library", "teach-closeup"):
     run(
         [
@@ -134,7 +144,7 @@ run(
     "teach-closeup-top",
 )
 
-# 3. Metadata shared by the page build and the page harness.
+# 4. Metadata shared by the page build and the page harness.
 old_meta = {}
 if META.exists():
     old_meta = json.loads(META.read_text(encoding="utf-8"))
@@ -142,6 +152,7 @@ meta = {
     "parts": parts,
     "insts": insts,
     "glb_kb": round((STAGE / "gzwpc.glb").stat().st_size / 1024),
+    "glb_compressed_kb": round((STAGE / "gzwpc.compressed.glb").stat().st_size / 1024),
     "hotspots": old_meta.get("hotspots", 7),
     "images": len(GALLERY_FILES),
     "date": args.date or old_meta.get("date") or datetime.date.today().isoformat(),
@@ -150,7 +161,7 @@ meta = {
     json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
 )
 
-# 4. Gallery images and single-file page.
+# 5. Gallery images and single-file page.
 run(
     [sys.executable, "scripts/prepare-images.py",
      "--render-dir", STAGE, "--out-dir", STAGE / "gallery"],
@@ -158,14 +169,14 @@ run(
 )
 run(
     [sys.executable, "scripts/build-showcase.py",
-     "--glb", STAGE / "gzwpc.glb",
+     "--glb", STAGE / "gzwpc.compressed.glb",
      "--gallery", STAGE / "gallery",
      "--meta", STAGE / "showcase-meta.json",
      "--out", STAGE / "gzwpc-showcase.html"],
     "page",
 )
 
-# 5. Publish or compare.
+# 6. Publish or compare.
 changed = []
 for relative in ARTIFACTS:
     if relative == "scripts/showcase-meta.json":

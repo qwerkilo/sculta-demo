@@ -2,6 +2,7 @@
   "parts": 640,
   "insts": 1904,
   "glb_kb": 4181,
+  "glb_compressed_kb": 1451,
   "hotspots": 7,
   "images": 5,
   "date": "2026-12-13"
