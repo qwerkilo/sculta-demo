@@ -25,6 +25,7 @@ Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 - GLB compression only: `python3 scripts/compress-glb.py` (pinned gltf-transform meshopt; deterministic).
 - Page smoke: `node scripts/verify-page.js <page> --parts=N --insts=N --glb-kb=N --source-glb-kb=N`. Playwright defaults to `/root/pw/node_modules/playwright`; override `PLAYWRIGHT_PATH`.
 - Viewer bundle: edit `scripts/campus-viewer.js`, then esbuild from `/root/viewer-build` (commands in README). Keep node_modules and executables off `/mnt/sdcard` — the mount has no exec bits.
+- CI: `.github/workflows/verify.yml` runs the full `verify.py` on push to `main`/`integration/**` and PRs (Playwright, Droid CJK font, Pillow 12.3.0, npx sculta).
 
 ## Model and tooling
 
@@ -37,15 +38,16 @@ Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Layout and page facts
 
-- Sole layout source: `research/gzwpc-photos/campus-plan-official-correct.jpg` (right-north map; read north-up). The real campus is ~300×480 m portrait. ADR 0005 records the correction; the old 420×320 landscape and web-research zone positions are obsolete. Compare against `docs/plan-correction-0*-compare.png`.
+- Sole layout sources: `research/gzwpc-photos/campus-plan-official-correct.jpg` (right-north, read north-up) and `research/gzwpc-photos/campus-3d-map-official.jpg` (official 3D map labels). The real campus is ~300×480 m portrait; ADR 0005 records the correction; the old 420×320 landscape and web-research zone positions are obsolete. Read relative directions from the maps themselves — a summary's NE/SE is not evidence, and a missing label is not absence (the 3D map added the training centre). Compare against `docs/plan-correction-0*-compare.png`.
 - Keep unverified items marked, never asserted: admin facade, east/west gate form, canteen exterior, corridor elevation/openness, statue identity. Research gaps are listed in `research/gzwpc-campus-plan-corrections.md`.
 - The page is one offline file, ≤10 MiB, with a Meshopt GLB and embedded decoder, 7 hotspots, 5 gallery images, 0 external requests; acceptance runs over `file://`. Keep the 示意 · 非测绘 statement and the statue/pond caveats when editing copy.
 - GitHub Pages homepage: root `index.html` mirrors `gzwpc-showcase.html`, with `.nojekyll`; Pages has no build step.
-- Headless Chromium/SwiftShader can lose WebGL, so `verify.py` hides the 3D canvas for layout screenshots. Headless 3D pixels are not acceptance; the 08 real-browser walkthrough (`docs/gzwpc-walkthrough-08.md`) is.
+- Headless Chromium/SwiftShader can lose WebGL, so `verify.py` hides the 3D canvas for layout screenshots. Headless 3D pixels are not acceptance; the 08 real-browser walkthrough (`docs/gzwpc-walkthrough-08.md`) is. For the 3D pass, open the page in the user's real browser (Kimi WebBridge) and capture screenshots/console; the human still judges visuals and fps.
 
 ## Git and delivery
 
 - `origin` is `git@github.com:qwerkilo/sculta-demo.git`; `main` is the Pages branch. Work lands on `integration/gzwpc-showcase-delivery` through `ticket/*` branches in worktrees under `/tmp/opencode/gzwpc-*`, merged `--no-ff`; then point `main` at integration and push both.
+- After pushing `main`, GitHub Pages can keep serving the previous build for minutes; compare the live page's byte size/sha with `index.html` before handing a walkthrough.
 - Keep build tools in `/root` (`/root/viewer-build`, `/root/pw`, `/root/.cache/ms-playwright`), not in the repo.
 
 ## CodeGraph
