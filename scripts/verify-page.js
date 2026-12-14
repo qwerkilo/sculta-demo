@@ -408,6 +408,7 @@ async function runDesktop(browser, metrics) {
     && captions[3].caption.includes('图书馆')
     && captions[3].caption.includes('南北长向')
     && captions[3].caption.includes('学生活动中心')
+    && captions[3].caption.includes('培训中心')
     && captions[4].caption.includes('教学')
     && captions[4].caption.includes('连廊')
     && captions[4].caption.includes('33°')
@@ -458,7 +459,8 @@ async function runDesktop(browser, metrics) {
   check(
     'content-dorms',
     afterLegend.desc.includes(dormNames)
-      && ['蕙园', '芷园', '兰园', '馨园', '睿园'].every((name) => afterLegend.desc.includes(name)),
+      && ['蕙园', '芷园', '兰园', '馨园', '睿园'].every((name) => afterLegend.desc.includes(name))
+      && afterLegend.desc.includes('培训中心'),
     afterLegend.desc || 'dorm panel empty',
   );
 
@@ -500,10 +502,12 @@ async function runDesktop(browser, metrics) {
   const layoutRequired = [
     '11 块球场', '8 栋宿舍', '东南角', 'U 连接体在西', '庭院朝东',
     '图书馆在展厅正南', '体育馆南北长向', '泳池在体育馆南', '医务室在泳池南',
-    '学生活动中心', '约 33°', '非对称月牙', '学术报告厅在东南',
+    '学生活动中心（图书馆侧）', '培训中心（宿舍排西侧）', '约 33°', '非对称月牙',
+    '学术报告厅在东南',
   ];
   const layoutStale = [
-    '培训中心', '教师公寓', '生活区在东侧', '馆西侧', '校园西南角',
+    '原培训中心占位', '学生活动中心（原培训中心', '教师公寓', '生活区在东侧',
+    '馆西侧', '校园西南角',
     '行政楼保持在 P0 位置', '8 m + 41.6 m', '右侧为培训中心', '报告厅在东北',
   ];
   const layoutMissing = layoutRequired.filter((text) => !copy.pageText.includes(text));
@@ -512,7 +516,7 @@ async function runDesktop(browser, metrics) {
     'content-layout-copy',
     layoutMissing.length === 0 && layoutFound.length === 0,
     layoutMissing.length === 0 && layoutFound.length === 0
-      ? 'official-plan copy: 8 dorms SE, 11 courts north of the N-S track, N-S gym/pool/clinic, 33° bars, activity centre'
+      ? 'official-plan copy: 8 dorms SE, 11 courts north of the N-S track, N-S gym/pool/clinic, 33° bars, library-side activity centre + separate training centre west of the dorm row'
       : `missing: ${layoutMissing.join(' / ') || 'none'}; stale: ${layoutFound.join(' / ') || 'none'}`,
   );
   check(

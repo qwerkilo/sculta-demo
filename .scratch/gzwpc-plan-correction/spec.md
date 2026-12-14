@@ -16,11 +16,11 @@ Supersedes: gzwpc-all-c-lighting 的 P0 布局基准（保留全校 C、压缩�
 
 - 校园基准改为南北向竖版（约 300×480 m），重新铺设道路、边界、校门。
 - 入口组团：校门在扇形广场西北角；月牙形综合楼包住广场东/南；圆形展厅在月牙东北端；图书馆在展厅正南。
-- 宿舍：3 组 U + 2 条（8 栋）只放在右下/东南；U 连接体在西、庭院朝东；主食堂插在 U(3,4) 与 U(5,6) 之间。
+- 宿舍：3 组 U + 2 条（8 栋）只放在右下/东南；U 连接体在西、庭院朝东；主食堂插在 U(3,4) 与 U(5,6) 之间；宿舍排西侧补独立 6 层培训中心（review 08）。
 - 球场：11 块（4 篮球 + 4 网/排 + 2 小 + 1 大）在田径场北侧；田径场/体育馆南北长向；泳池在体育馆南侧；医务室在泳池南；新增侧门与学生活动中心。
 - 教学/行政/学术报告厅整体东移 55–60 m；行政楼在第三教学楼西南；学术报告厅在东南。
 - 艺术楼在实训楼北侧；实训楼南移；停车场在西北角。
-- 删除/停止把「培训中心」「教师公寓」当作图面事实；如需保留，只能标注为推断。
+- 2D 图没有可读的「培训中心」「教师公寓」标签，不把旧调研的这两项当 2D 图面事实；但官方**三维地图**明确标注了宿舍排西侧的独立「培训中心」（与图书馆侧学生活动中心是两栋），review 08 按 3D 地图补建。
 - 重建模型、特写、5 张图集、页面；保留全校 C、Meshopt 压缩、光影 rig、单文件 ≤10 MB。
 - 08 在重排版页面完成后走查。
 
@@ -87,4 +87,4 @@ Supersedes: gzwpc-all-c-lighting 的 P0 布局基准（保留全校 C、压缩�
 - North-up reading copy: `research/gzwpc-photos/campus-plan-official-correct-north-up.jpg`.
 - 8 dorms is the correct count; the arrangement was wrong.
 - The old research’s “pool west of gym” is wrong; pool is south of gym.
-- No 教师公寓/培训中心 labels on the plan; don’t add them as facts.
+- No 教师公寓 label on the 2D plan; the 2D plan also has no readable 培训中心 label, but the official 3D map labels a separate 6-storey 培训中心 west of the dorm row (review 08). Don’t treat the old placeholder as the same building.

@@ -140,6 +140,15 @@ MAIN_REQUIRED_PARTS = [
     # student activity centre (renamed from the old training-centre placeholder)
     "activity_center", "activity_center_bands",
     "activity_center_ribs", "activity_center_ribs_s", "activity_center_stair",
+    # training centre west of the dorm row (ticket 08; official 3D-map label).
+    # It is a separate building from the library-side activity centre.
+    "training_center", "training_center_roof", "training_center_bands",
+    "training_center_parapet", "training_center_coping",
+    "training_center_canopy", "training_center_steps",
+    "training_center_sign", "training_center_sign_chars",
+    "training_center_roof_tank", "training_center_stair",
+    "training_center_win_frame_e_0_0", "training_center_win_frame_w_0_0",
+    "training_center_downpipe_0", "training_center_roof_ac_0",
     # teaching cluster
     "teach_1", "teach_2", "teach_3",
     # teaching/admin/report-hall west zone (ticket 03)
@@ -425,6 +434,22 @@ C_WEST_PARTS = [
     "activity_c_entry_canopy", "activity_c_step_rail",
     "activity_c_roof_rail", "activity_c_roof_hatch",
     "activity_c_downpipe", "activity_c_wall_lamp",
+]
+
+# Ticket 08: the official 3D map labels a separate six-storey training centre
+# west of the dorm row, next to 蕙园 A/B, 学生食堂 and 绿叶广场. It is not the
+# library-side student activity centre (`activity_center`), which stays put.
+TRAINING_REQUIRED_PARTS = [
+    "training_center", "training_center_roof", "training_center_bands",
+    "training_center_parapet", "training_center_coping",
+    "training_center_canopy", "training_center_canopy_glass",
+    "training_center_door", "training_center_steps",
+    "training_center_sign", "training_center_sign_chars",
+    "training_center_roof_tank", "training_center_stair",
+    "training_center_win_frame_e_0_0", "training_center_win_frame_w_0_0",
+    "training_center_win_glass_e_0_0", "training_center_win_glass_w_0_0",
+    "training_center_small_win_s_0_0", "training_center_downpipe_0",
+    "training_center_roof_ac_0",
 ]
 
 C_GATE_PARTS = [
@@ -972,12 +997,12 @@ NO_TREE_RECTS = [
     # dorm courtyards keep their trees, so the dorm envelope is not listed.
     ("fan plaza", 3.0, 93.0, 165.0, 215.0),
     ("road_drive", 18.0, 26.0, 210.0, 230.0),
-    ("road_ew", -124.0, 62.0, -34.0, -26.0),
+    ("road_ew", -124.0, 44.0, -34.0, -26.0),
     ("road_w", -123.0, -113.0, -220.0, 220.0),
     ("road_e", 119.0, 129.0, -220.0, 220.0),
     ("road_ns", -56.0, -48.0, -30.0, 214.0),
     ("road_s", -124.0, 136.0, -219.0, -209.0),
-    ("road_dorm", 51.0, 63.0, -224.0, 24.0),
+    ("road_dorm", 36.0, 44.0, -72.0, 24.0),
     ("road_west", -124.0, -99.0, -20.0, -10.0),
     ("road_north", -124.0, 136.0, 209.0, 219.0),
     ("road_side", 105.0, 115.0, 212.0, 230.0),
@@ -1066,6 +1091,7 @@ def verify_layout(report: Report, glb: dict) -> None:
         "track", "gym", "pool_deck", "clinic",
         "teach_1", "teach_2", "teach_3", "admin", "hall_report",
         "art", "shixun", "parking", "canteen", "canteen3", "activity_center",
+        "training_center",
         *[f"dorm_body_{i}" for i in range(8)],
     )
     missing = missing_parts(bounds, required)
@@ -1345,6 +1371,7 @@ def verify_layout(report: Report, glb: dict) -> None:
     # --- canteens + student activity centre ------------------------------
     canteen3_mid = _rect_centre(glb, "canteen3")
     activity_mid = _rect_centre(glb, "activity_center")
+    training_mid = _rect_centre(glb, "training_center")
     lib_mid2 = _rect_centre(glb, "library")
     service_ok = (
         canteen_mid[0] > 60.0 and -90.0 < canteen_mid[1] < -40.0
@@ -1359,7 +1386,9 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"main canteen ({canteen_mid[0]:.1f},{canteen_mid[1]:.1f}) in the dorm "
         f"row; second canteen ({canteen3_mid[0]:.1f},{canteen3_mid[1]:.1f}); "
         f"student activity centre ({activity_mid[0]:.1f},{activity_mid[1]:.1f}) "
-        f"between it and the library ({lib_mid2[0]:.1f},{lib_mid2[1]:.1f})",
+        f"between it and the library ({lib_mid2[0]:.1f},{lib_mid2[1]:.1f}); "
+        f"training centre ({training_mid[0]:.1f},{training_mid[1]:.1f}) west of "
+        f"the dorm row",
     )
 
     # --- roads and boundary ---------------------------------------------
@@ -1431,13 +1460,17 @@ def verify_layout(report: Report, glb: dict) -> None:
         and report_mid[1] < t3[1] - 15.0          # was north-east of teach_3
         and bars_angle_ok                         # was 15 deg, not ~33
         and east_end[1] > west_end[1] + 8.0       # crescent was symmetric south
+        and _distance(training_mid, (108.0, 55.0)) > 40.0  # old placeholder site
+        and _distance(activity_mid, (84.0, 58.0)) <= 5.0   # stays library-side
+        and activity_mid[0] > training_mid[0] + 20.0       # distinct buildings
     )
     report.add(
         "model.old_positions",
         old_ok,
         "dorm row off the east edge; courts west of teaching; pool south "
         "(not west) of gym; hall/library off the north-gate axis; admin south "
-        "of teach_3; report hall south-east; bars ~33 deg; asymmetric crescent"
+        "of teach_3; report hall south-east; bars ~33 deg; asymmetric crescent; "
+        "training centre west of the dorm row (not at the library side)"
         if old_ok else
         f"dorm x1 {dorm_rect[1]:.0f}, court x {court_mid[0]:.0f}, "
         f"pool x {pool_mid[0]:.0f} vs gym {gym_mid[0]:.0f}, "
@@ -1448,7 +1481,10 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"crescent end dy {east_end[1] - west_end[1]:.0f}; conn west={conn_west}, "
         f"canteen y {canteen_mid[1]:.0f}, courts {len(court_present)} "
         f"depth {court_rect[3] - court_rect[2]:.0f}, track N-S={track_ns}, "
-        f"gym N-S={gym_ns}",
+        f"gym N-S={gym_ns}, training dx/dy "
+        f"{training_mid[0] - 108:.0f}/{training_mid[1] - 55:.0f}, activity "
+        f"dx/dy {activity_mid[0] - 84:.0f}/{activity_mid[1] - 58:.0f}, "
+        f"training-activity dx {activity_mid[0] - training_mid[0]:.0f}",
     )
 
 
@@ -2331,6 +2367,112 @@ def verify_c_slice(report: Report, glb: dict) -> None:
     report.add("model.corridors", seg_ok, details[-1])
 
 
+def verify_training_center(report: Report, glb: dict) -> None:
+    """Ticket 08: training centre west of the dorm row, not the activity centre.
+
+    The official 3D map labels a separate six-storey training centre next to
+    蕙园 A/B, the canteen and 绿叶广场.  It must be a distinct N-S slab west of
+    the dorm row, keep C-level facade/roof/entrance detail, and never drift to
+    the library-side activity centre or the old (108,55) placeholder position.
+    """
+    bounds = glb["node_bounds"]
+    missing = missing_parts(bounds, TRAINING_REQUIRED_PARTS)
+    if missing:
+        report.add("model.zone_training_center", False,
+                   "missing: " + ", ".join(missing[:10]))
+        report.add("model.training_center_detail", False,
+                   "missing: " + ", ".join(missing[:10]))
+        return
+
+    rect = model_xy_range(glb, "training_center")
+    mid = inner_centre(rect)
+    width, depth = rect[1] - rect[0], rect[3] - rect[2]
+    dorm_rect = _union_rect(glb, [f"dorm_body_{i}" for i in range(8)])
+    canteen_rect = model_xy_range(glb, "canteen")
+    activity_rect = model_xy_range(glb, "activity_center")
+    activity_mid = inner_centre(activity_rect)
+    library_mid = _rect_centre(glb, "library")
+
+    def gap(a, b):
+        dx = max(0.0, a[0] - b[1], b[0] - a[1])
+        dy = max(0.0, a[2] - b[3], b[2] - a[3])
+        return math.hypot(dx, dy)
+
+    canteen_gap = gap(rect, canteen_rect)
+    # 蕙园 pair = dorm bodies 5/6 (y -42/-6).
+    hui_gap = min(gap(rect, model_xy_range(glb, f"dorm_body_{i}")) for i in (5, 6))
+    west = rect[1] <= dorm_rect[0] - 6.0
+    long_ns = depth >= 2.2 * width
+    in_target = (
+        43.0 <= rect[0] <= 47.0 and 60.0 <= rect[1] <= 66.0
+        and -72.0 <= rect[2] <= -66.0 and -14.0 <= rect[3] <= -8.0
+    )
+    activity_lib_side = (
+        _distance(activity_mid, (84.0, 58.0)) <= 5.0
+        and activity_mid[1] < library_mid[1] - 20.0
+        and activity_rect[0] > rect[1] + 5.0
+        and activity_mid[1] > mid[1] + 20.0
+    )
+    old_absent = _distance(mid, (108.0, 55.0)) > 40.0
+    height = part_size(bounds, "training_center")[1]
+    place_ok = (
+        west and long_ns and in_target
+        and canteen_gap <= 16.0 and hui_gap <= 12.0
+        and 20.0 <= height <= 24.0
+        and activity_lib_side and old_absent
+    )
+    report.add(
+        "model.zone_training_center",
+        place_ok,
+        f"training centre ({mid[0]:.1f},{mid[1]:.1f}) "
+        f"{width:.0f}x{depth:.0f} m N-S={long_ns}, {height:.0f} m tall; west of "
+        f"dorm x0 {dorm_rect[0]:.1f}={west}; canteen gap {canteen_gap:.1f} m, "
+        f"蕙园 gap {hui_gap:.1f} m; activity centre "
+        f"({activity_mid[0]:.1f},{activity_mid[1]:.1f}) library-side="
+        f"{activity_lib_side}, distinct={activity_rect[0] > rect[1] + 5.0}; "
+        f"old (108,55) absent={old_absent}",
+    )
+
+    win_e = instance_count(glb, "training_center_win_frame_e")
+    win_w = instance_count(glb, "training_center_win_frame_w")
+    glass_e = instance_count(glb, "training_center_win_glass_e")
+    glass_w = instance_count(glb, "training_center_win_glass_w")
+    small = instance_count(glb, "training_center_small_win_s")
+    downpipes = instance_count(glb, "training_center_downpipe")
+    roof_ac = instance_count(glb, "training_center_roof_ac")
+    win_ok = min(win_e, win_w) >= 35 and min(glass_e, glass_w) >= 35 and small >= 12
+    kit_ok = downpipes == 4 and roof_ac >= 2
+    geom_ok = (
+        3.4 <= part_bottom(bounds, "training_center_bands") <= 4.2
+        and part_top(bounds, "training_center_bands") >= 18.0
+        and 23.1 <= part_top(bounds, "training_center_parapet") <= 23.5
+        and 23.4 <= part_top(bounds, "training_center_coping") <= 23.8
+        and 3.7 <= part_bottom(bounds, "training_center_canopy") <= 4.3
+        and part_top(bounds, "training_center_steps") <= 1.2
+        and 2.8 <= part_top(bounds, "training_center_door") <= 3.6
+        and 14.5 <= part_top(bounds, "training_center_sign") <= 15.0
+        and 14.0 <= part_top(bounds, "training_center_sign_chars") <= 14.8
+        and 25.1 <= part_top(bounds, "training_center_roof_tank") <= 25.8
+        and 25.2 <= part_top(bounds, "training_center_stair") <= 26.0
+    )
+    report.add(
+        "model.training_center_detail",
+        win_ok and kit_ok and geom_ok,
+        f"{win_e}+{win_w} long-facade window frames / {glass_e}+{glass_w} glass, "
+        f"{small} end windows, {downpipes} downpipes, {roof_ac} roof AC; bands "
+        f"{part_bottom(bounds, 'training_center_bands'):.1f}.."
+        f"{part_top(bounds, 'training_center_bands'):.1f}, parapet/coping "
+        f"{part_top(bounds, 'training_center_parapet'):.1f}/"
+        f"{part_top(bounds, 'training_center_coping'):.1f}, canopy/steps/door "
+        f"{part_bottom(bounds, 'training_center_canopy'):.1f}/"
+        f"{part_top(bounds, 'training_center_steps'):.1f}/"
+        f"{part_top(bounds, 'training_center_door'):.1f}, sign "
+        f"{part_top(bounds, 'training_center_sign_chars'):.1f}, tank/stair "
+        f"{part_top(bounds, 'training_center_roof_tank'):.1f}/"
+        f"{part_top(bounds, 'training_center_stair'):.1f}",
+    )
+
+
 ROOF_AC_SPECS = {
     # Ticket 02: bars rotated to ~33 deg; admin E-W south-west of teach_3.
     "teach_1": {"centre": (20.0, 94.0), "size": (60.0, 15.0), "angle": 33.0},
@@ -2525,6 +2667,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_a_landscape(report, glb)
             verify_c_slice(report, glb)
             verify_all_c(report, glb)
+            verify_training_center(report, glb)
             verify_roof_ac(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
@@ -3020,13 +3163,15 @@ def verify_page_copy(report: Report, page_path: Path) -> None:
         return
 
     forbidden = (
-        "培训中心", "教师公寓", "生活区在东侧", "馆西侧", "校园西南角",
+        "原培训中心占位", "学生活动中心（原培训中心", "教师公寓",
+        "生活区在东侧", "馆西侧", "校园西南角",
         "行政楼保持在 P0 位置", "8 m + 41.6 m", "右侧为培训中心",
     )
     required = (
         "11 块球场", "8 栋宿舍", "东南角", "U 连接体在西", "庭院朝东",
         "图书馆在展厅正南", "体育馆南北长向", "泳池在体育馆南",
-        "医务室在泳池南", "学生活动中心", "约 33°", "非对称月牙",
+        "医务室在泳池南", "学生活动中心（图书馆侧）", "培训中心（宿舍排西侧）",
+        "约 33°", "非对称月牙",
     )
     stale = [text for text in forbidden if text in html]
     absent = [text for text in required if text not in html]
@@ -3034,7 +3179,8 @@ def verify_page_copy(report: Report, page_path: Path) -> None:
         "page.copy-layout",
         not stale and not absent,
         "corrected official-plan copy (8 dorms SE, 11 courts north of the N-S "
-        "track, N-S gym/pool/clinic, 33° bars, activity centre)"
+        "track, N-S gym/pool/clinic, 33° bars, library-side activity centre + "
+        "separate training centre west of the dorm row)"
         if not stale and not absent
         else f"stale: {', '.join(stale) or 'none'}; missing: {', '.join(absent) or 'none'}",
     )
