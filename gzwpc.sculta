@@ -19,7 +19,17 @@ units("m")
 # (70,106); all five corridors re-routed.  Art/shixun shifted to x -88;
 # parking to (-72,140).  `training_center` is renamed `activity_center` (the
 # plan's student activity centre); no teacher-apartment/training-centre claim.
-# Ticket 03/04/05 still own the dorms, courts, N-S gym/track and page/close-ups.
+# Ticket 03 (dorms/canteen/courts/sports): the dorm row is now 3 U pairs + 2
+# bars only in the southeast, ordered (south -> north) bar 8 - U(1,2) -
+# U(3,4) - main canteen - U(5,6) - bar 7; each U connector is mirrored to the
+# west end so the courtyard opens east, and the L canteen sits in the U(3,4)/
+# U(5,6) gap.  The old 3 courts become 11 north of the track: a west strip
+# (1 large + 2 small) and an east block (4 basketball + 4 net), with hoops,
+# keys and centre circles.  Track and gym rotate to long N-S (the gym block
+# including wave eave/curtain wall is rotated -90 deg about its centre), the
+# pool stays south of the gym, the clinic moves south of the pool and grows
+# to 24 x 8 m, and the activity-centre placeholder moves between canteen3 and
+# the library.  Ticket 04 still owns the page/gallery/close-ups.
 
 # Shared palette aliases for the all-C kits. sculta 0.4.6 has no material-value
 # alias (mat() is a pipeline op), so the reusable alias is the colour tuple;
@@ -49,9 +59,9 @@ road_drive = box(8, 16, 0.2)
   | move(22, 220, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
-road_ew = box(186, 8, 0.2)
+road_ew = box(180, 8, 0.2)
   | align_z0(0.45)
-  | move(-27, -30, 0)
+  | move(-30, -30, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
 road_w = box(8, 420, 0.2)
@@ -74,9 +84,9 @@ road_s = box(252, 8, 0.2)
   | move(6, -214, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
-road_dorm = box(8, 186, 0.2)
+road_dorm = box(8, 240, 0.2)
   | align_z0(0.45)
-  | move(65, -117, 0)
+  | move(57, -100, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
 road_west = box(14, 8, 0.2)
@@ -90,9 +100,9 @@ west_drive = box(8, 8, 0.2)
   | move(-118, -15, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
-east_drive = box(69, 6, 0.2)
+east_drive = box(15, 6, 0.2)
   | align_z0(0.45)
-  | move(99.5, -62, 0)
+  | move(126.5, -62, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
 road_north = box(252, 8, 0.2)
@@ -2084,45 +2094,45 @@ shixun_bridge_col = box(0.5, 0.5, 9.9)
 activity_center = box(20, 18, 22)
   | align_z0(0.5)
   | move(108, 55, 0)
-  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-24, -60, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-24, 3, 0)
 
 activity_center_roof = box(21, 19, 0.6)
   | align_z0(22.5)
   | move(108, 55, 0)
-  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-24, -60, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-24, 3, 0)
 
 activity_center_bands = box(10.4, 18.4, 0.35)
   | align_z0(3.8)
   | move(113, 55, 0)
   | array(5, (0, 0, 3.8))
-  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, -60, 0)
+  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, 3, 0)
 
 activity_center_ribs = box(0.40, 0.65, 19.5)
   | align_z0(2)
   | move(97.80, 47.5, 0)
   | array(7, (0, 2.5, 0))
-  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, -60, 0)
+  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, 3, 0)
 
 activity_center_ribs_s = box(0.65, 0.40, 19.5)
   | align_z0(2)
   | move(99.0, 45.78, 0)
   | array(3, (2.6, 0, 0))
-  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, -60, 0)
+  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, 3, 0)
 
 activity_center_ribs_s2 = box(0.65, 0.40, 19.5)
   | align_z0(2)
   | move(117.55, 45.78, 0)
-  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, -60, 0)
+  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, 3, 0)
 
 activity_center_ribs_e = box(0.40, 0.65, 19.5)
   | align_z0(2)
   | move(118.20, 63.0, 0)
-  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, -60, 0)
+  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, 3, 0)
 
 activity_center_stair = box(6, 4, 3)
   | align_z0(22.5)
   | move(108, 49, 0)
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-24, -60, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-24, 3, 0)
 
 # ---------- art / shixun / training A detail (ticket 02) ----------
 # Art (2010 photo): full-height white window strips with glass and transoms,
@@ -2255,46 +2265,46 @@ _training_frame = a_win_frame(1.2, 1.6)
 _training_glass = a_win_glass(1.2, 1.6)
   | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
 
-inst(_training_frame, at=[(94.06, (48.5+4*i)+(-60), 1.3) for i in range(4)],
+inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 1.3) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e0")
-inst(_training_frame, at=[(94.06, (48.5+4*i)+(-60), 5.1) for i in range(4)],
+inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 5.1) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e1")
-inst(_training_frame, at=[(94.06, (48.5+4*i)+(-60), 8.9) for i in range(4)],
+inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 8.9) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e2")
-inst(_training_frame, at=[(94.06, (48.5+4*i)+(-60), 12.7) for i in range(4)],
+inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 12.7) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e3")
-inst(_training_frame, at=[(94.06, (48.5+4*i)+(-60), 16.5) for i in range(4)],
+inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 16.5) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e4")
-inst(_training_frame, at=[((99.5+4*i)+(-24), -14.06, 1.3) for i in range(5)],
+inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 1.3) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s0")
-inst(_training_frame, at=[((99.5+4*i)+(-24), -14.06, 5.1) for i in range(5)],
+inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 5.1) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s1")
-inst(_training_frame, at=[((99.5+4*i)+(-24), -14.06, 8.9) for i in range(5)],
+inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 8.9) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s2")
-inst(_training_frame, at=[((99.5+4*i)+(-24), -14.06, 12.7) for i in range(5)],
+inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 12.7) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s3")
-inst(_training_frame, at=[((99.5+4*i)+(-24), -14.06, 16.5) for i in range(5)],
+inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 16.5) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s4")
 
-inst(_training_glass, at=[(94.06, (48.5+4*i)+(-60), 1.3) for i in range(4)],
+inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 1.3) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e0")
-inst(_training_glass, at=[(94.06, (48.5+4*i)+(-60), 5.1) for i in range(4)],
+inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 5.1) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e1")
-inst(_training_glass, at=[(94.06, (48.5+4*i)+(-60), 8.9) for i in range(4)],
+inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 8.9) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e2")
-inst(_training_glass, at=[(94.06, (48.5+4*i)+(-60), 12.7) for i in range(4)],
+inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 12.7) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e3")
-inst(_training_glass, at=[(94.06, (48.5+4*i)+(-60), 16.5) for i in range(4)],
+inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 16.5) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e4")
-inst(_training_glass, at=[((99.5+4*i)+(-24), -14.06, 1.3) for i in range(5)],
+inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 1.3) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s0")
-inst(_training_glass, at=[((99.5+4*i)+(-24), -14.06, 5.1) for i in range(5)],
+inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 5.1) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s1")
-inst(_training_glass, at=[((99.5+4*i)+(-24), -14.06, 8.9) for i in range(5)],
+inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 8.9) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s2")
-inst(_training_glass, at=[((99.5+4*i)+(-24), -14.06, 12.7) for i in range(5)],
+inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 12.7) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s3")
-inst(_training_glass, at=[((99.5+4*i)+(-24), -14.06, 16.5) for i in range(5)],
+inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 16.5) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s4")
 
 _training_small = a_win_frame(0.9, 0.9)
@@ -2308,32 +2318,32 @@ inst(_training_small, at=[(90, -14.06, 2.5+3.8*f) for f in range(5)],
 activity_center_sign_wall = box(4.2, 0.20, 10.0)
   | align_z0(6.5)
   | move(108, 45.86, 0)
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-24, -60, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-24, 3, 0)
 
 activity_center_sign = box(1.6, 0.15, 7.4)
   | align_z0(8.4)
   | move(108, 45.74, 0)
-  | mat("gold", color=(0.78, 0.62, 0.26), metallic=0.35, roughness=0.45) | move(-24, -60, 0)
+  | mat("gold", color=(0.78, 0.62, 0.26), metallic=0.35, roughness=0.45) | move(-24, 3, 0)
 
 activity_center_sign_chars = box(1.3, 0.12, 1.3)
   | align_z0(8.5)
   | move(108, 45.64, 0)
   | array(4, (0, 0, 1.9))
-  | mat("gold_dark", color=(0.66, 0.50, 0.20), metallic=0.4, roughness=0.4) | move(-24, -60, 0)
+  | mat("gold_dark", color=(0.66, 0.50, 0.20), metallic=0.4, roughness=0.4) | move(-24, 3, 0)
 
 activity_center_canopy = box(7, 3, 0.25)
   | align_z0(4.0)
   | move(108, 44.3, 0)
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-24, -60, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-24, 3, 0)
 
 activity_center_door = box(3.6, 0.25, 3.0)
   | align_z0(0.5)
   | move(108, 46.0, 0)
-  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4) | move(-24, -60, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4) | move(-24, 3, 0)
 
 activity_center_steps = a_steps(5, 0.5)
   | move(108, 44.4, 0.5)
-  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-24, -60, 0)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-24, 3, 0)
 
 activity_center_parapet = box(20.4, 0.25, 0.7)
   | align_z0(23.1)
@@ -2341,7 +2351,7 @@ activity_center_parapet = box(20.4, 0.25, 0.7)
   | add(box(20.4, 0.25, 0.7) | align_z0(23.1) | move(108, 64.1, 0), at=(0, 0, 0))
   | add(box(0.25, 18.2, 0.7) | align_z0(23.1) | move(97.9, 55, 0), at=(0, 0, 0))
   | add(box(0.25, 18.2, 0.7) | align_z0(23.1) | move(118.1, 55, 0), at=(0, 0, 0))
-  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, -60, 0)
+  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, 3, 0)
 
 activity_center_coping = box(20.8, 0.35, 0.12)
   | align_z0(23.8)
@@ -2349,18 +2359,18 @@ activity_center_coping = box(20.8, 0.35, 0.12)
   | add(box(20.8, 0.35, 0.12) | align_z0(23.8) | move(108, 64.1, 0), at=(0, 0, 0))
   | add(box(0.35, 18.2, 0.12) | align_z0(23.8) | move(97.9, 55, 0), at=(0, 0, 0))
   | add(box(0.35, 18.2, 0.12) | align_z0(23.8) | move(118.1, 55, 0), at=(0, 0, 0))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-24, -60, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-24, 3, 0)
 
 activity_center_roof_tank = cyl(0.9, 2.0, segs=20)
   | align_z0(23.3)
   | add(cyl(1.0, 0.2, segs=20) | align_z0(23.1), at=(0, 0, 0))
   | move(113, 60, 0)
-  | mat("tank_blue", color=(0.30, 0.52, 0.66), roughness=0.55) | move(-24, -60, 0)
+  | mat("tank_blue", color=(0.30, 0.52, 0.66), roughness=0.55) | move(-24, 3, 0)
 
 activity_center_roof_ac = a_roof_ac()
   | move(103, 60, 23.1)
   | add(a_roof_ac() | move(108, 61, 23.1), at=(0, 0, 0))
-  | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(-24, -60, 0)
+  | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(-24, 3, 0)
 
 # ---------- all-C art / shixun / training detail (ticket 01) ----------
 # Art: glazing bars + centre mullions + sills inside the full-height white
@@ -2580,7 +2590,7 @@ activity_c_window_mullion = _training_mullion | align_z0(1.40) | move(118.02, 48
   | add(_training_mullion | align_z0(9.00) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
   | add(_training_mullion | align_z0(12.80) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
   | add(_training_mullion | align_z0(16.60) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, -60, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, 3, 0)
 
 activity_c_window_transom = _training_transom_e | align_z0(2.10) | move(118.04, 48.5, 0) | array(4, (0, 4, 0))
   | add(_training_transom_e | align_z0(5.90) | move(118.04, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
@@ -2592,7 +2602,7 @@ activity_c_window_transom = _training_transom_e | align_z0(2.10) | move(118.04, 
   | add(_training_transom | align_z0(9.70) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
   | add(_training_transom | align_z0(13.50) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
   | add(_training_transom | align_z0(17.30) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, -60, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, 3, 0)
 
 activity_c_window_sill = _training_sill_e | align_z0(1.15) | move(118.10, 48.5, 0) | array(4, (0, 4, 0))
   | add(_training_sill_e | align_z0(4.95) | move(118.10, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
@@ -2604,7 +2614,7 @@ activity_c_window_sill = _training_sill_e | align_z0(1.15) | move(118.10, 48.5, 
   | add(_training_sill | align_z0(8.75) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
   | add(_training_sill | align_z0(12.55) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
   | add(_training_sill | align_z0(16.35) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-24, -60, 0)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-24, 3, 0)
 
 activity_c_rib_cap = box(0.52, 0.75, 0.14)
   | align_z0(21.70)
@@ -2613,7 +2623,7 @@ activity_c_rib_cap = box(0.52, 0.75, 0.14)
   | add(box(0.52, 0.75, 0.14) | align_z0(21.70) | move(118.20, 47.5, 0) | array(7, (0, 2.5, 0)), at=(0, 0, 0))
   | add(box(0.75, 0.52, 0.14) | align_z0(21.70) | move(99.0, 45.78, 0) | array(3, (2.6, 0, 0)), at=(0, 0, 0))
   | add(box(0.52, 0.75, 0.14) | align_z0(2.0) | move(97.80, 47.5, 0) | array(7, (0, 2.5, 0)), at=(0, 0, 0))
-  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, -60, 0)
+  | mat("rib_orange", color=(0.78, 0.30, 0.18), roughness=0.7) | move(-24, 3, 0)
 
 activity_c_sign_frame = box(0.10, 0.10, 7.6)
   | align_z0(8.3)
@@ -2621,7 +2631,7 @@ activity_c_sign_frame = box(0.10, 0.10, 7.6)
   | add(box(0.10, 0.10, 7.6) | align_z0(8.3) | move(109.0, 45.66, 0), at=(0, 0, 0))
   | add(box(2.2, 0.10, 0.10) | align_z0(15.8) | move(108, 45.66, 0), at=(0, 0, 0))
   | add(box(2.2, 0.10, 0.10) | align_z0(8.3) | move(108, 45.66, 0), at=(0, 0, 0))
-  | mat("gold", color=(0.78, 0.62, 0.26), metallic=0.35, roughness=0.45) | move(-24, -60, 0)
+  | mat("gold", color=(0.78, 0.62, 0.26), metallic=0.35, roughness=0.45) | move(-24, 3, 0)
 
 activity_c_entry_portal = box(0.50, 0.50, 3.9)
   | align_z0(0.5)
@@ -2630,14 +2640,14 @@ activity_c_entry_portal = box(0.50, 0.50, 3.9)
   | add(box(7.3, 0.50, 0.35) | align_z0(4.1) | move(108, 44.6, 0), at=(0, 0, 0))
   | add(box(0.64, 0.64, 0.14) | align_z0(3.95) | move(104.6, 44.6, 0), at=(0, 0, 0))
   | add(box(0.64, 0.64, 0.14) | align_z0(3.95) | move(111.4, 44.6, 0), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, -60, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, 3, 0)
 
 activity_c_entry_canopy = box(7.6, 3.4, 0.22)
   | align_z0(4.2)
   | move(108, 43.9, 0)
   | add(box(7.0, 3.0, 0.06) | align_z0(4.42) | move(108, 43.9, 0)
       | mat("glass", color=(0.34, 0.48, 0.54), roughness=0.4), at=(0, 0, 0))
-  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-24, -60, 0)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-24, 3, 0)
 
 activity_c_step_rail = box(0.06, 2.2, 0.06)
   | align_z0(1.95)
@@ -2647,7 +2657,7 @@ activity_c_step_rail = box(0.06, 2.2, 0.06)
   | add(box(0.06, 0.06, 1.2) | align_z0(0.5) | move(105.4, 44.8, 0), at=(0, 0, 0))
   | add(box(0.06, 0.06, 1.2) | align_z0(0.5) | move(110.6, 42.8, 0), at=(0, 0, 0))
   | add(box(0.06, 0.06, 1.2) | align_z0(0.5) | move(110.6, 44.8, 0), at=(0, 0, 0))
-  | mat("rail", color=(0.80, 0.82, 0.83), roughness=0.35, metallic=0.6) | move(-24, -60, 0)
+  | mat("rail", color=(0.80, 0.82, 0.83), roughness=0.35, metallic=0.6) | move(-24, 3, 0)
 
 activity_c_roof_rail = box(20.6, 0.06, 0.06)
   | align_z0(24.05)
@@ -2655,26 +2665,26 @@ activity_c_roof_rail = box(20.6, 0.06, 0.06)
   | add(box(20.6, 0.06, 0.06) | align_z0(24.05) | move(108, 45.8, 0), at=(0, 0, 0))
   | add(box(0.06, 18.5, 0.06) | align_z0(24.05) | move(97.8, 55, 0), at=(0, 0, 0))
   | add(box(0.06, 18.5, 0.06) | align_z0(24.05) | move(118.2, 55, 0), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, -60, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, 3, 0)
 
 activity_c_roof_hatch = box(1.4, 1.4, 0.6)
   | align_z0(23.4)
   | move(108, 59.5, 0)
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, -60, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, 3, 0)
 
 activity_c_downpipe = cyl(0.09, 23.0, segs=10)
   | align_z0(0.5)
   | move(98.3, 46.3, 0)
   | add(cyl(0.09, 23.0, segs=10) | align_z0(0.5) | move(117.7, 46.3, 0), at=(0, 0, 0))
   | add(cyl(0.09, 23.0, segs=10) | align_z0(0.5) | move(117.7, 63.7, 0), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, -60, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, 3, 0)
 
 activity_c_wall_lamp = box(0.26, 0.42, 0.22)
   | align_z0(4.7)
   | move(102, 45.84, 0)
   | add(box(0.26, 0.42, 0.22) | align_z0(4.7) | move(108, 45.84, 0), at=(0, 0, 0))
   | add(box(0.26, 0.42, 0.22) | align_z0(4.7) | move(114, 45.84, 0), at=(0, 0, 0))
-  | mat("lamp", color=(0.96, 0.93, 0.78), roughness=0.4) | move(-24, -60, 0)
+  | mat("lamp", color=(0.96, 0.93, 0.78), roughness=0.4) | move(-24, 3, 0)
 
 # ---------- dormitories: 3 U pairs + 2 bars ----------
 _dorm_body = box(45, 12, 23)
@@ -2690,57 +2700,62 @@ _dorm_roof = box(45.6, 12.6, 0.6)
   | align_z0(23.5)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
-inst(_dorm_body, at=[(93, -12, 0), (93, -52, 0), (93, -72, 0), (93, -112, 0), (93, -132, 0), (93, -172, 0), (93, -194, 0), (93, -212, 0)])
-inst(_dorm_bands, at=[(93, -12, 0), (93, -52, 0), (93, -72, 0), (93, -112, 0), (93, -132, 0), (93, -172, 0), (93, -194, 0), (93, -212, 0)])
-inst(_dorm_roof, at=[(93, -12, 0), (93, -52, 0), (93, -72, 0), (93, -112, 0), (93, -132, 0), (93, -172, 0), (93, -194, 0), (93, -212, 0)])
+# Ticket 03: south -> north bar 8 - U(1,2) - U(3,4) - main canteen -
+# U(5,6) - bar 7.  Wings sit at +/-18 m around each U centre (48 m pair).
+DORM_Y = [-212, -184, -148, -122, -86, -42, -6, 12]
+inst(_dorm_body, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
+inst(_dorm_bands, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
+inst(_dorm_roof, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
 
-conn_1 = box(6, 52, 23)
+# Ticket 03: U connectors moved from the east end to the west end, so every
+# courtyard opens east.  Length follows the 48 m pair depth.
+conn_1 = box(6, 48, 23)
   | align_z0(0.5)
-  | move(180.5, 90, 0)
-  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75) | move(-62, -122, 0)
+  | move(67.5, -166, 0)
+  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75)
 
-conn_1_bands = box(6.8, 52.8, 1.1)
+conn_1_bands = box(6.8, 48.8, 1.1)
   | align_z0(3.6)
-  | move(180.5, 90, 0)
+  | move(67.5, -166, 0)
   | array(6, (0, 0, 3.6))
-  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65) | move(-62, -122, 0)
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
 
-conn_1_roof = box(7, 53, 0.6)
+conn_1_roof = box(7, 49, 0.6)
   | align_z0(23.5)
-  | move(180.5, 90, 0)
-  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-62, -122, 0)
+  | move(67.5, -166, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
-conn_2 = box(6, 52, 23)
+conn_2 = box(6, 48, 23)
   | align_z0(0.5)
-  | move(180.5, 30, 0)
-  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75) | move(-62, -122, 0)
+  | move(67.5, -104, 0)
+  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75)
 
-conn_2_bands = box(6.8, 52.8, 1.1)
+conn_2_bands = box(6.8, 48.8, 1.1)
   | align_z0(3.6)
-  | move(180.5, 30, 0)
+  | move(67.5, -104, 0)
   | array(6, (0, 0, 3.6))
-  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65) | move(-62, -122, 0)
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
 
-conn_2_roof = box(7, 53, 0.6)
+conn_2_roof = box(7, 49, 0.6)
   | align_z0(23.5)
-  | move(180.5, 30, 0)
-  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-62, -122, 0)
+  | move(67.5, -104, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
-conn_3 = box(6, 52, 23)
+conn_3 = box(6, 48, 23)
   | align_z0(0.5)
-  | move(180.5, -30, 0)
-  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75) | move(-62, -122, 0)
+  | move(67.5, -24, 0)
+  | mat("dorm_wall", color=(0.92, 0.91, 0.88), roughness=0.75)
 
-conn_3_bands = box(6.8, 52.8, 1.1)
+conn_3_bands = box(6.8, 48.8, 1.1)
   | align_z0(3.6)
-  | move(180.5, -30, 0)
+  | move(67.5, -24, 0)
   | array(6, (0, 0, 3.6))
-  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65) | move(-62, -122, 0)
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
 
-conn_3_roof = box(7, 53, 0.6)
+conn_3_roof = box(7, 49, 0.6)
   | align_z0(23.5)
-  | move(180.5, -30, 0)
-  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-62, -122, 0)
+  | move(67.5, -24, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
 # ---------- dorm facade A detail (ticket 02) ----------
 # 6 storeys, 7 bays on both long faces; white walls and red bands stay. One
@@ -2760,23 +2775,23 @@ _dorm_glass_floor = a_win_glass(2.0, 1.6)
   | add(a_win_glass(2.0, 1.6) | rot(0, 0, 180) | move(0, -6.04, 0) | array(7, (6, 0, 0))
       | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4), at=(0, 0, 0))
 
-inst(_dorm_win_floor, at=[(75, -12, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_0")
-inst(_dorm_win_floor, at=[(75, -52, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_1")
-inst(_dorm_win_floor, at=[(75, -72, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_2")
-inst(_dorm_win_floor, at=[(75, -112, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_3")
-inst(_dorm_win_floor, at=[(75, -132, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_4")
-inst(_dorm_win_floor, at=[(75, -172, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_5")
-inst(_dorm_win_floor, at=[(75, -194, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_6")
-inst(_dorm_win_floor, at=[(75, -212, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_7")
+inst(_dorm_win_floor, at=[(75, -212, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_0")
+inst(_dorm_win_floor, at=[(75, -184, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_1")
+inst(_dorm_win_floor, at=[(75, -148, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_2")
+inst(_dorm_win_floor, at=[(75, -122, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_3")
+inst(_dorm_win_floor, at=[(75, -86, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_4")
+inst(_dorm_win_floor, at=[(75, -42, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_5")
+inst(_dorm_win_floor, at=[(75, -6, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_6")
+inst(_dorm_win_floor, at=[(75, 12, 1.3+3.6*f) for f in range(6)], name="dorm_win_frame_7")
 
-inst(_dorm_glass_floor, at=[(75, -12, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_0")
-inst(_dorm_glass_floor, at=[(75, -52, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_1")
-inst(_dorm_glass_floor, at=[(75, -72, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_2")
-inst(_dorm_glass_floor, at=[(75, -112, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_3")
-inst(_dorm_glass_floor, at=[(75, -132, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_4")
-inst(_dorm_glass_floor, at=[(75, -172, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_5")
-inst(_dorm_glass_floor, at=[(75, -194, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_6")
-inst(_dorm_glass_floor, at=[(75, -212, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_7")
+inst(_dorm_glass_floor, at=[(75, -212, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_0")
+inst(_dorm_glass_floor, at=[(75, -184, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_1")
+inst(_dorm_glass_floor, at=[(75, -148, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_2")
+inst(_dorm_glass_floor, at=[(75, -122, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_3")
+inst(_dorm_glass_floor, at=[(75, -86, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_4")
+inst(_dorm_glass_floor, at=[(75, -42, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_5")
+inst(_dorm_glass_floor, at=[(75, -6, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_6")
+inst(_dorm_glass_floor, at=[(75, 12, 1.3+3.6*f) for f in range(6)], name="dorm_win_glass_7")
 
 # ---------- dorm roof equipment ----------
 # 2023 aerial: tilted solar arrays with white rails on every body, blue plastic
@@ -2813,10 +2828,14 @@ _dorm_solar_group = _dorm_solar_row
       | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6), at=(0, 0, 0))
 
 inst(_dorm_solar_group, at=[
-  (82, -12, 24.12), (104, -12, 24.12), (82, -52, 24.12), (104, -52, 24.12),
-  (82, -72, 24.12), (104, -72, 24.12), (82, -112, 24.12), (104, -112, 24.12),
-  (82, -132, 24.12), (104, -132, 24.12), (82, -172, 24.12), (104, -172, 24.12),
-  (82, -194, 24.12), (104, -194, 24.12), (82, -212, 24.12), (104, -212, 24.12),
+  (82, -212, 24.12), (104, -212, 24.12),
+  (82, -184, 24.12), (104, -184, 24.12),
+  (82, -148, 24.12), (104, -148, 24.12),
+  (82, -122, 24.12), (104, -122, 24.12),
+  (82, -86, 24.12), (104, -86, 24.12),
+  (82, -42, 24.12), (104, -42, 24.12),
+  (82, -6, 24.12), (104, -6, 24.12),
+  (82, 12, 24.12), (104, 12, 24.12),
 ], name="dorm_solar")
 
 # blue plastic round tanks on white base rings (most roofs carry one)
@@ -2828,7 +2847,7 @@ _tank = cyl(1.0, 2.0, segs=20)
   | add(cyl(1.03, 0.12, segs=20) | align_z0(26.18)
       | mat("tank_cap", color=(0.24, 0.42, 0.55), roughness=0.6), at=(0, 0, 0))
 
-inst(_tank, at=[(93, -12, 0), (93, -52, 0), (93, -72, 0), (93, -112, 0), (93, -132, 0), (93, -172, 0), (93, -194, 0), (93, -212, 0)])
+inst(_tank, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
 
 # AC/roof units on the clear roof centreline between the two solar arrays
 _dorm_ac = box(1.5, 1.0, 0.8)
@@ -2836,14 +2855,14 @@ _dorm_ac = box(1.5, 1.0, 0.8)
   | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7)
 
 inst(_dorm_ac, at=[
-  (93, -7.8, 0), (93, -16.2, 0),
-  (93, -47.8, 0), (93, -56.2, 0),
-  (93, -67.8, 0), (93, -76.2, 0),
-  (93, -107.8, 0), (93, -116.2, 0),
-  (93, -127.8, 0), (93, -136.2, 0),
-  (93, -167.8, 0), (93, -176.2, 0),
-  (93, -189.8, 0), (93, -198.2, 0),
-  (93, -207.8, 0), (93, -216.2, 0),
+  (93, -216.2, 0), (93, -207.8, 0),
+  (93, -188.2, 0), (93, -179.8, 0),
+  (93, -152.2, 0), (93, -143.8, 0),
+  (93, -126.2, 0), (93, -117.8, 0),
+  (93, -90.2, 0), (93, -81.8, 0),
+  (93, -46.2, 0), (93, -37.8, 0),
+  (93, -10.2, 0), (93, -1.7999999999999998, 0),
+  (93, 7.8, 0), (93, 16.2, 0),
 ])
 
 # white rectangular pergolas on the three U-link roofs
@@ -2869,9 +2888,9 @@ _dorm_pergola = box(0.26, 0.26, 2.55)
       | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6), at=(0, 0, 0))
 
 inst(_dorm_pergola, at=[
-  (118.5, -54, 0), (118.5, -25, 0),
-  (118.5, -114, 0), (118.5, -85, 0),
-  (118.5, -174, 0), (118.5, -145, 0),
+  (67.5, -188, 0), (67.5, -159, 0),
+  (67.5, -126, 0), (67.5, -97, 0),
+  (67.5, -46, 0), (67.5, -17, 0),
 ], name="dorm_pergola")
 
 # small white machine rooms at the north end of each U-link roof
@@ -2885,7 +2904,7 @@ _dorm_machine = box(4.2, 4.4, 2.5)
   | add(box(2.2, 0.08, 0.18) | align_z0(25.4) | move(0, -2.24, 0) | array(3, (0, 0, 0.35))
       | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7), at=(0, 0, 0))
 
-inst(_dorm_machine, at=[(118.5, -9.5, 0), (118.5, -69.5, 0), (118.5, -129.5, 0)], name="dorm_machine")
+inst(_dorm_machine, at=[(67.5, -175.5, 0), (67.5, -113.5, 0), (67.5, -33.5, 0)], name="dorm_machine")
 
 # low white roof-edge parapet on every body and U-link
 _dorm_parapet = box(45.6, 0.18, 0.5)
@@ -2899,7 +2918,7 @@ _dorm_parapet = box(45.6, 0.18, 0.5)
   | add(box(0.18, 12.6, 0.5) | align_z0(24.1) | move(22.8, 0, 0)
       | mat("white", color=(0.94, 0.93, 0.90), roughness=0.7), at=(0, 0, 0))
 
-inst(_dorm_parapet, at=[(93, -12, 0), (93, -52, 0), (93, -72, 0), (93, -112, 0), (93, -132, 0), (93, -172, 0), (93, -194, 0), (93, -212, 0)], name="dorm_parapet")
+inst(_dorm_parapet, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)], name="dorm_parapet")
 
 _dorm_conn_parapet = box(7, 0.18, 0.5)
   | align_z0(24.1)
@@ -2912,19 +2931,19 @@ _dorm_conn_parapet = box(7, 0.18, 0.5)
   | add(box(0.18, 52.8, 0.5) | align_z0(24.1) | move(3.5, 0, 0)
       | mat("white", color=(0.94, 0.93, 0.90), roughness=0.7), at=(0, 0, 0))
 
-inst(_dorm_conn_parapet, at=[(118.5, -32, 0), (118.5, -92, 0), (118.5, -152, 0)], name="dorm_conn_parapet")
+inst(_dorm_conn_parapet, at=[(67.5, -166, 0), (67.5, -104, 0), (67.5, -24, 0)], name="dorm_conn_parapet")
 
 _dorm_arch = arc_tube(center=(0, 0, 0), rx=3, rz=2, start=0, end=180, r=0.18)
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
-inst(_dorm_arch, at=[(118.5, -47, 23.7), (118.5, -32, 23.7), (118.5, -17, 23.7), (118.5, -107, 23.7), (118.5, -92, 23.7), (118.5, -77, 23.7), (118.5, -167, 23.7), (118.5, -152, 23.7), (118.5, -137, 23.7),
-  (93, -200, 23.7), (93, -194, 23.7), (93, -188, 23.7)])
+inst(_dorm_arch, at=[(67.5, -181, 23.7), (67.5, -166, 23.7), (67.5, -151, 23.7), (67.5, -119, 23.7), (67.5, -104, 23.7), (67.5, -89, 23.7), (67.5, -39, 23.7), (67.5, -24, 23.7), (67.5, -9, 23.7),
+  (93, 6, 23.7), (93, 12, 23.7), (93, 18, 23.7)])
 
 # one bar-dorm roof carries three wide white arch frames (aerial: some roofs only)
 _bar_arch = arc_tube(center=(0, 0, 0), rx=6, rz=2.2, start=0, end=180, r=0.2)
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
-inst(_bar_arch, at=[(93, -200, 23.9), (93, -194, 23.9), (93, -188, 23.9)])
+inst(_bar_arch, at=[(93, 6, 23.9), (93, 12, 23.9), (93, 18, 23.9)])
 
 # courtyard greenery: three U courtyards, crowns kept below the 6-storey façades
 _dorm_court_tree = cyl(0.35, 5, segs=24)
@@ -2933,16 +2952,16 @@ _dorm_court_tree = cyl(0.35, 5, segs=24)
   | mat("tree", color=(0.30, 0.45, 0.28), roughness=0.95)
 
 inst(_dorm_court_tree, at=[
-  (104, -40, 0), (110, -30, 0), (101, -23, 0),
-  (104, -100, 0), (110, -90, 0), (101, -83, 0),
-  (104, -160, 0), (110, -150, 0), (101, -143, 0),
+  (82, -174, 0), (76, -164, 0), (85, -157, 0),
+  (82, -112, 0), (76, -102, 0), (85, -95, 0),
+  (82, -32, 0), (76, -22, 0), (85, -15, 0),
 ])
 
 _dorm_court_hedge = box(0.8, 24, 0.8)
   | align_z0(0.5)
   | mat("hedge", color=(0.30, 0.46, 0.28), roughness=0.95)
 
-inst(_dorm_court_hedge, at=[(114, -32, 0), (114, -92, 0), (114, -152, 0)])
+inst(_dorm_court_hedge, at=[(72, -166, 0), (72, -104, 0), (72, -24, 0)])
 
 # ---------- all-C dorm detail (ticket 01) ----------
 # The A pass already gave every body 7 window bays per floor, solar arrays,
@@ -3043,87 +3062,98 @@ def dorm_c_parapet_coping(cy)=box(45.8, 0.32, 0.10)
   | add(box(0.32, 12.7, 0.10) | align_z0(24.58) | move(177.34, cy, 0)
       | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS), at=(0, 0, 0))
 
-dorm_c_stair_tower_0 = dorm_c_stair_tower(110) | move(-62, -122, 0)
-dorm_c_stair_tower_1 = dorm_c_stair_tower(70) | move(-62, -122, 0)
-dorm_c_stair_tower_2 = dorm_c_stair_tower(50) | move(-62, -122, 0)
-dorm_c_stair_tower_3 = dorm_c_stair_tower(10) | move(-62, -122, 0)
-dorm_c_stair_tower_4 = dorm_c_stair_tower(-10) | move(-62, -122, 0)
-dorm_c_stair_tower_5 = dorm_c_stair_tower(-50) | move(-62, -122, 0)
-dorm_c_stair_tower_6 = dorm_c_stair_tower(-72) | move(-62, -122, 0)
-dorm_c_stair_tower_7 = dorm_c_stair_tower(-90) | move(-62, -122, 0)
-dorm_c_stair_win_0 = dorm_c_stair_win(110) | move(-62, -122, 0)
-dorm_c_stair_win_1 = dorm_c_stair_win(70) | move(-62, -122, 0)
-dorm_c_stair_win_2 = dorm_c_stair_win(50) | move(-62, -122, 0)
-dorm_c_stair_win_3 = dorm_c_stair_win(10) | move(-62, -122, 0)
-dorm_c_stair_win_4 = dorm_c_stair_win(-10) | move(-62, -122, 0)
-dorm_c_stair_win_5 = dorm_c_stair_win(-50) | move(-62, -122, 0)
-dorm_c_stair_win_6 = dorm_c_stair_win(-72) | move(-62, -122, 0)
-dorm_c_stair_win_7 = dorm_c_stair_win(-90) | move(-62, -122, 0)
-dorm_c_corridor_rail_0 = dorm_c_corridor_rail(110, 1) | move(-62, -122, 0)
-dorm_c_corridor_rail_1 = dorm_c_corridor_rail(70, -1) | move(-62, -122, 0)
-dorm_c_corridor_rail_2 = dorm_c_corridor_rail(50, 1) | move(-62, -122, 0)
-dorm_c_corridor_rail_3 = dorm_c_corridor_rail(10, -1) | move(-62, -122, 0)
-dorm_c_corridor_rail_4 = dorm_c_corridor_rail(-10, 1) | move(-62, -122, 0)
-dorm_c_corridor_rail_5 = dorm_c_corridor_rail(-50, -1) | move(-62, -122, 0)
-dorm_c_corridor_rail_6 = dorm_c_corridor_rail(-72, 1) | move(-62, -122, 0)
-dorm_c_corridor_rail_7 = dorm_c_corridor_rail(-90, 1) | move(-62, -122, 0)
-dorm_c_band_seam_0 = dorm_c_band_seam(110) | move(-62, -122, 0)
-dorm_c_band_seam_1 = dorm_c_band_seam(70) | move(-62, -122, 0)
-dorm_c_band_seam_2 = dorm_c_band_seam(50) | move(-62, -122, 0)
-dorm_c_band_seam_3 = dorm_c_band_seam(10) | move(-62, -122, 0)
-dorm_c_band_seam_4 = dorm_c_band_seam(-10) | move(-62, -122, 0)
-dorm_c_band_seam_5 = dorm_c_band_seam(-50) | move(-62, -122, 0)
-dorm_c_band_seam_6 = dorm_c_band_seam(-72) | move(-62, -122, 0)
-dorm_c_band_seam_7 = dorm_c_band_seam(-90) | move(-62, -122, 0)
-dorm_c_wall_seam_0 = dorm_c_wall_seam(110) | move(-62, -122, 0)
-dorm_c_wall_seam_1 = dorm_c_wall_seam(70) | move(-62, -122, 0)
-dorm_c_wall_seam_2 = dorm_c_wall_seam(50) | move(-62, -122, 0)
-dorm_c_wall_seam_3 = dorm_c_wall_seam(10) | move(-62, -122, 0)
-dorm_c_wall_seam_4 = dorm_c_wall_seam(-10) | move(-62, -122, 0)
-dorm_c_wall_seam_5 = dorm_c_wall_seam(-50) | move(-62, -122, 0)
-dorm_c_wall_seam_6 = dorm_c_wall_seam(-72) | move(-62, -122, 0)
-dorm_c_wall_seam_7 = dorm_c_wall_seam(-90) | move(-62, -122, 0)
-dorm_c_ac_0 = dorm_c_ac(110) | move(-62, -122, 0)
-dorm_c_ac_1 = dorm_c_ac(70) | move(-62, -122, 0)
-dorm_c_ac_2 = dorm_c_ac(50) | move(-62, -122, 0)
-dorm_c_ac_3 = dorm_c_ac(10) | move(-62, -122, 0)
-dorm_c_ac_4 = dorm_c_ac(-10) | move(-62, -122, 0)
-dorm_c_ac_5 = dorm_c_ac(-50) | move(-62, -122, 0)
-dorm_c_ac_6 = dorm_c_ac(-72) | move(-62, -122, 0)
-dorm_c_ac_7 = dorm_c_ac(-90) | move(-62, -122, 0)
-dorm_c_downpipe_0 = dorm_c_downpipe(110) | move(-62, -122, 0)
-dorm_c_downpipe_1 = dorm_c_downpipe(70) | move(-62, -122, 0)
-dorm_c_downpipe_2 = dorm_c_downpipe(50) | move(-62, -122, 0)
-dorm_c_downpipe_3 = dorm_c_downpipe(10) | move(-62, -122, 0)
-dorm_c_downpipe_4 = dorm_c_downpipe(-10) | move(-62, -122, 0)
-dorm_c_downpipe_5 = dorm_c_downpipe(-50) | move(-62, -122, 0)
-dorm_c_downpipe_6 = dorm_c_downpipe(-72) | move(-62, -122, 0)
-dorm_c_downpipe_7 = dorm_c_downpipe(-90) | move(-62, -122, 0)
-dorm_c_entry_canopy_0 = dorm_c_entry_canopy(110) | move(-62, -122, 0)
-dorm_c_entry_canopy_1 = dorm_c_entry_canopy(70) | move(-62, -122, 0)
-dorm_c_entry_canopy_2 = dorm_c_entry_canopy(50) | move(-62, -122, 0)
-dorm_c_entry_canopy_3 = dorm_c_entry_canopy(10) | move(-62, -122, 0)
-dorm_c_entry_canopy_4 = dorm_c_entry_canopy(-10) | move(-62, -122, 0)
-dorm_c_entry_canopy_5 = dorm_c_entry_canopy(-50) | move(-62, -122, 0)
-dorm_c_entry_canopy_6 = dorm_c_entry_canopy(-72) | move(-62, -122, 0)
-dorm_c_entry_canopy_7 = dorm_c_entry_canopy(-90) | move(-62, -122, 0)
-dorm_c_entry_step_0 = dorm_c_entry_step(110) | move(-62, -122, 0)
-dorm_c_entry_step_1 = dorm_c_entry_step(70) | move(-62, -122, 0)
-dorm_c_entry_step_2 = dorm_c_entry_step(50) | move(-62, -122, 0)
-dorm_c_entry_step_3 = dorm_c_entry_step(10) | move(-62, -122, 0)
-dorm_c_entry_step_4 = dorm_c_entry_step(-10) | move(-62, -122, 0)
-dorm_c_entry_step_5 = dorm_c_entry_step(-50) | move(-62, -122, 0)
-dorm_c_entry_step_6 = dorm_c_entry_step(-72) | move(-62, -122, 0)
-dorm_c_entry_step_7 = dorm_c_entry_step(-90) | move(-62, -122, 0)
-dorm_c_parapet_coping_0 = dorm_c_parapet_coping(110) | move(-62, -122, 0)
-dorm_c_parapet_coping_1 = dorm_c_parapet_coping(70) | move(-62, -122, 0)
-dorm_c_parapet_coping_2 = dorm_c_parapet_coping(50) | move(-62, -122, 0)
-dorm_c_parapet_coping_3 = dorm_c_parapet_coping(10) | move(-62, -122, 0)
-dorm_c_parapet_coping_4 = dorm_c_parapet_coping(-10) | move(-62, -122, 0)
-dorm_c_parapet_coping_5 = dorm_c_parapet_coping(-50) | move(-62, -122, 0)
-dorm_c_parapet_coping_6 = dorm_c_parapet_coping(-72) | move(-62, -122, 0)
-dorm_c_parapet_coping_7 = dorm_c_parapet_coping(-90) | move(-62, -122, 0)
+# Ticket 03: the C kit follows each body to its new row slot and is mirrored
+# in x about the body centre (x=93) so the stair/entry end faces the east
+# courtyard mouth instead of the west connector.
+dorm_c_stair_tower_0 = dorm_c_stair_tower(-90) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_tower_1 = dorm_c_stair_tower((-62)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_tower_2 = dorm_c_stair_tower((-26)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_tower_3 = dorm_c_stair_tower(0) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_tower_4 = dorm_c_stair_tower(36) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_tower_5 = dorm_c_stair_tower(80) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_tower_6 = dorm_c_stair_tower(116) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_tower_7 = dorm_c_stair_tower(134) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
 
+dorm_c_stair_win_0 = dorm_c_stair_win((-90)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_win_1 = dorm_c_stair_win((-62)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_win_2 = dorm_c_stair_win((-26)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_win_3 = dorm_c_stair_win(0) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_win_4 = dorm_c_stair_win(36) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_win_5 = dorm_c_stair_win(80) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_win_6 = dorm_c_stair_win(116) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_stair_win_7 = dorm_c_stair_win(134) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+
+dorm_c_corridor_rail_0 = dorm_c_corridor_rail((-90), 1) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_corridor_rail_1 = dorm_c_corridor_rail((-62), 1) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_corridor_rail_2 = dorm_c_corridor_rail((-26), -1) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_corridor_rail_3 = dorm_c_corridor_rail(0, 1) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_corridor_rail_4 = dorm_c_corridor_rail(36, -1) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_corridor_rail_5 = dorm_c_corridor_rail(80, 1) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_corridor_rail_6 = dorm_c_corridor_rail(116, -1) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_corridor_rail_7 = dorm_c_corridor_rail(134, 1) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+
+dorm_c_band_seam_0 = dorm_c_band_seam((-90)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_band_seam_1 = dorm_c_band_seam((-62)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_band_seam_2 = dorm_c_band_seam((-26)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_band_seam_3 = dorm_c_band_seam(0) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_band_seam_4 = dorm_c_band_seam(36) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_band_seam_5 = dorm_c_band_seam(80) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_band_seam_6 = dorm_c_band_seam(116) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_band_seam_7 = dorm_c_band_seam(134) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+
+dorm_c_wall_seam_0 = dorm_c_wall_seam((-90)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_wall_seam_1 = dorm_c_wall_seam((-62)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_wall_seam_2 = dorm_c_wall_seam((-26)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_wall_seam_3 = dorm_c_wall_seam(0) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_wall_seam_4 = dorm_c_wall_seam(36) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_wall_seam_5 = dorm_c_wall_seam(80) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_wall_seam_6 = dorm_c_wall_seam(116) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_wall_seam_7 = dorm_c_wall_seam(134) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+
+dorm_c_ac_0 = dorm_c_ac((-90)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_ac_1 = dorm_c_ac((-62)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_ac_2 = dorm_c_ac((-26)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_ac_3 = dorm_c_ac(0) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_ac_4 = dorm_c_ac(36) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_ac_5 = dorm_c_ac(80) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_ac_6 = dorm_c_ac(116) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_ac_7 = dorm_c_ac(134) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+
+dorm_c_downpipe_0 = dorm_c_downpipe((-90)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_downpipe_1 = dorm_c_downpipe((-62)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_downpipe_2 = dorm_c_downpipe((-26)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_downpipe_3 = dorm_c_downpipe(0) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_downpipe_4 = dorm_c_downpipe(36) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_downpipe_5 = dorm_c_downpipe(80) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_downpipe_6 = dorm_c_downpipe(116) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_downpipe_7 = dorm_c_downpipe(134) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+
+dorm_c_entry_canopy_0 = dorm_c_entry_canopy((-90)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_canopy_1 = dorm_c_entry_canopy((-62)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_canopy_2 = dorm_c_entry_canopy((-26)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_canopy_3 = dorm_c_entry_canopy(0) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_canopy_4 = dorm_c_entry_canopy(36) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_canopy_5 = dorm_c_entry_canopy(80) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_canopy_6 = dorm_c_entry_canopy(116) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_canopy_7 = dorm_c_entry_canopy(134) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+
+dorm_c_entry_step_0 = dorm_c_entry_step((-90)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_step_1 = dorm_c_entry_step((-62)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_step_2 = dorm_c_entry_step((-26)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_step_3 = dorm_c_entry_step(0) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_step_4 = dorm_c_entry_step(36) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_step_5 = dorm_c_entry_step(80) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_step_6 = dorm_c_entry_step(116) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_entry_step_7 = dorm_c_entry_step(134) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+
+dorm_c_parapet_coping_0 = dorm_c_parapet_coping((-90)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_parapet_coping_1 = dorm_c_parapet_coping((-62)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_parapet_coping_2 = dorm_c_parapet_coping((-26)) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_parapet_coping_3 = dorm_c_parapet_coping(0) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_parapet_coping_4 = dorm_c_parapet_coping(36) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_parapet_coping_5 = dorm_c_parapet_coping(80) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_parapet_coping_6 = dorm_c_parapet_coping(116) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
+dorm_c_parapet_coping_7 = dorm_c_parapet_coping(134) | move(-62, -122, 0) | scale(-1, 1, 1) | move(186, 0, 0)
 # ---------- canteens ----------
 # Only the interior photo and the site plan are available, so the exterior
 # stays schematic: regular window frames, entrance canopy + steps, roof parapet
@@ -3132,34 +3162,34 @@ dorm_c_parapet_coping_7 = dorm_c_parapet_coping(-90) | move(-62, -122, 0)
 canteen = box(24, 28, 9)
   | align_z0(0.5)
   | move(104, 15, 0)
-  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-46, -210, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-16, -79, 0)
 
 canteen_bands = box(24.8, 28.8, 0.8)
   | align_z0(3.5)
   | move(104, 15, 0)
   | array(2, (0, 0, 3.5))
-  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6) | move(-46, -210, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6) | move(-16, -79, 0)
 
 canteen_roof = box(25, 29, 0.6)
   | align_z0(9.5)
   | move(104, 15, 0)
-  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-46, -210, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-16, -79, 0)
 
 canteen_wing = box(12, 18, 9)
   | align_z0(0.5)
   | move(87, 27, 0)
-  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-46, -210, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(19, -91, 0)
 
 canteen_wing_bands = box(12.8, 18.8, 0.8)
   | align_z0(3.5)
   | move(87, 27, 0)
   | array(2, (0, 0, 3.5))
-  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6) | move(-46, -210, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6) | move(19, -91, 0)
 
 canteen_wing_roof = box(13, 19, 0.6)
   | align_z0(9.5)
   | move(87, 27, 0)
-  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-46, -210, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(19, -91, 0)
 
 # inferred ribbon windows: 2 storeys on the south/east faces, 2 on the wing,
 # 2 on the detached third canteen
@@ -3168,74 +3198,74 @@ _canteen_frame = a_win_frame(2.2, 1.8)
 _canteen_glass = a_win_glass(2.2, 1.8)
   | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
 
-inst(_canteen_frame, at=[((93.5+3*i)+(-46), -209.06, 1.2) for i in range(8)],
+inst(_canteen_frame, at=[(77.5+3*i, -78.06, 1.2) for i in range(8)],
   rot=[(0, 0, 180) for i in range(8)], name="canteen_win_frame_s0")
-inst(_canteen_frame, at=[((93.5+3*i)+(-46), -209.06, 5.0) for i in range(8)],
+inst(_canteen_frame, at=[(77.5+3*i, -78.06, 5.0) for i in range(8)],
   rot=[(0, 0, 180) for i in range(8)], name="canteen_win_frame_s1")
-inst(_canteen_frame, at=[(70.06, (5+5*i)+(-210), 1.2) for i in range(5)],
+inst(_canteen_frame, at=[(100.06, -74+5*i, 1.2) for i in range(5)],
   rot=[(0, 0, -90) for i in range(5)], name="canteen_win_frame_e0")
-inst(_canteen_frame, at=[(70.06, (5+5*i)+(-210), 5.0) for i in range(5)],
+inst(_canteen_frame, at=[(100.06, -74+5*i, 5.0) for i in range(5)],
   rot=[(0, 0, -90) for i in range(5)], name="canteen_win_frame_e1")
-inst(_canteen_frame, at=[((83+3.5*i)+(-46), -192.06, 1.2) for i in range(3)],
+inst(_canteen_frame, at=[(102+3.5*i, -73.06, 1.2) for i in range(3)],
   rot=[(0, 0, 180) for i in range(3)], name="canteen_win_frame_wing0")
-inst(_canteen_frame, at=[((83+3.5*i)+(-46), -192.06, 5.0) for i in range(3)],
+inst(_canteen_frame, at=[(102+3.5*i, -73.06, 5.0) for i in range(3)],
   rot=[(0, 0, 180) for i in range(3)], name="canteen_win_frame_wing1")
-inst(_canteen_frame, at=[((98+4*i)+(-46), -224.06, 1.2) for i in range(4)],
+inst(_canteen_frame, at=[(78+4*i, 28.06, 1.2) for i in range(4)],
   rot=[(0, 0, 180) for i in range(4)], name="canteen_win_frame_30")
-inst(_canteen_frame, at=[((98+4*i)+(-46), -224.06, 4.2) for i in range(4)],
+inst(_canteen_frame, at=[(78+4*i, 28.06, 4.2) for i in range(4)],
   rot=[(0, 0, 180) for i in range(4)], name="canteen_win_frame_31")
 
-inst(_canteen_glass, at=[((93.5+3*i)+(-46), -209.06, 1.2) for i in range(8)],
+inst(_canteen_glass, at=[(77.5+3*i, -78.06, 1.2) for i in range(8)],
   rot=[(0, 0, 180) for i in range(8)], name="canteen_win_glass_s0")
-inst(_canteen_glass, at=[((93.5+3*i)+(-46), -209.06, 5.0) for i in range(8)],
+inst(_canteen_glass, at=[(77.5+3*i, -78.06, 5.0) for i in range(8)],
   rot=[(0, 0, 180) for i in range(8)], name="canteen_win_glass_s1")
-inst(_canteen_glass, at=[(70.06, (5+5*i)+(-210), 1.2) for i in range(5)],
+inst(_canteen_glass, at=[(100.06, -74+5*i, 1.2) for i in range(5)],
   rot=[(0, 0, -90) for i in range(5)], name="canteen_win_glass_e0")
-inst(_canteen_glass, at=[(70.06, (5+5*i)+(-210), 5.0) for i in range(5)],
+inst(_canteen_glass, at=[(100.06, -74+5*i, 5.0) for i in range(5)],
   rot=[(0, 0, -90) for i in range(5)], name="canteen_win_glass_e1")
-inst(_canteen_glass, at=[((83+3.5*i)+(-46), -192.06, 1.2) for i in range(3)],
+inst(_canteen_glass, at=[(102+3.5*i, -73.06, 1.2) for i in range(3)],
   rot=[(0, 0, 180) for i in range(3)], name="canteen_win_glass_wing0")
-inst(_canteen_glass, at=[((83+3.5*i)+(-46), -192.06, 5.0) for i in range(3)],
+inst(_canteen_glass, at=[(102+3.5*i, -73.06, 5.0) for i in range(3)],
   rot=[(0, 0, 180) for i in range(3)], name="canteen_win_glass_wing1")
-inst(_canteen_glass, at=[((98+4*i)+(-46), -224.06, 1.2) for i in range(4)],
+inst(_canteen_glass, at=[(78+4*i, 28.06, 1.2) for i in range(4)],
   rot=[(0, 0, 180) for i in range(4)], name="canteen_win_glass_30")
-inst(_canteen_glass, at=[((98+4*i)+(-46), -224.06, 4.2) for i in range(4)],
+inst(_canteen_glass, at=[(78+4*i, 28.06, 4.2) for i in range(4)],
   rot=[(0, 0, 180) for i in range(4)], name="canteen_win_glass_31")
 
 # simplified west-face entrance: canopy, posts, glass door, steps (schematic)
 canteen_canopy = box(4, 8, 0.3)
   | align_z0(3.6)
   | move(90, 9, 0)
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-46, -210, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-16, -79, 0)
 
 canteen_canopy_glass = a_canopy_glass(3.4, 7.2)
   | align_z0(3.92)
   | move(90, 9, 0)
-  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4) | move(-46, -210, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4) | move(-16, -79, 0)
 
 canteen_canopy_post = box(0.2, 0.2, 3.1)
   | align_z0(0.5)
   | move(88.3, 5.4, 0)
   | array(2, (0, 7.2, 0))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-46, -210, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-16, -79, 0)
 
 canteen_door = box(0.3, 4, 2.8)
   | align_z0(0.5)
   | move(91.9, 9, 0)
-  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4) | move(-46, -210, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4) | move(-16, -79, 0)
 
 canteen_steps = box(0.45, 4, 0.15)
   | align_z0(0.5)
   | move(92.15, 9, 0)
   | add(box(0.45, 4, 0.15) | align_z0(0.35) | move(92.60, 9, 0), at=(0, 0, 0))
   | add(box(0.45, 4, 0.15) | align_z0(0.20) | move(93.05, 9, 0), at=(0, 0, 0))
-  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-46, -210, 0)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-16, -79, 0)
 
 canteen_roof_ac = box(2, 1.5, 0.8)
   | align_z0(9.5)
   | move(98, 8, 0)
   | array(3, (6, 6, 0))
-  | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(-46, -210, 0)
+  | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(-16, -79, 0)
 
 # stainless exhaust hood/duct on the main roof (inferred kitchen plant)
 canteen_roof_hood = box(2.2, 1.4, 1.2)
@@ -3243,7 +3273,7 @@ canteen_roof_hood = box(2.2, 1.4, 1.2)
   | add(box(1.0, 1.0, 1.6) | align_z0(11.0), at=(0.4, 0.0, 0))
   | add(cyl(0.55, 0.5, segs=16) | align_z0(12.6), at=(0.4, 0.0, 0))
   | move(110, 20, 0)
-  | mat("steel", color=(0.72, 0.73, 0.72), metallic=0.35, roughness=0.45) | move(-46, -210, 0)
+  | mat("steel", color=(0.72, 0.73, 0.72), metallic=0.35, roughness=0.45) | move(-16, -79, 0)
 
 # low white parapet around each roof
 canteen_parapet = box(25, 0.2, 0.5)
@@ -3252,7 +3282,7 @@ canteen_parapet = box(25, 0.2, 0.5)
   | add(box(25, 0.2, 0.5) | align_z0(10.1) | move(104, 29.3, 0), at=(0, 0, 0))
   | add(box(0.2, 28.8, 0.5) | align_z0(10.1) | move(91.6, 15, 0), at=(0, 0, 0))
   | add(box(0.2, 28.8, 0.5) | align_z0(10.1) | move(116.4, 15, 0), at=(0, 0, 0))
-  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-46, -210, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-16, -79, 0)
 
 canteen_wing_parapet = box(13, 0.2, 0.5)
   | align_z0(10.1)
@@ -3260,33 +3290,33 @@ canteen_wing_parapet = box(13, 0.2, 0.5)
   | add(box(13, 0.2, 0.5) | align_z0(10.1) | move(87, 36.3, 0), at=(0, 0, 0))
   | add(box(0.2, 18.8, 0.5) | align_z0(10.1) | move(80.6, 27, 0), at=(0, 0, 0))
   | add(box(0.2, 18.8, 0.5) | align_z0(10.1) | move(93.4, 27, 0), at=(0, 0, 0))
-  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-46, -210, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(19, -91, 0)
 
 canteen_wing_roof_ac = a_roof_ac()
   | move(85, 31, 9.5)
   | add(a_roof_ac() | move(89, 32, 9.5), at=(0, 0, 0))
-  | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(-46, -210, 0)
+  | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(19, -91, 0)
 
 canteen3 = box(16, 12, 7)
   | align_z0(0.5)
   | move(104, -8, 0)
-  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-20, 27, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-20, 42, 0)
 
 canteen3_roof = box(17, 13, 0.6)
   | align_z0(7.5)
   | move(104, -8, 0)
-  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-20, 27, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(-20, 42, 0)
 
 canteen3_roof_ac = box(2, 1.5, 0.8)
   | align_z0(7.5)
   | move(105, -6, 0)
-  | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(-20, 27, 0)
+  | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(-20, 42, 0)
 
 canteen3_roof_hood = box(1.2, 1.0, 0.8)
   | align_z0(7.8)
   | add(cyl(0.4, 1.0, segs=16) | align_z0(8.6), at=(0, 0, 0))
   | move(106, -10, 0)
-  | mat("steel", color=(0.72, 0.73, 0.72), metallic=0.35, roughness=0.45) | move(-20, 27, 0)
+  | mat("steel", color=(0.72, 0.73, 0.72), metallic=0.35, roughness=0.45) | move(-20, 42, 0)
 
 canteen3_parapet = box(17, 0.2, 0.5)
   | align_z0(8.1)
@@ -3294,7 +3324,7 @@ canteen3_parapet = box(17, 0.2, 0.5)
   | add(box(17, 0.2, 0.5) | align_z0(8.1) | move(104, -1.7, 0), at=(0, 0, 0))
   | add(box(0.2, 12.8, 0.5) | align_z0(8.1) | move(95.6, -8, 0), at=(0, 0, 0))
   | add(box(0.2, 12.8, 0.5) | align_z0(8.1) | move(112.4, -8, 0), at=(0, 0, 0))
-  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-20, 27, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-20, 42, 0)
 
 # ---------- all-C canteen detail (ticket 01) ----------
 # The exterior has no close-up photo, so this kit stays with the documented
@@ -3422,34 +3452,34 @@ canteen3_c_window_mullion = box(0.06, 0.16, 1.62)
   | move(98, -14.10, 0)
   | array(4, (4, 0, 0))
   | add(box(0.06, 0.16, 1.62) | align_z0(4.29) | move(98, -14.10, 0) | array(4, (4, 0, 0)), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-20, 27, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-20, 42, 0)
 
 canteen3_c_window_transom = box(2.1, 0.16, 0.06)
   | align_z0(2.0)
   | move(98, -14.12, 0)
   | array(4, (4, 0, 0))
   | add(box(2.1, 0.16, 0.06) | align_z0(5.0) | move(98, -14.12, 0) | array(4, (4, 0, 0)), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-20, 27, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-20, 42, 0)
 
 canteen3_c_window_sill = box(2.4, 0.18, 0.10)
   | align_z0(1.10)
   | move(98, -14.08, 0)
   | array(4, (4, 0, 0))
   | add(box(2.4, 0.18, 0.10) | align_z0(4.10) | move(98, -14.08, 0) | array(4, (4, 0, 0)), at=(0, 0, 0))
-  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-20, 27, 0)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-20, 42, 0)
 
 canteen3_c_wall_seam = box(0.05, 0.08, 6.9)
   | align_z0(0.5)
   | move(97, -14.14, 0)
   | array(4, (4, 0, 0))
   | add(box(16.2, 0.08, 0.05) | align_z0(3.4) | move(104, -14.14, 0), at=(0, 0, 0))
-  | mat("wall_seam", color=(0.86, 0.85, 0.82), roughness=0.8) | move(-20, 27, 0)
+  | mat("wall_seam", color=(0.86, 0.85, 0.82), roughness=0.8) | move(-20, 42, 0)
 
 canteen3_c_downpipe = cyl(0.09, 7.2, segs=10)
   | align_z0(0.5)
   | move(95.7, -14.0, 0)
   | add(cyl(0.09, 7.2, segs=10) | align_z0(0.5) | move(112.3, -2.0, 0), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-20, 27, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-20, 42, 0)
 
 canteen3_c_entry_canopy = box(4.2, 2.4, 0.18)
   | align_z0(3.35)
@@ -3458,20 +3488,20 @@ canteen3_c_entry_canopy = box(4.2, 2.4, 0.18)
   | add(box(0.16, 0.16, 2.85) | align_z0(0.5) | move(105.8, -16.1, 0), at=(0, 0, 0))
   | add(box(4.0, 2.2, 0.06) | align_z0(3.53) | move(104, -15.2, 0)
       | mat("glass", color=(0.34, 0.48, 0.54), roughness=0.4), at=(0, 0, 0))
-  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-20, 27, 0)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-20, 42, 0)
 
 canteen3_c_entry_step = box(1.2, 3.4, 0.16)
   | align_z0(0.5)
   | move(103.6, -14.6, 0)
   | add(box(1.2, 3.4, 0.16) | align_z0(0.34) | move(102.4, -14.6, 0), at=(0, 0, 0))
   | add(box(1.2, 3.4, 0.16) | align_z0(0.18) | move(101.2, -14.6, 0), at=(0, 0, 0))
-  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-20, 27, 0)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-20, 42, 0)
 
 canteen3_c_roof_vent = box(0.9, 0.9, 0.8)
   | align_z0(8.0)
   | move(109, -6, 0)
   | add(cyl(0.42, 0.3, segs=16) | align_z0(8.8) | move(109, -6, 0), at=(0, 0, 0))
-  | mat("steel", color=(0.72, 0.73, 0.72), metallic=0.35, roughness=0.45) | move(-20, 27, 0)
+  | mat("steel", color=(0.72, 0.73, 0.72), metallic=0.35, roughness=0.45) | move(-20, 42, 0)
 
 # ---------- east / west gates ----------
 # Ticket 01: east gate on the official plan's east boundary at y=-62, west
@@ -3710,30 +3740,30 @@ west_gate_lamp = box(0.30, 0.42, 0.42)
 gym = box(70, 55, 16)
   | align_z0(0.5)
   | move(25, -95, 0)
-  | mat("wall_gray", color=(0.80, 0.80, 0.78), roughness=0.8) | move(-4, -11, 0)
+  | mat("wall_gray", color=(0.80, 0.80, 0.78), roughness=0.8) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_base = box(71, 56, 1.4)
   | align_z0(0.5)
   | move(25, -95, 0)
-  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6) | move(-4, -11, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_glass = box(60, 1, 12.1)
   | align_z0(1.9)
   | move(25, -67.6, 0)
-  | mat("gym_glass", color=(0.30, 0.45, 0.50), metallic=0.2, roughness=0.4) | move(-4, -11, 0)
+  | mat("gym_glass", color=(0.30, 0.45, 0.50), metallic=0.2, roughness=0.4) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_ribs = box(0.4, 0.6, 12.1)
   | align_z0(1.9)
   | move(-3, -67.0, 0)
   | array(12, (5, 0, 0))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # three green horizontal bands on the full-height glass curtain wall
 gym_green_band = box(60, 0.18, 0.5)
   | align_z0(4)
   | move(25, -66.8, 0)
   | array(3, (0, 0, 4))
-  | mat("gym_green", color=(0.30, 0.55, 0.42), roughness=0.65) | move(-4, -11, 0)
+  | mat("gym_green", color=(0.30, 0.55, 0.42), roughness=0.65) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # entrance: three broad steps and a dark-glass door strip at the top step
 gym_steps = box(24, 1.3, 0.32)
@@ -3741,18 +3771,18 @@ gym_steps = box(24, 1.3, 0.32)
   | move(25, -66.55, 0)
   | add(box(24, 1.3, 0.32) | align_z0(0.77) | move(25, -65.25, 0), at=(0, 0, 0))
   | add(box(24, 1.3, 0.32) | align_z0(0.46) | move(25, -63.95, 0), at=(0, 0, 0))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_door = box(10, 0.2, 3.4)
   | align_z0(1.5)
   | move(25, -66.55, 0)
-  | mat("glass", color=(0.22, 0.34, 0.38), metallic=0.2, roughness=0.35) | move(-4, -11, 0)
+  | mat("glass", color=(0.22, 0.34, 0.38), metallic=0.2, roughness=0.35) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # extended cantilever roof: north edge at -60.5 (7 m overhang toward the plaza)
 gym_roof = box(80, 66, 1.5)
   | align_z0(16.5)
   | move(25, -93.5, 0)
-  | mat("roof", color=(0.78, 0.78, 0.76), roughness=0.75) | move(-4, -11, 0)
+  | mat("roof", color=(0.78, 0.78, 0.76), roughness=0.75) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # wave eave: five fascia segments, low in the middle and rising at both ends,
 # on the front (north) and back (south) long edges so the wave reads from any view
@@ -3763,7 +3793,7 @@ gym_fascia_n = box(16.2, 1.4, 1.4)
   | add(box(16.2, 1.4, 1.4) | align_z0(17.1), at=(47.85, 0, 0))
   | add(box(16.2, 1.4, 1.4) | align_z0(17.8), at=(63.8, 0, 0))
   | move(-7.1, -60.5, 0)
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_fascia_s = box(16.2, 1.4, 1.4)
   | align_z0(17.8)
@@ -3772,7 +3802,7 @@ gym_fascia_s = box(16.2, 1.4, 1.4)
   | add(box(16.2, 1.4, 1.4) | align_z0(17.1), at=(47.85, 0, 0))
   | add(box(16.2, 1.4, 1.4) | align_z0(17.8), at=(63.8, 0, 0))
   | move(-7.1, -126.5, 0)
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # white top chord over the eave, following the same wave
 gym_truss_top = box(16.2, 0.45, 0.45)
@@ -3787,7 +3817,7 @@ gym_truss_top = box(16.2, 0.45, 0.45)
   | add(box(16.2, 0.45, 0.45) | align_z0(19.8), at=(47.85, -66, 0))
   | add(box(16.2, 0.45, 0.45) | align_z0(20.6), at=(63.8, -66, 0))
   | move(-7.1, -60.2, 0)
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # triangulated eave truss: alternating diagonals between the fascia and top chord
 gym_eave_truss = box(0.35, 0.35, 3.6)
@@ -3810,24 +3840,25 @@ gym_eave_truss = box(0.35, 0.35, 3.6)
   | add(box(0.35, 0.35, 3.6) | rot(0, 45, 0) | move(43, -126.2, 19.2), at=(0, 0, 0))
   | add(box(0.35, 0.35, 3.6) | rot(0, -45, 0) | move(52, -126.2, 19.2), at=(0, 0, 0))
   | add(box(0.35, 0.35, 3.6) | rot(0, 45, 0) | move(61, -126.2, 19.2), at=(0, 0, 0))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # roof beams over the hall (kept from P0)
 gym_truss = box(0.4, 58, 0.4)
   | align_z0(16.2)
   | move(-5, -95, 0)
   | array(7, (10, 0, 0))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_sign = box(1.4, 0.15, 1.8)
   | align_z0(11.5)
   | move(18, -66.5, 0)
   | array(3, (2.6, 0, 0))
-  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6) | move(-4, -11, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # A-level glass/eave detail from the 2026 video: slanted mullions, horizontal
 # transoms, a grey louver band over the glass, triangular eave outriggers and
-# metal roof ribs. The P0 massing, wave fascia and pool stay unchanged.
+# metal roof ribs. Ticket 03 rotates this whole kit -90 deg with the massing
+# so the wave eave/glass face east; the pool stays south and unrotated.
 _gym_diag_l = box(0.16, 0.22, 10.6)
   | rot(0, -12, 0)
   | align_z0(2.0)
@@ -3835,7 +3866,7 @@ _gym_diag_l = box(0.16, 0.22, 10.6)
   | array(5, (5, 0, 0))
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
-gym_mullion_diag_l = _gym_diag_l | move(-4, -11, 0)
+gym_mullion_diag_l = _gym_diag_l | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 _gym_diag_r = box(0.16, 0.22, 10.6)
   | rot(0, 12, 0)
@@ -3844,24 +3875,24 @@ _gym_diag_r = box(0.16, 0.22, 10.6)
   | array(5, (5, 0, 0))
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
-gym_mullion_diag_r = _gym_diag_r | move(-4, -11, 0)
+gym_mullion_diag_r = _gym_diag_r | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_transom = box(60, 0.18, 0.18)
   | align_z0(6.0)
   | move(25, -67.0, 0)
   | array(2, (0, 0, 3.8))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_louver_band = box(60, 0.30, 2.45)
   | align_z0(14.0)
   | move(25, -67.0, 0)
-  | mat("louver", color=(0.52, 0.55, 0.56), roughness=0.65) | move(-4, -11, 0)
+  | mat("louver", color=(0.52, 0.55, 0.56), roughness=0.65) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_louver_slats = box(60, 0.36, 0.14)
   | align_z0(14.15)
   | move(25, -67.05, 0)
   | array(6, (0, 0, 0.33))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 _gym_outrigger = box(0.22, 6.4, 0.22)
   | align_z0(20.2)
@@ -3872,29 +3903,29 @@ _gym_outrigger = box(0.22, 6.4, 0.22)
 
 gym_eave_frame_n = _gym_outrigger
   | move(-5, 0, 0)
-  | array(7, (10, 0, 0)) | move(-4, -11, 0)
+  | array(7, (10, 0, 0)) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_eave_frame_s = _gym_outrigger
   | move(-5, -59.6, 0)
-  | array(7, (10, 0, 0)) | move(-4, -11, 0)
+  | array(7, (10, 0, 0)) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_roof_ribs = box(0.08, 64, 0.08)
   | align_z0(18.0)
   | move(-14, -93.5, 0)
   | array(20, (4, 0, 0))
-  | mat("roof_rib", color=(0.78, 0.78, 0.76), roughness=0.7) | move(-4, -11, 0)
+  | mat("roof_rib", color=(0.78, 0.78, 0.76), roughness=0.7) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # flush green-glass corner bay on the north-east corner (white bands, no new mass)
 gym_corner_glass = box(0.25, 10, 12)
   | align_z0(1.9)
   | move(60.06, -72, 0)
-  | mat("green_glass", color=(0.30, 0.50, 0.48), metallic=0.2, roughness=0.35) | move(-4, -11, 0)
+  | mat("green_glass", color=(0.30, 0.50, 0.48), metallic=0.2, roughness=0.35) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_corner_band = box(0.30, 10.2, 0.35)
   | align_z0(4.0)
   | move(60.10, -72, 0)
   | array(4, (0, 0, 2.5))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 pool_deck = box(48, 28, 0.4)
   | align_z0(0.5)
@@ -3978,32 +4009,32 @@ gym_c_window_mullion = box(0.10, 0.18, 11.9)
   | align_z0(2.0)
   | move(-5, -67.42, 0)
   | array(16, (4, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-4, -11, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_window_transom = box(60, 0.18, 0.10)
   | align_z0(5.2)
   | move(25, -67.40, 0)
   | add(box(60, 0.18, 0.10) | align_z0(8.8) | move(25, -67.40, 0), at=(0, 0, 0))
   | add(box(60, 0.18, 0.10) | align_z0(12.4) | move(25, -67.40, 0), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-4, -11, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_window_sill = box(60.4, 0.26, 0.12)
   | align_z0(1.80)
   | move(25, -67.42, 0)
-  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-4, -11, 0)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_door_frame = box(0.20, 0.18, 3.4)
   | align_z0(1.5)
   | move(19.9, -66.44, 0)
   | add(box(0.20, 0.18, 3.4) | align_z0(1.5) | move(30.1, -66.44, 0), at=(0, 0, 0))
   | add(box(10.4, 0.18, 0.20) | align_z0(4.9) | move(25, -66.44, 0), at=(0, 0, 0))
-  | mat("metal", color=(0.58, 0.59, 0.60), roughness=0.35, metallic=0.65) | move(-4, -11, 0)
+  | mat("metal", color=(0.58, 0.59, 0.60), roughness=0.35, metallic=0.65) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_door_handle = box(0.06, 0.12, 0.65)
   | align_z0(2.2)
   | move(24.6, -66.30, 0)
   | add(box(0.06, 0.12, 0.65) | align_z0(2.2) | move(25.4, -66.30, 0), at=(0, 0, 0))
-  | mat("metal", color=(0.58, 0.59, 0.60), roughness=0.35, metallic=0.65) | move(-4, -11, 0)
+  | mat("metal", color=(0.58, 0.59, 0.60), roughness=0.35, metallic=0.65) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_entry_canopy = box(13, 4.2, 0.22)
   | align_z0(5.1)
@@ -4012,7 +4043,7 @@ gym_c_entry_canopy = box(13, 4.2, 0.22)
   | add(box(0.18, 0.18, 4.6) | align_z0(0.5) | move(30.5, -71.2, 0), at=(0, 0, 0))
   | add(box(12.4, 3.8, 0.06) | align_z0(5.32) | move(25, -69.6, 0)
       | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-4, -11, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_step_rail = box(0.06, 3.0, 0.06)
   | align_z0(2.62)
@@ -4022,13 +4053,13 @@ gym_c_step_rail = box(0.06, 3.0, 0.06)
   | add(box(0.06, 0.06, 0.9) | align_z0(1.75) | move(13.5, -63.9, 0), at=(0, 0, 0))
   | add(box(0.06, 0.06, 0.9) | align_z0(1.75) | move(36.5, -66.5, 0), at=(0, 0, 0))
   | add(box(0.06, 0.06, 0.9) | align_z0(1.75) | move(36.5, -63.9, 0), at=(0, 0, 0))
-  | mat("rail", color=(0.80, 0.82, 0.83), roughness=0.35, metallic=0.6) | move(-4, -11, 0)
+  | mat("rail", color=(0.80, 0.82, 0.83), roughness=0.35, metallic=0.6) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_wall_seam = box(0.05, 0.06, 1.30)
   | align_z0(0.55)
   | move(-9.5, -67.05, 0)
   | array(21, (3.5, 0, 0))
-  | mat("wall_seam", color=(0.86, 0.85, 0.82), roughness=0.8) | move(-4, -11, 0)
+  | mat("wall_seam", color=(0.86, 0.85, 0.82), roughness=0.8) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_downpipe = cyl(0.10, 15.9, segs=12)
   | align_z0(0.5)
@@ -4036,7 +4067,7 @@ gym_c_downpipe = cyl(0.10, 15.9, segs=12)
   | add(cyl(0.10, 15.9, segs=12) | align_z0(0.5) | move(56, -70.5, 0), at=(0, 0, 0))
   | add(cyl(0.10, 15.9, segs=12) | align_z0(0.5) | move(-6, -119.5, 0), at=(0, 0, 0))
   | add(cyl(0.10, 15.9, segs=12) | align_z0(0.5) | move(56, -119.5, 0), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-4, -11, 0)
+  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_wall_lamp = box(0.28, 0.42, 0.20)
   | align_z0(4.9)
@@ -4046,286 +4077,410 @@ gym_c_wall_lamp = box(0.28, 0.42, 0.20)
   | add(box(0.28, 0.42, 0.20) | align_z0(4.9) | move(30, -67.35, 0), at=(0, 0, 0))
   | add(box(0.28, 0.42, 0.20) | align_z0(4.9) | move(40, -67.35, 0), at=(0, 0, 0))
   | add(box(0.28, 0.42, 0.20) | align_z0(4.9) | move(50, -67.35, 0), at=(0, 0, 0))
-  | mat("lamp", color=(0.96, 0.93, 0.78), roughness=0.4) | move(-4, -11, 0)
+  | mat("lamp", color=(0.96, 0.93, 0.78), roughness=0.4) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 gym_c_roof_vent = box(1.4, 1.2, 1.2)
   | align_z0(18.2)
   | move(0, -95, 0)
   | add(box(1.4, 1.2, 1.2) | align_z0(18.2) | move(22, -105, 0), at=(0, 0, 0))
   | add(box(1.4, 1.2, 1.2) | align_z0(18.2) | move(44, -86, 0), at=(0, 0, 0))
-  | mat("steel", color=(0.72, 0.73, 0.72), metallic=0.35, roughness=0.45) | move(-4, -11, 0)
+  | mat("steel", color=(0.72, 0.73, 0.72), metallic=0.35, roughness=0.45) | move(-4, -11, 0) | rot(0, 0, -90) | move(127, -85, 0)
 
 # ---------- track + courts ----------
+# Ticket 03 (official plan): the track is a north-south oval west of the gym;
+# the 11 courts sit in two groups directly north of it (a west strip with the
+# large + two small courts, and an east block of 4 basketball + 4 net courts).
 track = cyl(1, 0.3, segs=72)
-  | scale(45, 30, 1)
+  | scale(30, 45, 1)
   | align_z0(0.5)
-  | move(-125, -95, 0)
-  | mat("track", color=(0.62, 0.30, 0.24), roughness=0.9) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("track", color=(0.62, 0.30, 0.24), roughness=0.9)
 
 field = cyl(1, 0.34, segs=72)
-  | scale(37, 23, 1)
+  | scale(23, 37, 1)
   | align_z0(0.5)
-  | move(-125, -95, 0)
-  | mat("field", color=(0.36, 0.55, 0.32), roughness=0.95) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("field", color=(0.36, 0.55, 0.32), roughness=0.95)
 
-field_line = box(0.4, 46, 0.06)
+field_line = box(46, 0.4, 0.06)
   | align_z0(0.85)
-  | move(-125, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
 field_circle = pipe(6, 5.7, 0.06)
   | align_z0(0.85)
-  | move(-125, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
-# six lane rings across the ~8 m track band
+# six lane rings across the ~7 m track band (N-S oval: x radius 30, y radius 45)
 track_lane_1 = pipe(1, 0.994, 0.05)
-  | scale(44, 29, 1)
+  | scale(29, 44, 1)
   | align_z0(0.82)
-  | move(-125, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
 track_lane_2 = pipe(1, 0.994, 0.05)
-  | scale(42.6, 28, 1)
+  | scale(28, 42.6, 1)
   | align_z0(0.82)
-  | move(-125, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
 track_lane_3 = pipe(1, 0.994, 0.05)
-  | scale(41.2, 27.1, 1)
+  | scale(27.1, 41.2, 1)
   | align_z0(0.82)
-  | move(-125, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
 track_lane_4 = pipe(1, 0.994, 0.05)
-  | scale(39.8, 26.2, 1)
+  | scale(26.2, 39.8, 1)
   | align_z0(0.82)
-  | move(-125, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
 track_lane_5 = pipe(1, 0.994, 0.05)
-  | scale(38.4, 25.3, 1)
+  | scale(25.3, 38.4, 1)
   | align_z0(0.82)
-  | move(-125, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
 track_lane_6 = pipe(1, 0.994, 0.05)
-  | scale(37, 24.4, 1)
+  | scale(24.4, 37, 1)
   | align_z0(0.82)
-  | move(-125, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
-# two white football goals at the field ends
-goal_w = box(0.3, 0.3, 2.4)
+# two white football goals at the north/south field ends
+goal_n = box(0.3, 0.3, 2.4)
   | align_z0(0.5)
-  | move(-159, -98.65, 0)
-  | add(box(0.3, 0.3, 2.4) | align_z0(0.5) | move(-159, -91.35, 0), at=(0, 0, 0))
-  | add(box(0.3, 7.5, 0.3) | align_z0(2.9) | move(-159, -95, 0), at=(0, 0, 0))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7) | move(56, -49, 0)
+  | move(-72.65, -167, 0)
+  | add(box(0.3, 0.3, 2.4) | align_z0(0.5) | move(-65.35, -167, 0), at=(0, 0, 0))
+  | add(box(7.5, 0.3, 0.3) | align_z0(2.9) | move(-69, -167, 0), at=(0, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7)
 
-goal_e = box(0.3, 0.3, 2.4)
+goal_s = box(0.3, 0.3, 2.4)
   | align_z0(0.5)
-  | move(-91, -98.65, 0)
-  | add(box(0.3, 0.3, 2.4) | align_z0(0.5) | move(-91, -91.35, 0), at=(0, 0, 0))
-  | add(box(0.3, 7.5, 0.3) | align_z0(2.9) | move(-91, -95, 0), at=(0, 0, 0))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7) | move(56, -49, 0)
+  | move(-72.65, -93, 0)
+  | add(box(0.3, 0.3, 2.4) | align_z0(0.5) | move(-65.35, -93, 0), at=(0, 0, 0))
+  | add(box(7.5, 0.3, 0.3) | align_z0(2.9) | move(-69, -93, 0), at=(0, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7)
 
+# three-step stand on the west side, still long N-S
 stand1 = box(5, 44, 1.5)
   | align_z0(0.5)
-  | move(-176, -95, 0)
-  | mat("stand", color=(0.70, 0.69, 0.65), roughness=0.85) | move(56, -49, 0)
+  | move(-105, -130, 0)
+  | mat("stand", color=(0.70, 0.69, 0.65), roughness=0.85)
 
 stand2 = box(5, 44, 3)
   | align_z0(0.5)
-  | move(-180.5, -95, 0)
-  | mat("stand", color=(0.70, 0.69, 0.65), roughness=0.85) | move(56, -49, 0)
+  | move(-109.5, -130, 0)
+  | mat("stand", color=(0.70, 0.69, 0.65), roughness=0.85)
 
 stand3 = box(5, 44, 4.5)
   | align_z0(0.5)
-  | move(-185, -95, 0)
-  | mat("stand", color=(0.70, 0.69, 0.65), roughness=0.85) | move(56, -49, 0)
+  | move(-114, -130, 0)
+  | mat("stand", color=(0.70, 0.69, 0.65), roughness=0.85)
 
-# red/white canopy over the top step (report: small stand with red/white roof)
+# red/white canopy over the top step
 stand_canopy = box(5.6, 44.4, 0.3)
   | align_z0(5.2)
-  | move(-184.8, -95, 0)
-  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.7) | move(56, -49, 0)
+  | move(-113.8, -130, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.7)
 
 stand_canopy_fascia = box(0.2, 44.6, 0.5)
   | align_z0(5.15)
-  | move(-182.05, -95, 0)
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7) | move(56, -49, 0)
+  | move(-111.05, -130, 0)
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7)
 
 # ---------- all-C track/stand detail (review fixes) ----------
-# C-level vocabulary inside the P0 track/stand footprint: start/finish line and
-# six lane ticks on the west straight, inner kerb, goal nets, three seat rows,
-# front rail and two aisle stairs on the stand, plus four corner flags.  The P0
-# 90x60 m track ellipse, goals and three-step stand keep their dimensions.
-track_c_start_line = box(0.12, 7.40, 0.04)
+# C-level vocabulary inside the N-S track/stand footprint: start/finish line
+# and six lane ticks on the west straight, inner kerb, goal nets, three seat
+# rows, front rail and two aisle stairs on the stand, plus four corner flags.
+track_c_start_line = box(7.40, 0.12, 0.04)
   | align_z0(0.84)
-  | move(-166.0, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-95.5, -110, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
-track_c_start_mark = box(0.06, 0.50, 0.04)
+track_c_start_mark = box(0.50, 0.06, 0.04)
   | align_z0(0.84)
-  | move(-165.7, -98.50, 0)
-  | array(6, (0, 1.40, 0))
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-98.50, -109.7, 0)
+  | array(6, (1.40, 0, 0))
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
 track_c_curb = pipe(1, 0.99, 0.08)
-  | scale(37.6, 23.6, 1)
+  | scale(23.6, 37.6, 1)
   | align_z0(0.84)
-  | move(-125, -95, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(56, -49, 0)
+  | move(-69, -130, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
-track_c_goal_net_w = box(0.04, 7.40, 2.40)
+track_c_goal_net_n = box(7.40, 0.04, 2.40)
   | align_z0(0.55)
-  | move(-161.40, -95, 0)
-  | add(box(2.40, 0.04, 2.40) | align_z0(0.55) | move(-160.20, -98.65, 0), at=(0, 0, 0))
-  | add(box(2.40, 0.04, 2.40) | align_z0(0.55) | move(-160.20, -91.35, 0), at=(0, 0, 0))
-  | add(box(2.40, 7.40, 0.04) | align_z0(2.90) | move(-160.20, -95, 0), at=(0, 0, 0))
-  | mat("net", color=(0.82, 0.84, 0.82), roughness=0.8) | move(56, -49, 0)
+  | move(-69, -168.40, 0)
+  | add(box(2.40, 0.04, 2.40) | align_z0(0.55) | move(-72.65, -167.20, 0), at=(0, 0, 0))
+  | add(box(2.40, 0.04, 2.40) | align_z0(0.55) | move(-65.35, -167.20, 0), at=(0, 0, 0))
+  | add(box(7.40, 0.04, 2.40) | align_z0(2.90) | move(-69, -167.20, 0), at=(0, 0, 0))
+  | mat("net", color=(0.82, 0.84, 0.82), roughness=0.8)
 
-track_c_goal_net_e = box(0.04, 7.40, 2.40)
+track_c_goal_net_s = box(7.40, 0.04, 2.40)
   | align_z0(0.55)
-  | move(-88.60, -95, 0)
-  | add(box(2.40, 0.04, 2.40) | align_z0(0.55) | move(-89.80, -98.65, 0), at=(0, 0, 0))
-  | add(box(2.40, 0.04, 2.40) | align_z0(0.55) | move(-89.80, -91.35, 0), at=(0, 0, 0))
-  | add(box(2.40, 7.40, 0.04) | align_z0(2.90) | move(-89.80, -95, 0), at=(0, 0, 0))
-  | mat("net", color=(0.82, 0.84, 0.82), roughness=0.8) | move(56, -49, 0)
+  | move(-69, -91.60, 0)
+  | add(box(2.40, 0.04, 2.40) | align_z0(0.55) | move(-72.65, -92.80, 0), at=(0, 0, 0))
+  | add(box(2.40, 0.04, 2.40) | align_z0(0.55) | move(-65.35, -92.80, 0), at=(0, 0, 0))
+  | add(box(7.40, 0.04, 2.40) | align_z0(2.90) | move(-69, -92.80, 0), at=(0, 0, 0))
+  | mat("net", color=(0.82, 0.84, 0.82), roughness=0.8)
 
 track_c_stand_seat = box(0.55, 43.6, 0.10)
   | align_z0(2.05)
-  | move(-176.0, -95, 0)
-  | add(box(0.55, 43.6, 0.10) | align_z0(3.55) | move(-180.5, -95, 0), at=(0, 0, 0))
-  | add(box(0.55, 43.6, 0.10) | align_z0(5.05) | move(-185.0, -95, 0), at=(0, 0, 0))
-  | mat("seat", color=(0.20, 0.42, 0.62), roughness=0.7) | move(56, -49, 0)
+  | move(-105.0, -130, 0)
+  | add(box(0.55, 43.6, 0.10) | align_z0(3.55) | move(-109.5, -130, 0), at=(0, 0, 0))
+  | add(box(0.55, 43.6, 0.10) | align_z0(5.05) | move(-114.0, -130, 0), at=(0, 0, 0))
+  | mat("seat", color=(0.20, 0.42, 0.62), roughness=0.7)
 
 track_c_stand_rail = a_rail(43.6, 30, 1.05)
   | rot(0, 0, 90)
-  | move(-173.55, -95, 2.0)
-  | mat("rail", color=(0.80, 0.82, 0.83), roughness=0.35, metallic=0.6) | move(56, -49, 0)
+  | move(-102.55, -130, 2.0)
+  | mat("rail", color=(0.80, 0.82, 0.83), roughness=0.35, metallic=0.6)
 
 track_c_stand_stair = box(0.90, 0.80, 0.25)
   | align_z0(2.00)
-  | move(-175.90, -108, 0)
-  | add(box(0.90, 0.80, 0.25) | align_z0(3.50) | move(-180.40, -108, 0), at=(0, 0, 0))
-  | add(box(0.90, 0.80, 0.25) | align_z0(5.00) | move(-184.90, -108, 0), at=(0, 0, 0))
-  | add(box(0.90, 0.80, 0.25) | align_z0(2.00) | move(-175.90, -82, 0), at=(0, 0, 0))
-  | add(box(0.90, 0.80, 0.25) | align_z0(3.50) | move(-180.40, -82, 0), at=(0, 0, 0))
-  | add(box(0.90, 0.80, 0.25) | align_z0(5.00) | move(-184.90, -82, 0), at=(0, 0, 0))
-  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(56, -49, 0)
+  | move(-104.90, -143, 0)
+  | add(box(0.90, 0.80, 0.25) | align_z0(3.50) | move(-109.40, -143, 0), at=(0, 0, 0))
+  | add(box(0.90, 0.80, 0.25) | align_z0(5.00) | move(-113.90, -143, 0), at=(0, 0, 0))
+  | add(box(0.90, 0.80, 0.25) | align_z0(2.00) | move(-104.90, -117, 0), at=(0, 0, 0))
+  | add(box(0.90, 0.80, 0.25) | align_z0(3.50) | move(-109.40, -117, 0), at=(0, 0, 0))
+  | add(box(0.90, 0.80, 0.25) | align_z0(5.00) | move(-113.90, -117, 0), at=(0, 0, 0))
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85)
 
 track_c_corner_flag = cyl(0.05, 1.60, segs=10)
   | align_z0(0.55)
-  | move(-151.0, -111.0, 0)
-  | add(box(0.45, 0.03, 0.28) | align_z0(1.85) | move(-150.75, -111.0, 0), at=(0, 0, 0))
-  | add(cyl(0.05, 1.60, segs=10) | align_z0(0.55) | move(-151.0, -79.0, 0), at=(0, 0, 0))
-  | add(box(0.45, 0.03, 0.28) | align_z0(1.85) | move(-150.75, -79.0, 0), at=(0, 0, 0))
-  | add(cyl(0.05, 1.60, segs=10) | align_z0(0.55) | move(-99.0, -111.0, 0), at=(0, 0, 0))
-  | add(box(0.45, 0.03, 0.28) | align_z0(1.85) | move(-98.75, -111.0, 0), at=(0, 0, 0))
-  | add(cyl(0.05, 1.60, segs=10) | align_z0(0.55) | move(-99.0, -79.0, 0), at=(0, 0, 0))
-  | add(box(0.45, 0.03, 0.28) | align_z0(1.85) | move(-98.75, -79.0, 0), at=(0, 0, 0))
-  | mat("flag", color=(0.85, 0.65, 0.15), roughness=0.7) | move(56, -49, 0)
+  | move(-93.0, -161.0, 0)
+  | add(box(0.45, 0.03, 0.28) | align_z0(1.85) | move(-92.75, -161.0, 0), at=(0, 0, 0))
+  | add(cyl(0.05, 1.60, segs=10) | align_z0(0.55) | move(-93.0, -99.0, 0), at=(0, 0, 0))
+  | add(box(0.45, 0.03, 0.28) | align_z0(1.85) | move(-92.75, -99.0, 0), at=(0, 0, 0))
+  | add(cyl(0.05, 1.60, segs=10) | align_z0(0.55) | move(-45.0, -161.0, 0), at=(0, 0, 0))
+  | add(box(0.45, 0.03, 0.28) | align_z0(1.85) | move(-44.75, -161.0, 0), at=(0, 0, 0))
+  | add(cyl(0.05, 1.60, segs=10) | align_z0(0.55) | move(-45.0, -99.0, 0), at=(0, 0, 0))
+  | add(box(0.45, 0.03, 0.28) | align_z0(1.85) | move(-44.75, -99.0, 0), at=(0, 0, 0))
+  | mat("flag", color=(0.85, 0.65, 0.15), roughness=0.7)
 
-court1_border = box(29, 17, 0.12)
+# ---------- 11 courts north of the track (two groups) ----------
+# West strip: 1 large multi-use court + 2 small courts, all N-S long.
+court11_border = box(31, 30, 0.12)
   | align_z0(0.5)
-  | move(70, -30, 0)
-  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9) | move(-127, -45, 0)
+  | move(-100, -50, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
 
-court1 = box(27, 15, 0.14)
+court11 = box(29, 28, 0.14)
   | align_z0(0.62)
-  | move(70, -30, 0)
-  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9) | move(-127, -45, 0)
+  | move(-100, -50, 0)
+  | mat("court_pink", color=(0.72, 0.44, 0.42), roughness=0.9)
 
-# full court outline + centre line
-court1_line = box(27, 0.45, 0.03)
+court11_line = box(29, 0.4, 0.03)
   | align_z0(0.78)
-  | add(box(27, 0.45, 0.03) | align_z0(0.78), at=(0, 15, 0))
-  | add(box(0.45, 15, 0.03) | align_z0(0.78), at=(-13.5, 7.5, 0))
-  | add(box(0.45, 15, 0.03) | align_z0(0.78), at=(13.5, 7.5, 0))
-  | add(box(0.45, 15, 0.03) | align_z0(0.78), at=(0, 7.5, 0))
-  | move(70, -37.5, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(-127, -45, 0)
+  | add(box(29, 0.4, 0.03) | align_z0(0.78), at=(0, 28, 0))
+  | add(box(0.4, 28, 0.03) | align_z0(0.78), at=(-14.5, 14, 0))
+  | add(box(0.4, 28, 0.03) | align_z0(0.78), at=(14.5, 14, 0))
+  | add(box(29, 0.4, 0.03) | align_z0(0.78), at=(0, 14, 0))
+  | move(-100, -64, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
-court2_border = box(29, 17, 0.12)
+court9_border = box(15, 11, 0.12)
   | align_z0(0.5)
-  | move(100, -30, 0)
-  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9) | move(-127, -45, 0)
+  | move(-107.5, -76.5, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
 
-court2 = box(27, 15, 0.14)
+court9 = box(13, 9, 0.14)
   | align_z0(0.62)
-  | move(100, -30, 0)
-  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9) | move(-127, -45, 0)
+  | move(-107.5, -76.5, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
 
-court2_line = box(27, 0.45, 0.03)
+court9_line = box(13, 0.3, 0.03)
   | align_z0(0.78)
-  | add(box(27, 0.45, 0.03) | align_z0(0.78), at=(0, 15, 0))
-  | add(box(0.45, 15, 0.03) | align_z0(0.78), at=(-13.5, 7.5, 0))
-  | add(box(0.45, 15, 0.03) | align_z0(0.78), at=(13.5, 7.5, 0))
-  | add(box(0.45, 15, 0.03) | align_z0(0.78), at=(0, 7.5, 0))
-  | move(100, -37.5, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(-127, -45, 0)
+  | add(box(13, 0.3, 0.03) | align_z0(0.78), at=(0, 9, 0))
+  | add(box(0.3, 9, 0.03) | align_z0(0.78), at=(-6.5, 4.5, 0))
+  | add(box(0.3, 9, 0.03) | align_z0(0.78), at=(6.5, 4.5, 0))
+  | add(box(13, 0.3, 0.03) | align_z0(0.78), at=(0, 4.5, 0))
+  | move(-107.5, -81, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
 
-# third court fills the west end of the pocket, clear of road_ns (x 6.5..13.5)
-court3_border = box(29, 17, 0.12)
+court10_border = box(15, 11, 0.12)
   | align_z0(0.5)
-  | move(40, -30, 0)
-  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9) | move(-127, -45, 0)
+  | move(-92.5, -76.5, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
 
-court3 = box(27, 15, 0.14)
+court10 = box(13, 9, 0.14)
   | align_z0(0.62)
-  | move(40, -30, 0)
-  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9) | move(-127, -45, 0)
+  | move(-92.5, -76.5, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
 
-court3_line = box(27, 0.45, 0.03)
+court10_line = box(13, 0.3, 0.03)
   | align_z0(0.78)
-  | add(box(27, 0.45, 0.03) | align_z0(0.78), at=(0, 15, 0))
-  | add(box(0.45, 15, 0.03) | align_z0(0.78), at=(-13.5, 7.5, 0))
-  | add(box(0.45, 15, 0.03) | align_z0(0.78), at=(13.5, 7.5, 0))
-  | add(box(0.45, 15, 0.03) | align_z0(0.78), at=(0, 7.5, 0))
-  | move(40, -37.5, 0)
-  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7) | move(-127, -45, 0)
+  | add(box(13, 0.3, 0.03) | align_z0(0.78), at=(0, 9, 0))
+  | add(box(0.3, 9, 0.03) | align_z0(0.78), at=(-6.5, 4.5, 0))
+  | add(box(0.3, 9, 0.03) | align_z0(0.78), at=(6.5, 4.5, 0))
+  | add(box(13, 0.3, 0.03) | align_z0(0.78), at=(0, 4.5, 0))
+  | move(-92.5, -81, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+# East block: 4 basketball courts (south row) + 4 net courts (north row).
+court1_border = box(14.4, 26, 0.12)
+  | align_z0(0.5)
+  | move(-72.75, -71, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+
+court1 = box(12.6, 24, 0.14)
+  | align_z0(0.62)
+  | move(-72.75, -71, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+
+court1_line = box(12.6, 0.35, 0.03)
+  | align_z0(0.78)
+  | add(box(12.6, 0.35, 0.03) | align_z0(0.78), at=(0, 24, 0))
+  | add(box(0.35, 24, 0.03) | align_z0(0.78), at=(-6.3, 12, 0))
+  | add(box(0.35, 24, 0.03) | align_z0(0.78), at=(6.3, 12, 0))
+  | add(box(12.6, 0.35, 0.03) | align_z0(0.78), at=(0, 12, 0))
+  | move(-72.75, -83, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+court1_key = box(4.9, 5.8, 0.05)
+  | align_z0(0.80)
+  | add(box(4.9, 0.30, 0.05) | align_z0(0.80), at=(0, 5.8, 0))
+  | add(pipe(1.8, 1.7, 0.04) | align_z0(0.81) | move(0, 5.8, 0), at=(0, 0, 0))
+  | add(box(4.9, 5.8, 0.05) | align_z0(0.80), at=(0, 18.2, 0))
+  | add(box(4.9, 0.30, 0.05) | align_z0(0.80), at=(0, 18.2, 0))
+  | add(pipe(1.8, 1.7, 0.04) | align_z0(0.81) | move(0, 18.2, 0), at=(0, 0, 0))
+  | add(pipe(1.8, 1.7, 0.04) | align_z0(0.81) | move(0, 12, 0), at=(0, 0, 0))
+  | move(-72.75, -83, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+# net template reused by courts 1-4? no: court1 has the key kit, others repeat.
+court2_border = box(14.4, 26, 0.12) | align_z0(0.5) | move(-58.25, -71, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+court2 = box(12.6, 24, 0.14) | align_z0(0.62) | move(-58.25, -71, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+court2_line = box(12.6, 0.35, 0.03)
+  | align_z0(0.78)
+  | add(box(12.6, 0.35, 0.03) | align_z0(0.78), at=(0, 24, 0))
+  | add(box(0.35, 24, 0.03) | align_z0(0.78), at=(-6.3, 12, 0))
+  | add(box(0.35, 24, 0.03) | align_z0(0.78), at=(6.3, 12, 0))
+  | add(box(12.6, 0.35, 0.03) | align_z0(0.78), at=(0, 12, 0))
+  | move(-58.25, -83, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+court2_key = court1_key | move(14.5, 0, 0)
+
+court3_border = box(14.4, 26, 0.12) | align_z0(0.5) | move(-43.75, -71, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+court3 = box(12.6, 24, 0.14) | align_z0(0.62) | move(-43.75, -71, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+court3_line = box(12.6, 0.35, 0.03)
+  | align_z0(0.78)
+  | add(box(12.6, 0.35, 0.03) | align_z0(0.78), at=(0, 24, 0))
+  | add(box(0.35, 24, 0.03) | align_z0(0.78), at=(-6.3, 12, 0))
+  | add(box(0.35, 24, 0.03) | align_z0(0.78), at=(6.3, 12, 0))
+  | add(box(12.6, 0.35, 0.03) | align_z0(0.78), at=(0, 12, 0))
+  | move(-43.75, -83, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+court3_key = court1_key | move(29, 0, 0)
+
+court4_border = box(14.4, 26, 0.12) | align_z0(0.5) | move(-29.25, -71, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+court4 = box(12.6, 24, 0.14) | align_z0(0.62) | move(-29.25, -71, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+court4_line = box(12.6, 0.35, 0.03)
+  | align_z0(0.78)
+  | add(box(12.6, 0.35, 0.03) | align_z0(0.78), at=(0, 24, 0))
+  | add(box(0.35, 24, 0.03) | align_z0(0.78), at=(-6.3, 12, 0))
+  | add(box(0.35, 24, 0.03) | align_z0(0.78), at=(6.3, 12, 0))
+  | add(box(12.6, 0.35, 0.03) | align_z0(0.78), at=(0, 12, 0))
+  | move(-29.25, -83, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+court4_key = court1_key | move(43.5, 0, 0)
+
+# 8 basketball hoops (backboard + rim) at the N/S ends of courts 1-4
+_hoop = box(0.14, 0.14, 3.05)
+  | align_z0(0.5)
+  | move(0, 0.55, 0)
+  | mat("metal", color=(0.58, 0.59, 0.60), roughness=0.4, metallic=0.5)
+  | add(box(1.8, 0.08, 1.05) | align_z0(3.05) | move(0, 0.34, 0)
+      | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6), at=(0, 0, 0))
+  | add(cyl(0.23, 0.04, segs=16) | align_z0(3.05) | move(0, -0.02, 0)
+      | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9), at=(0, 0, 0))
+
+inst(_hoop, at=[(-72.75, -58, 0), (-58.25, -58, 0), (-43.75, -58, 0), (-29.25, -58, 0)],
+  name="court_hoop_n")
+inst(_hoop, at=[(-72.75, -84, 0), (-58.25, -84, 0), (-43.75, -84, 0), (-29.25, -84, 0)],
+  rot=[(0, 0, 180) for i in range(4)], name="court_hoop_s")
+
+# net courts 5-8 (north row)
+court5_border = box(14.4, 18, 0.12) | align_z0(0.5) | move(-72.75, -45, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+court5 = box(12.6, 16.4, 0.14) | align_z0(0.62) | move(-72.75, -45, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+court5_line = box(12.6, 0.30, 0.03)
+  | align_z0(0.78)
+  | add(box(12.6, 0.30, 0.03) | align_z0(0.78), at=(0, 16.4, 0))
+  | add(box(0.30, 16.4, 0.03) | align_z0(0.78), at=(-6.3, 8.2, 0))
+  | add(box(0.30, 16.4, 0.03) | align_z0(0.78), at=(6.3, 8.2, 0))
+  | add(box(12.6, 0.30, 0.03) | align_z0(0.78), at=(0, 8.2, 0))
+  | move(-72.75, -53.2, 0)
+  | mat("line", color=(0.92, 0.92, 0.88), roughness=0.7)
+
+court6_border = box(14.4, 18, 0.12) | align_z0(0.5) | move(-58.25, -45, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+court6 = box(12.6, 16.4, 0.14) | align_z0(0.62) | move(-58.25, -45, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+court6_line = court5_line | move(14.5, 0, 0)
+
+court7_border = box(14.4, 18, 0.12) | align_z0(0.5) | move(-43.75, -45, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+court7 = box(12.6, 16.4, 0.14) | align_z0(0.62) | move(-43.75, -45, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+court7_line = court5_line | move(29, 0, 0)
+
+court8_border = box(14.4, 18, 0.12) | align_z0(0.5) | move(-29.25, -45, 0)
+  | mat("court_red", color=(0.60, 0.28, 0.24), roughness=0.9)
+court8 = box(12.6, 16.4, 0.14) | align_z0(0.62) | move(-29.25, -45, 0)
+  | mat("court_green", color=(0.36, 0.55, 0.40), roughness=0.9)
+court8_line = court5_line | move(43.5, 0, 0)
 
 fitness = box(12, 8, 0.14)
   | align_z0(0.5)
-  | move(85, -45, 0)
-  | mat("fitness_blue", color=(0.45, 0.68, 0.78), roughness=0.9) | move(-90, -5, 0)
+  | move(-5, -50, 0)
+  | mat("fitness_blue", color=(0.45, 0.68, 0.78), roughness=0.9)
 
 # a few low-poly outdoor exercise frames on the blue pad
 fitness_equipment = box(0.35, 0.35, 1.3)
   | align_z0(0.62)
-  | move(81, -46.5, 0)
-  | add(box(0.35, 0.35, 1.3) | align_z0(0.62) | move(84.5, -46.5, 0), at=(0, 0, 0))
-  | add(box(0.35, 0.35, 1.3) | align_z0(0.62) | move(88, -46.5, 0), at=(0, 0, 0))
-  | add(box(0.25, 7.4, 0.25) | align_z0(1.75) | move(84.5, -46.5, 0), at=(0, 0, 0))
-  | add(box(0.35, 0.35, 1.3) | align_z0(0.62) | move(82.5, -43.2, 0), at=(0, 0, 0))
-  | add(box(0.35, 0.35, 1.3) | align_z0(0.62) | move(86, -43.2, 0), at=(0, 0, 0))
-  | add(box(0.25, 3.7, 0.25) | align_z0(1.75) | move(84.25, -43.2, 0), at=(0, 0, 0))
-  | mat("fitness_equip", color=(0.55, 0.62, 0.65), roughness=0.7) | move(-90, -5, 0)
+  | move(-9, -51.5, 0)
+  | add(box(0.35, 0.35, 1.3) | align_z0(0.62) | move(-5.5, -51.5, 0), at=(0, 0, 0))
+  | add(box(0.35, 0.35, 1.3) | align_z0(0.62) | move(-2, -51.5, 0), at=(0, 0, 0))
+  | add(box(0.25, 7.4, 0.25) | align_z0(1.75) | move(-5.5, -51.5, 0), at=(0, 0, 0))
+  | add(box(0.35, 0.35, 1.3) | align_z0(0.62) | move(-7.5, -48.2, 0), at=(0, 0, 0))
+  | add(box(0.35, 0.35, 1.3) | align_z0(0.62) | move(-4, -48.2, 0), at=(0, 0, 0))
+  | add(box(0.25, 3.7, 0.25) | align_z0(1.75) | move(-5.75, -48.2, 0), at=(0, 0, 0))
+  | mat("fitness_equip", color=(0.55, 0.62, 0.65), roughness=0.7)
 
-# long low clinic west/northwest of the pool, with a thin red band and canopy
-clinic = box(16, 8, 6)
+# long low clinic south of the pool, long axis E-W
+clinic = box(24, 8, 6)
   | align_z0(0.5)
-  | move(-70, -72, 0)
-  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7) | move(91, -115, 0)
+  | move(21, -187, 0)
+  | mat("wall_white", color=(0.94, 0.93, 0.90), roughness=0.7)
 
-clinic_band = box(16.4, 8.4, 0.5)
+clinic_band = box(24.4, 8.4, 0.5)
   | align_z0(3.9)
-  | move(-70, -72, 0)
-  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6) | move(91, -115, 0)
+  | move(21, -187, 0)
+  | mat("red", color=(0.68, 0.16, 0.12), roughness=0.6)
 
-clinic_roof = box(17, 9, 0.5)
+clinic_roof = box(25, 9, 0.5)
   | align_z0(6.5)
-  | move(-70, -72, 0)
-  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(91, -115, 0)
+  | move(21, -187, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
 
 clinic_canopy = box(4, 2, 0.25)
   | align_z0(3.4)
-  | move(-70, -66.9, 0)
-  | add(box(0.18, 0.18, 2.95) | align_z0(0.5) | move(-71.8, -65.9, 0), at=(0, 0, 0))
-  | add(box(0.18, 0.18, 2.95) | align_z0(0.5) | move(-68.2, -65.9, 0), at=(0, 0, 0))
-  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7) | move(91, -115, 0)
+  | move(21, -181.9, 0)
+  | add(box(0.18, 0.18, 2.95) | align_z0(0.5) | move(19.2, -180.9, 0), at=(0, 0, 0))
+  | add(box(0.18, 0.18, 2.95) | align_z0(0.5) | move(22.8, -180.9, 0), at=(0, 0, 0))
+  | mat("white", color=(0.95, 0.95, 0.93), roughness=0.7)
 
 # ---------- trees ----------
 _tree_round = cyl(0.35, 5, segs=24)
@@ -4338,10 +4493,10 @@ inst(_tree_round, at=[
   (-110, -222, 0), (-100, -222, 0), (-90, -222, 0), (-80, -222, 0), (-70, -222, 0),
   (-60, -222, 0), (-50, -222, 0), (-40, -222, 0), (-30, -222, 0), (-20, -222, 0),
   (-10, -222, 0), (0, -222, 0), (10, -222, 0), (20, -222, 0), (30, -222, 0),
-  (40, -222, 0), (50, -222, 0), (60, -222, 0), (70, -222, 0), (80, -222, 0),
+  (40, -222, 0), (50, -222, 0), (48, -226, 0), (70, -222, 0), (80, -222, 0),
   (90, -222, 0), (100, -222, 0), (110, -222, 0), (120, -222, 0), (130, -222, 0),
-  (-110, -200, 0), (-110, -188, 0), (-110, -104, 0), (-110, -92, 0), (-110, -80, 0),
-  (-110, -68, 0), (-110, -56, 0), (-110, -44, 0), (-110, -8, 0), (-110, 4, 0),
+  (-110, -200, 0), (-110, -188, 0), (-110, -104, 0), (-110, -92, 0), (-18, -100, 0),
+  (-18, -110, 0), (-18, -120, 0), (-18, -130, 0), (-110, -8, 0), (-110, 4, 0),
   (-110, 16, 0), (-110, 28, 0), (-110, 40, 0), (-110, 52, 0), (-110, 64, 0),
   (-110, 76, 0), (-110, 88, 0), (-110, 100, 0), (-110, 112, 0), (-110, 124, 0),
   (-110, 136, 0), (-110, 148, 0), (-110, 160, 0), (-110, 172, 0), (-110, 184, 0),
@@ -4360,9 +4515,9 @@ inst(_tree_round, at=[
   (-70, 80, 0), (-60, 80, 0), (-44, 80, 0), (-110, -180, 0), (-100, -180, 0),
   (-90, -180, 0), (-80, -180, 0), (-70, -180, 0), (-60, -180, 0), (-50, -180, 0),
   (-40, -180, 0), (-30, -180, 0), (-20, -170, 0), (-20, -155, 0), (-20, -140, 0),
-  (-20, -125, 0), (-20, -110, 0), (-80, -55, 0), (-70, -55, 0), (-60, -55, 0),
-  (-50, -55, 0), (-40, -55, 0), (-30, -55, 0), (-15, -60, 0), (-10, -60, 0),
-  (-5, -60, 0), (40, -60, 0), (50, -60, 0), (-20, -45, 0), (10, -45, 0),
+  (-20, -125, 0), (-20, -110, 0), (-18, -80, 0), (-18, -72, 0), (-18, -64, 0),
+  (-18, -56, 0), (-18, -48, 0), (-18, -40, 0), (-15, -60, 0), (-10, -60, 0),
+  (-5, -60, 0), (40, -60, 0), (50, -60, 0), (-18, -90, 0), (10, -45, 0),
   (20, -45, 0), (-20, -190, 0), (-10, -190, 0), (0, -190, 0), (-20, 120, 0),
   (-20, 135, 0), (-20, 150, 0), (-20, 165, 0), (-20, 180, 0), (112, 145, 0),
   (112, 160, 0), (112, 175, 0), (112, 190, 0),
@@ -4426,9 +4581,9 @@ _road_lamp = cyl(0.08, 4.0, segs=12)
   | mat("lamp", color=(0.92, 0.92, 0.90), roughness=0.55)
 
 inst(_road_lamp, at=[
-  (14, 222, 0), (14, 226, 0), (34, 222, 0), (-100, -37, 0), (-70, -37, 0),
-  (-40, -37, 0), (10, -37, 0), (40, -37, 0), (-59, 40, 0), (-59, 80, 0),
-  (-59, 130, 0), (-59, 170, 0), (-110, -200, 0), (-110, -80, 0), (-110, 0, 0),
+  (14, 222, 0), (14, 226, 0), (34, 222, 0), (-100, -24, 0), (-70, -24, 0),
+  (-40, -24, 0), (10, -24, 0), (40, -24, 0), (-59, 40, 0), (-59, 80, 0),
+  (-59, 130, 0), (-59, 170, 0), (-110, -200, 0), (-110, -90, 0), (-110, 0, 0),
   (-110, 80, 0), (-110, 160, 0), (132, -180, 0), (132, -100, 0), (132, -20, 0),
   (132, 60, 0), (132, 140, 0), (-80, -206, 0), (-40, -206, 0), (0, -206, 0),
   (40, -206, 0), (-100, 222, 0), (-60, 222, 0), (-20, 222, 0), (60, 222, 0),
@@ -4664,7 +4819,7 @@ _person_b = cyl(0.55, 3, segs=16)
   | mat("person_b", color=(0.30, 0.45, 0.60), roughness=0.9)
 
 inst(_person_b, at=[
-  (40, 95, 0.2), (-60, -55, 0.2), (-70, -50, 0.2), (-50, -50, 0.2), (-80, -55, 0.2),
+  (40, 95, 0.2), (-60, -55, 0.2), (-13, -50, 0.2), (-13, -64, 0.2), (-80, -55, 0.2),
   (90, -40, 0.2), (105, -40, 0.2), (85, -100, 0.2), (105, -120, 0.2), (95, -150, 0.2),
   (110, -170, 0.2), (128, -62, 0.2), (125, -55, 0.2), (-115, -15, 0.2),
 ])
@@ -4677,7 +4832,7 @@ _car = box(1.9, 4.6, 1.4)
 inst(_car, at=[
   (-90, 95, 0.12), (-80, 95, 0.12), (-70, 95, 0.12), (-60, 95, 0.12), (-50, 95, 0.12),
   (-100, -33, 0.15), (-60, -33, 0.15), (20, -33, 0.15), (132, -100, 0.15), (132, -20, 0.15),
-  (58, 200, 0.15), (58, -100, 0.15), (-60, -214, 0.15), (60, -214, 0.15),
+  (58, 200, 0.15), (56, -33, 0.15), (-60, -214, 0.15), (60, -214, 0.15),
 ], rot=[(0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 0), (0, 0, 0), (0, 0, 0), (0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 90), (0, 0, 0), (0, 0, 0)])
 
 # ---------- title plaque + compass ----------

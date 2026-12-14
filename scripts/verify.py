@@ -164,13 +164,14 @@ MAIN_REQUIRED_PARTS = [
     "pool_c_lane_tile",
     "track", "field",
     *[f"track_lane_{i}" for i in range(1, 7)],
-    "goal_w", "goal_e", "stand_canopy", "stand_canopy_fascia",
+    "goal_n", "goal_s", "stand_canopy", "stand_canopy_fascia",
     "track_c_start_line", "track_c_start_mark", "track_c_curb",
-    "track_c_goal_net_w", "track_c_goal_net_e",
+    "track_c_goal_net_n", "track_c_goal_net_s",
     "track_c_stand_seat", "track_c_stand_rail", "track_c_stand_stair",
     "track_c_corner_flag",
-    "court1", "court2", "court3",
-    "court1_line", "court2_line", "court3_line", "court3_border",
+    *[f"court{i}" for i in range(1, 12)],
+    *[f"court{i}_line" for i in range(1, 12)],
+    "court1_key", "court9_border", "court10_border", "court11_border",
     "fitness", "fitness_equipment",
     "clinic", "clinic_band", "clinic_roof", "clinic_canopy",
     # P1/P2 landmarks from the research-driven detail pass
@@ -391,7 +392,7 @@ C_SPORTS_PARTS = [
     "pool_c_gutter", "pool_c_touch_pad", "pool_c_start_rail",
     "pool_c_ladder", "pool_c_lane_tile",
     "track_c_start_line", "track_c_start_mark", "track_c_curb",
-    "track_c_goal_net_w", "track_c_goal_net_e",
+    "track_c_goal_net_n", "track_c_goal_net_s",
     "track_c_stand_seat", "track_c_stand_rail", "track_c_stand_stair",
     "track_c_corner_flag",
 ]
@@ -960,22 +961,22 @@ NO_TREE_RECTS = [
     # dorm courtyards keep their trees, so the dorm envelope is not listed.
     ("fan plaza", 3.0, 93.0, 165.0, 215.0),
     ("road_drive", 18.0, 26.0, 210.0, 230.0),
-    ("road_ew", -120.0, 66.0, -34.0, -26.0),
+    ("road_ew", -124.0, 62.0, -34.0, -26.0),
     ("road_w", -123.0, -113.0, -220.0, 220.0),
     ("road_e", 119.0, 129.0, -220.0, 220.0),
     ("road_ns", -56.0, -48.0, -30.0, 214.0),
     ("road_s", -124.0, 136.0, -219.0, -209.0),
-    ("road_dorm", 61.0, 69.0, -210.0, -24.0),
+    ("road_dorm", 51.0, 63.0, -224.0, 24.0),
     ("road_west", -124.0, -99.0, -20.0, -10.0),
     ("road_north", -124.0, 136.0, 209.0, 219.0),
     ("road_side", 105.0, 115.0, 212.0, 230.0),
     ("west_drive", -124.0, -99.0, -20.0, -10.0),
-    ("east_drive", 63.0, 136.0, -67.0, -57.0),
-    ("courts", -92.0, -22.0, -89.0, -61.0),
+    ("east_drive", 117.0, 136.0, -67.0, -57.0),
+    ("courts", -120.0, -20.5, -88.0, -32.0),
     ("fitness", -12.0, 2.0, -57.0, -43.0),
-    ("track", -116.0, -22.0, -176.0, -112.0),
+    ("track", -104.0, -34.0, -178.0, -82.0),
     ("pool", -5.0, 47.0, -174.0, -142.0),
-    ("gym", -16.0, 58.0, -135.0, -76.0),
+    ("gym", -12.0, 54.0, -148.0, -64.0),
     ("parking", -102.0, -42.0, 126.0, 155.0),
     ("pond", 44.0, 66.0, 88.0, 112.0),
 ]
@@ -1161,9 +1162,9 @@ def verify_layout(report: Report, glb: dict) -> None:
     dorm_rect = _union_rect(glb, [f"dorm_body_{i}" for i in range(8)])
     dorm_mid = inner_centre(dorm_rect)
     dorm_ok = (
-        dorm_rect[0] > 60.0 and dorm_rect[1] < 125.0
-        and dorm_rect[2] > -230.0 and dorm_rect[3] < -5.0
-        and dorm_mid[1] < -80.0
+        58.0 < dorm_rect[0] < 80.0 and 105.0 < dorm_rect[1] < 125.0
+        and -230.0 < dorm_rect[2] < -200.0 and 0.0 < dorm_rect[3] < 25.0
+        and dorm_mid[1] < -70.0
     )
     report.add(
         "model.zone_dorms",
@@ -1173,37 +1174,110 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"({dorm_mid[0]:.1f},{dorm_mid[1]:.1f}) - southeast, not the east edge",
     )
 
-    court_rect = _union_rect(glb, ["court1", "court2", "court3"])
+    # --- dorm plan: 3 U pairs + 2 bars, connector west, courtyard east ----
+    conn_names = ("conn_1", "conn_2", "conn_3")
+    conn_mids = [_rect_centre(glb, name) for name in conn_names]
+    conn_ys = [p[1] for p in conn_mids]
+    body_rects = [model_xy_range(glb, f"dorm_body_{i}") for i in range(8)]
+    body_mids = [inner_centre(rect) for rect in body_rects]
+    body_x0 = min(rect[0] for rect in body_rects)
+    body_x1 = max(rect[1] for rect in body_rects)
+    conn_west = all(mid[0] < body_x0 + 3.0 for mid in conn_mids)
+    bars = [mid for mid in body_mids if all(abs(mid[1] - cy) > 26.0 for cy in conn_ys)]
+    order_y = sorted(mid[1] for mid in body_mids)
+    bars_ends = (
+        len(bars) == 2
+        and abs(min(mid[1] for mid in bars) - order_y[0]) < 1.0
+        and abs(max(mid[1] for mid in bars) - order_y[-1]) < 1.0
+    )
+    canteen_rect = model_xy_range(glb, "canteen")
+    canteen_mid = inner_centre(canteen_rect)
+    conn_y_sorted = sorted(conn_ys)
+    canteen_between = (
+        conn_y_sorted[1] < canteen_mid[1] < conn_y_sorted[2]
+        and body_x0 - 2.0 <= canteen_rect[0] <= body_x1
+        and canteen_rect[1] <= body_x1 + 2.0
+    )
+    court_trees = instance_names(glb, ("dorm_court_tree",))
+    court_tree_mids = [inner_centre(model_xy_range(glb, name)) for name in court_trees]
+    courtyard_east = (
+        len(court_tree_mids) >= 9
+        and all(mid[0] > conn_mids[0][0] + 6.0 for mid in court_tree_mids)
+    )
+    dorm_plan_ok = conn_west and bars_ends and canteen_between and courtyard_east
+    report.add(
+        "model.dorm_plan",
+        dorm_plan_ok,
+        f"connectors ({conn_mids[0][0]:.1f},{conn_mids[0][1]:.1f})/"
+        f"({conn_mids[1][0]:.1f},{conn_mids[1][1]:.1f})/"
+        f"({conn_mids[2][0]:.1f},{conn_mids[2][1]:.1f}) west of body x0 "
+        f"{body_x0:.1f}={conn_west}; 2 free bars at the row ends={bars_ends} "
+        f"(y {order_y[0]:.0f}/{order_y[-1]:.0f}); main canteen "
+        f"({canteen_mid[0]:.1f},{canteen_mid[1]:.1f}) between U2/U5 "
+        f"connectors y {conn_y_sorted[1]:.0f}/{conn_y_sorted[2]:.0f}="
+        f"{canteen_between}; courtyard trees east={courtyard_east}",
+    )
+
+    # --- 11 courts north of the track ------------------------------------
+    court_names = [f"court{i}" for i in range(1, 12)]
+    court_present = [name for name in court_names if name in bounds]
+    court_rect = _union_rect(glb, court_present)
     court_mid = inner_centre(court_rect)
-    track_mid = _rect_centre(glb, "track")
+    track_rect = model_xy_range(glb, "track")
+    track_mid = inner_centre(track_rect)
+    gym_rect = model_xy_range(glb, "gym")
+    gym_mid = inner_centre(gym_rect)
+    court_lines = all(f"court{i}_line" in bounds for i in range(1, 12))
+    hoop_n = instance_count(glb, "court_hoop")
+    west_large = _rect_centre(glb, "court11")[0] < -85.0
+    east_block = all(_rect_centre(glb, f"court{i}")[0] > -82.0 for i in range(1, 9))
     courts_ok = (
-        court_rect[1] < 0.0
-        and -120.0 < court_rect[2] < -50.0
-        and court_mid[1] > track_mid[1] + 30.0
+        len(court_present) == 11
+        and court_rect[0] < -100.0 and court_rect[1] < -15.0
+        and court_rect[2] > -95.0 and court_rect[3] < -30.0
+        and court_rect[2] >= track_rect[3] - 4.0
+        and court_mid[1] > track_mid[1] + 20.0
+        and court_mid[0] < min(model_xy_range(glb, f"teach_{i}")[0] for i in (1, 2, 3)) - 10.0
+        and west_large and east_block
     )
     report.add(
         "model.zone_courts",
         courts_ok,
-        f"courts x {court_rect[0]:.1f}..{court_rect[1]:.1f}, y "
-        f"{court_rect[2]:.1f}..{court_rect[3]:.1f}; track centre y "
-        f"{track_mid[1]:.1f} - courts north of track, west of teaching",
+        f"{len(court_present)} courts x {court_rect[0]:.1f}..{court_rect[1]:.1f}, "
+        f"y {court_rect[2]:.1f}..{court_rect[3]:.1f} (48 m deep); track top "
+        f"{track_rect[3]:.1f} - courts directly north, west of teaching",
+    )
+    report.add(
+        "model.court_kit",
+        court_lines and hoop_n == 8,
+        f"{sum(1 for i in range(1, 12) if f'court{i}_line' in bounds)}/11 court "
+        f"line kits; {hoop_n} basketball hoops (4 courts x 2 ends); "
+        f"west large + smalls={west_large}, east 4+4 block={east_block}",
     )
 
-    gym_mid = _rect_centre(glb, "gym")
+    # --- sports: N-S track/gym, pool south of gym, clinic south of pool --
     pool_rect = model_xy_range(glb, "pool_deck")
     pool_mid = inner_centre(pool_rect)
-    clinic_mid = _rect_centre(glb, "clinic")
+    clinic_rect = model_xy_range(glb, "clinic")
+    clinic_mid = inner_centre(clinic_rect)
+    track_ns = (track_rect[3] - track_rect[2]) > 1.4 * (track_rect[1] - track_rect[0])
+    gym_ns = (gym_rect[3] - gym_rect[2]) > 1.15 * (gym_rect[1] - gym_rect[0])
+    clinic_ew = (clinic_rect[1] - clinic_rect[0]) > 2.0 * (clinic_rect[3] - clinic_rect[2])
     sports_ok = (
         pool_mid[1] < gym_mid[1] - 20.0
         and abs(pool_mid[0] - gym_mid[0]) < 25.0
         and clinic_mid[1] < pool_mid[1] - 8.0
+        and track_ns and gym_ns and clinic_ew
     )
     report.add(
         "model.zone_sports",
         sports_ok,
-        f"gym ({gym_mid[0]:.1f},{gym_mid[1]:.1f}) -> pool "
+        f"track {track_rect[1] - track_rect[0]:.0f}x"
+        f"{track_rect[3] - track_rect[2]:.0f} m N-S={track_ns}; gym "
+        f"{gym_rect[1] - gym_rect[0]:.0f}x{gym_rect[3] - gym_rect[2]:.0f} m "
+        f"N-S={gym_ns}; gym ({gym_mid[0]:.1f},{gym_mid[1]:.1f}) -> pool "
         f"({pool_mid[0]:.1f},{pool_mid[1]:.1f}) -> clinic "
-        f"({clinic_mid[0]:.1f},{clinic_mid[1]:.1f}); pool south of gym",
+        f"({clinic_mid[0]:.1f},{clinic_mid[1]:.1f}) E-W={clinic_ew}",
     )
 
     bars = {}
@@ -1256,21 +1330,25 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"{park_mid[1] - art_mid[1]:.1f} m north of art",
     )
 
-    canteen_mid = _rect_centre(glb, "canteen")
+
+    # --- canteens + student activity centre ------------------------------
     canteen3_mid = _rect_centre(glb, "canteen3")
     activity_mid = _rect_centre(glb, "activity_center")
+    lib_mid2 = _rect_centre(glb, "library")
     service_ok = (
-        canteen_mid[0] > 30.0 and canteen_mid[1] < -40.0
-        and canteen3_mid[0] > 60.0 and canteen3_mid[1] > 0.0
-        and activity_mid[0] > 60.0 and -20.0 < activity_mid[1] < 15.0
-        and activity_mid[1] < canteen3_mid[1] - 5.0
+        canteen_mid[0] > 60.0 and -90.0 < canteen_mid[1] < -40.0
+        and canteen3_mid[0] > 60.0 and 20.0 < canteen3_mid[1] < 45.0
+        and activity_mid[0] > 60.0 and 45.0 < activity_mid[1] < 75.0
+        and activity_mid[1] > canteen3_mid[1] + 10.0
+        and activity_mid[1] < lib_mid2[1] - 20.0
     )
     report.add(
         "model.zone_service",
         service_ok,
-        f"main canteen ({canteen_mid[0]:.1f},{canteen_mid[1]:.1f}), "
-        f"canteen3 ({canteen3_mid[0]:.1f},{canteen3_mid[1]:.1f}), "
-        f"student activity centre ({activity_mid[0]:.1f},{activity_mid[1]:.1f})",
+        f"main canteen ({canteen_mid[0]:.1f},{canteen_mid[1]:.1f}) in the dorm "
+        f"row; second canteen ({canteen3_mid[0]:.1f},{canteen3_mid[1]:.1f}); "
+        f"student activity centre ({activity_mid[0]:.1f},{activity_mid[1]:.1f}) "
+        f"between it and the library ({lib_mid2[0]:.1f},{lib_mid2[1]:.1f})",
     )
 
     # --- roads and boundary ---------------------------------------------
@@ -1326,7 +1404,12 @@ def verify_layout(report: Report, glb: dict) -> None:
 
     # --- explicit old-wrong-position regression -------------------------
     old_ok = (
-        dorm_rect[1] < 130.0                       # was 137..202 on the east edge
+        dorm_rect[1] < 125.0                       # was 137..202 on the east edge
+        and conn_west                              # connectors were on the east
+        and canteen_mid[1] > -90.0                 # main canteen was at y -195
+        and len(court_present) == 11               # only 3 courts used to exist
+        and (court_rect[3] - court_rect[2]) > 40.0  # old 3 courts: 27 m row
+        and track_ns and gym_ns                    # both used to be E-W
         and court_mid[0] < min(t1[0], t2[0], t3[0]) - 20.0  # was east of teaching
         and pool_mid[0] > gym_mid[0] - 20.0        # was west of the gym
         and abs(hall_mid[0] - gate_mid[0]) > 30.0  # was on the north-gate axis
@@ -1351,7 +1434,10 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"library dx/dy {lib_mid[0] - hall_mid[0]:.0f}/{lib_mid[1] - hall_mid[1]:.0f}, "
         f"admin dy {admin_mid[1] - t3[1]:.0f}, report dy {report_mid[1] - t3[1]:.0f}, "
         f"bar aspects {aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f}, "
-        f"crescent end dy {east_end[1] - west_end[1]:.0f}",
+        f"crescent end dy {east_end[1] - west_end[1]:.0f}; conn west={conn_west}, "
+        f"canteen y {canteen_mid[1]:.0f}, courts {len(court_present)} "
+        f"depth {court_rect[3] - court_rect[2]:.0f}, track N-S={track_ns}, "
+        f"gym N-S={gym_ns}",
     )
 
 
@@ -1657,7 +1743,7 @@ def verify_a_gym(report: Report, glb: dict) -> None:
         mass_w, _, mass_d = part_size(bounds, "gym")
         mass_h = part_size(bounds, "gym")[1]
         geom_ok = (
-            69.8 <= mass_w <= 70.2 and 54.8 <= mass_d <= 55.2 and 15.8 <= mass_h <= 16.2
+            54.8 <= mass_w <= 55.2 and 69.8 <= mass_d <= 70.2 and 15.8 <= mass_h <= 16.2
             and 1.8 <= part_bottom(bounds, "gym_mullion_diag_l") <= 2.2
             and part_top(bounds, "gym_mullion_diag_l") <= 14.3
             and 13.9 <= part_bottom(bounds, "gym_louver_band") <= 14.1
@@ -1910,9 +1996,12 @@ def verify_all_c(report: Report, glb: dict) -> None:
     gym_geom = False
     if not missing_parts(bounds, C_GYM_PARTS + C_SPORTS_PARTS):
         gym_geom = (
-            part_size(bounds, "gym_c_window_mullion")[0] >= 58
-            and part_size(bounds, "gym_c_window_transom")[0] >= 58
-            and part_size(bounds, "gym_c_wall_seam")[0] >= 70
+            max(part_size(bounds, "gym_c_window_mullion")[0],
+                part_size(bounds, "gym_c_window_mullion")[2]) >= 58
+            and max(part_size(bounds, "gym_c_window_transom")[0],
+                    part_size(bounds, "gym_c_window_transom")[2]) >= 58
+            and max(part_size(bounds, "gym_c_wall_seam")[0],
+                    part_size(bounds, "gym_c_wall_seam")[2]) >= 70
             and part_top(bounds, "gym_c_downpipe") >= 16.0
             and part_top(bounds, "gym_c_wall_lamp") >= 5.0
             and part_top(bounds, "gym_c_roof_vent") >= 19.0
@@ -1926,9 +2015,11 @@ def verify_all_c(report: Report, glb: dict) -> None:
             and 1.5 <= part_top(bounds, "pool_c_start_rail") <= 1.6
             and part_size(bounds, "pool_c_ladder")[1] >= 0.9
             # track/stand: C kit stays inside the 90x60 m P0 ellipse/stand
-            and part_size(bounds, "track_c_start_line")[2] >= 7
-            and part_size(bounds, "track_c_curb")[0] >= 74
-            and part_size(bounds, "track_c_goal_net_w")[1] >= 2.3
+            and max(part_size(bounds, "track_c_start_line")[0],
+                    part_size(bounds, "track_c_start_line")[2]) >= 7
+            and max(part_size(bounds, "track_c_curb")[0],
+                    part_size(bounds, "track_c_curb")[2]) >= 74
+            and part_size(bounds, "track_c_goal_net_n")[1] >= 2.3
             and part_size(bounds, "track_c_stand_seat")[2] >= 43
             and part_top(bounds, "track_c_stand_rail") >= 3.0
             and part_top(bounds, "track_c_stand_stair") >= 5.2
