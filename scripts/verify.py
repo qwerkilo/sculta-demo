@@ -197,6 +197,16 @@ GATE_REQUIRED_PARTS = [
     "hall_finial", "hall_canopy", "hall_canopy_glass", "hall_steps",
     "hall_door", "zong_glass", "zong_badge", "zong_lobby",
     "zong_band_0", "zong_fin_0", "zong_roof_0",
+    # all-C close-up detail (ticket 01): gate wall joints/plinth, gatehouse
+    # doors/windows, tower seams/caps and the hall C kit.
+    "gate_wall_plinth", "gate_wall_vertical_seam", "gate_wall_pilaster",
+    "gate_house_window_l", "gate_house_window_r",
+    "gate_house_door_l", "gate_house_door_r",
+    "tower_base_seam", "tower_col_cap", "plaza_center_ring",
+    "hall_c_col_base", "hall_c_col_cap", "hall_c_glass_mullion",
+    "hall_c_glass_transom", "hall_c_belt_seam", "hall_c_door_frame",
+    "hall_c_canopy_brace", "hall_c_step_rail", "hall_c_lamp",
+    "hall_c_downpipe", "hall_c_parapet_coping",
 ]
 
 LIBRARY_REQUIRED_PARTS = [
@@ -210,6 +220,20 @@ LIBRARY_REQUIRED_PARTS = [
     "training_center",
     "training_center_bands", "training_center_ribs", "training_center_ribs_s",
     "training_center_stair",
+    # all-C close-up detail (ticket 01): window sub-division, wall joints,
+    # entrance frames/handles, roof plant and the training-centre C kit.
+    "library_c_window_mullion", "library_c_window_transom",
+    "library_c_wall_seam", "library_c_orange_seam",
+    "library_c_corner_pilaster", "library_c_canopy_brace",
+    "library_c_door_frame", "library_c_door_handle",
+    "library_c_roof_tower_louver", "library_c_roof_vent",
+    "library_c_downpipe", "library_c_wall_lamp",
+    "library_c_sign_frame", "library_c_planter_kerb",
+    "training_c_window_mullion", "training_c_window_transom",
+    "training_c_window_sill", "training_c_rib_cap",
+    "training_c_sign_frame", "training_c_entry_portal",
+    "training_c_entry_canopy", "training_c_roof_rail",
+    "training_c_roof_hatch", "training_c_downpipe",
 ]
 
 # Ticket 04: the dedicated C teaching-cluster close-up. It must show the three
@@ -288,6 +312,102 @@ C_SLICE_REQUIRED_PARTS = [
     "cor_3_floor", "cor_3_roof", "cor_3_strip", "cor_3_rail", "cor_3_col_0",
     "cor_4_floor", "cor_4_roof", "cor_4_strip", "cor_4_rail", "cor_4_col_0",
     "cor_5_floor", "cor_5_roof", "cor_5_strip", "cor_5_rail", "cor_5_col_0",
+]
+
+# Ticket 01 (all-C): every remaining A-level building/close-up must expose the
+# same C vocabulary as the teaching cluster.  Each zone lists the named parts
+# that prove form (window sub-division, reveals, railings, columns, canopies,
+# steps, roof plant, downpipes, lamps) rather than just an extra blanket box.
+C_DORM_PARTS = [
+    f"dorm_c_{key}_{i}"
+    for i in range(8)
+    for key in (
+        "stair_tower", "stair_win", "corridor_rail", "band_seam",
+        "wall_seam", "ac", "downpipe", "entry_canopy", "entry_step",
+        "parapet_coping",
+    )
+]
+
+C_CANTEEN_PARTS = [
+    "canteen_c_window_mullion_s", "canteen_c_window_mullion_e",
+    "canteen_c_window_mullion_wing",
+    "canteen_c_window_transom_s", "canteen_c_window_transom_e",
+    "canteen_c_window_transom_wing",
+    "canteen_c_window_sill_s", "canteen_c_window_sill_e",
+    "canteen_c_window_sill_wing",
+    "canteen_c_wall_seam",
+    "canteen_c_downpipe", "canteen_c_entry_portal",
+    "canteen_c_entry_canopy", "canteen_c_step_rail",
+    "canteen_c_roof_vent",
+    "canteen3_c_window_mullion", "canteen3_c_window_transom",
+    "canteen3_c_window_sill", "canteen3_c_wall_seam",
+    "canteen3_c_downpipe", "canteen3_c_entry_canopy",
+    "canteen3_c_entry_step", "canteen3_c_roof_vent",
+]
+
+C_GYM_PARTS = [
+    "gym_c_window_mullion", "gym_c_window_transom", "gym_c_window_sill",
+    "gym_c_door_frame", "gym_c_door_handle", "gym_c_entry_canopy",
+    "gym_c_step_rail", "gym_c_wall_seam", "gym_c_downpipe",
+    "gym_c_wall_lamp", "gym_c_roof_vent",
+]
+
+C_WEST_PARTS = [
+    "art_c_strip_mullion_e", "art_c_strip_mullion_s",
+    "art_c_strip_transom_e", "art_c_strip_transom_s",
+    "art_c_strip_sill_e", "art_c_strip_sill_s",
+    "art_c_orange_seam", "art_c_corner_pilaster",
+    "art_c_entry_canopy", "art_c_entry_step", "art_c_downpipe",
+    "art_c_wall_lamp",
+    "shixun_c_bridge_rail", "shixun_c_bridge_deck",
+    "shixun_c_bridge_col_cap", "shixun_c_louver_transom",
+    "shixun_c_brick_slot_frame_w", "shixun_c_brick_slot_frame_e",
+    "shixun_c_entry_canopy", "shixun_c_entry_step",
+    "shixun_c_court_planter", "shixun_c_roof_rail",
+    "shixun_c_downpipe", "shixun_c_wall_lamp",
+    "training_c_window_mullion", "training_c_window_transom",
+    "training_c_window_sill", "training_c_rib_cap",
+    "training_c_sign_frame", "training_c_entry_portal",
+    "training_c_entry_canopy", "training_c_step_rail",
+    "training_c_roof_rail", "training_c_roof_hatch",
+    "training_c_downpipe", "training_c_wall_lamp",
+]
+
+C_GATE_PARTS = [
+    "gate_wall_plinth", "gate_wall_vertical_seam", "gate_wall_pilaster",
+    "gate_house_window_l", "gate_house_window_r",
+    "gate_house_door_l", "gate_house_door_r",
+    "tower_base_seam", "tower_col_cap",
+    "east_pier_plinth_1", "east_pier_plinth_2", "east_beam_soffit",
+    "east_wall_plinth_n", "east_wall_plinth_s", "east_wall_pilaster",
+    "east_pier_panel_1", "east_pier_panel_2", "east_gate_lamp",
+    "west_pier_plinth_1", "west_pier_plinth_2", "west_beam_soffit",
+    "west_wall_plinth_n", "west_wall_plinth_s", "west_wall_pilaster",
+    "west_pier_panel_1", "west_pier_panel_2", "west_gate_lamp",
+]
+
+C_LANDSCAPE_PARTS = [
+    "plaza_center_ring", "land_tree_grate", "land_bench_0", "land_bench_1",
+    "land_bench_2", "land_bin_0", "land_bin_1", "land_bin_2", "land_bin_3",
+    "land_bollard_collar", "land_water_coping", "land_bust_cornice",
+    "land_flute_cornice", "land_planter_kerb", "land_drain_grate",
+]
+
+C_LIBRARY_PARTS = [
+    "library_c_window_mullion", "library_c_window_transom",
+    "library_c_wall_seam", "library_c_orange_seam",
+    "library_c_corner_pilaster", "library_c_canopy_brace",
+    "library_c_door_frame", "library_c_door_handle",
+    "library_c_roof_tower_louver", "library_c_roof_vent",
+    "library_c_downpipe", "library_c_wall_lamp",
+    "library_c_sign_frame", "library_c_planter_kerb",
+]
+
+C_HALL_PARTS = [
+    "hall_c_col_base", "hall_c_col_cap", "hall_c_glass_mullion",
+    "hall_c_glass_transom", "hall_c_belt_seam", "hall_c_door_frame",
+    "hall_c_door_handle", "hall_c_canopy_brace", "hall_c_step_rail",
+    "hall_c_lamp", "hall_c_downpipe", "hall_c_parapet_coping",
 ]
 
 # Corridor centreline endpoints in model (x, y) metres.  The floors are built
@@ -1304,13 +1424,181 @@ def verify_a_landscape(report: Report, glb: dict) -> None:
         )
 
 
-def _rotated_extent(length: float, width: float, angle_deg: float) -> tuple[float, float]:
-    """AABB extents (x, z) of a length x width rectangle rotated by angle."""
-    theta = math.radians(angle_deg)
-    return (
-        abs(length * math.cos(theta)) + abs(width * math.sin(theta)),
-        abs(length * math.sin(theta)) + abs(width * math.cos(theta)),
+def verify_all_c(report: Report, glb: dict) -> None:
+    """Ticket 01: all remaining A buildings/close-ups reach C detail.
+
+    Each zone must expose the C vocabulary (window sub-division/reveals,
+    railings/columns, canopies/steps, roof plant, downpipes, lamps) as named
+    parts, with counts and a few placement/size guards against stray geometry.
+    """
+    bounds = glb["node_bounds"]
+
+    def zone(name: str, required, ok, detail: str) -> None:
+        missing = missing_parts(bounds, required)
+        report.add(
+            name,
+            not missing and ok,
+            detail if not missing else "missing: " + ", ".join(missing[:10]),
+        )
+
+    # --- dormitories ------------------------------------------------------
+    dorm_counts = {
+        key: instance_count(glb, f"dorm_c_{key}")
+        for key in (
+            "stair_tower", "stair_win", "corridor_rail", "band_seam",
+            "wall_seam", "ac", "downpipe", "entry_canopy", "entry_step",
+            "parapet_coping",
+        )
+    }
+    dorm_geom = False
+    if not missing_parts(bounds, C_DORM_PARTS):
+        dorm_geom = (
+            all(dorm_counts[key] == 8 for key in dorm_counts)
+            and 0.44 <= part_bottom(bounds, "dorm_c_corridor_rail_0") <= 0.6
+            and part_top(bounds, "dorm_c_corridor_rail_0") >= 19.4
+            and 23.0 <= part_top(bounds, "dorm_c_stair_tower_0") <= 24.0
+            and 24.4 <= part_top(bounds, "dorm_c_parapet_coping_0") <= 24.8
+            and 0.8 <= part_bottom(bounds, "dorm_c_ac_0") <= 1.4
+        )
+    zone(
+        "model.c_dorm", C_DORM_PARTS, dorm_geom,
+        f"8 bodies x C kit: stair towers/windows, corridor parapets, red-band "
+        f"seams, wall seams, AC units, downpipes, entrance canopies/steps, coping "
+        f"(counts {sorted(set(dorm_counts.values()))})",
     )
+
+    # --- canteens ---------------------------------------------------------
+    canteen_geom = False
+    if not missing_parts(bounds, C_CANTEEN_PARTS):
+        canteen_geom = (
+            part_size(bounds, "canteen_c_window_mullion_s")[0] >= 20
+            and part_size(bounds, "canteen_c_window_mullion_e")[2] >= 18
+            and part_size(bounds, "canteen_c_window_mullion_wing")[0] >= 7
+            and part_size(bounds, "canteen3_c_window_mullion")[0] >= 11
+            and part_size(bounds, "canteen_c_window_transom_s")[0] >= 20
+            and part_size(bounds, "canteen_c_window_sill_s")[0] >= 21
+            and 3.4 <= part_bottom(bounds, "canteen_c_entry_canopy") <= 3.8
+            and part_top(bounds, "canteen_c_step_rail") <= 3.4
+            and part_bottom(bounds, "canteen_c_downpipe") <= 0.6
+        )
+    zone(
+        "model.c_canteen", C_CANTEEN_PARTS, canteen_geom,
+        "window mullion/transom/sill rows on all four inferred facades + canteen3; "
+        "portal, canopy, step rails, wall seams, downpipes, roof vents "
+        "(exterior still inferred)",
+    )
+
+    # --- gymnasium --------------------------------------------------------
+    gym_geom = False
+    if not missing_parts(bounds, C_GYM_PARTS):
+        gym_geom = (
+            part_size(bounds, "gym_c_window_mullion")[0] >= 58
+            and part_size(bounds, "gym_c_window_transom")[0] >= 58
+            and part_size(bounds, "gym_c_wall_seam")[0] >= 70
+            and part_top(bounds, "gym_c_downpipe") >= 16.0
+            and part_top(bounds, "gym_c_wall_lamp") >= 5.0
+            and part_top(bounds, "gym_c_roof_vent") >= 19.0
+            and 1.7 <= part_bottom(bounds, "gym_c_window_sill") <= 2.0
+            and 5.3 <= part_top(bounds, "gym_c_entry_canopy") <= 5.6
+            and 2.3 <= part_top(bounds, "gym_c_step_rail") <= 2.9
+        )
+    zone(
+        "model.c_gym", C_GYM_PARTS, gym_geom,
+        "curtain-wall mullion/transom grid + sill; door frame/handles, entry "
+        "canopy, step rails, red-base panel seams, downpipes, wall lamps, roof vents",
+    )
+
+    # --- art / shixun / training centre -----------------------------------
+    west_geom = False
+    if not missing_parts(bounds, C_WEST_PARTS):
+        west_geom = (
+            part_size(bounds, "art_c_strip_mullion_e")[1] >= 16
+            and part_size(bounds, "art_c_strip_mullion_s")[0] >= 28
+            and part_size(bounds, "training_c_window_mullion")[0] >= 15
+            and part_size(bounds, "training_c_window_mullion")[1] >= 6
+            and part_size(bounds, "training_c_window_transom")[0] >= 5
+            and part_size(bounds, "training_c_window_sill")[0] >= 5
+            and part_size(bounds, "shixun_c_bridge_rail")[0] >= 15
+            and part_size(bounds, "shixun_c_louver_transom")[2] >= 21
+            and part_top(bounds, "shixun_c_downpipe") >= 21
+            and part_top(bounds, "shixun_c_wall_lamp") >= 5
+            and 1.8 <= part_bottom(bounds, "art_c_strip_mullion_e") <= 2.3
+            and 21.6 <= part_top(bounds, "training_c_rib_cap") <= 22.0
+            and 10.4 <= part_bottom(bounds, "shixun_c_bridge_col_cap") <= 10.6
+        )
+    zone(
+        "model.c_west", C_WEST_PARTS, west_geom,
+        "art strip mullions + transoms/sills, orange seams, corner pilasters, "
+        "entrance; shixun bridge rails/deck/caps, louver bands, slot frames, "
+        "planters, roof rail; training mullions/transoms/sills, rib caps, sign "
+        "frame, portal, roof rail/hatch",
+    )
+
+    # --- north gate + east/west gates -------------------------------------
+    gates_geom = False
+    if not missing_parts(bounds, C_GATE_PARTS):
+        gates_geom = (
+            part_size(bounds, "gate_wall_pilaster")[0] >= 30
+            and part_size(bounds, "east_wall_pilaster")[2] >= 100
+            and part_size(bounds, "west_wall_pilaster")[2] >= 90
+            and 0.45 <= part_bottom(bounds, "gate_wall_plinth") <= 0.6
+            and 0.45 <= part_bottom(bounds, "east_wall_plinth_n") <= 0.6
+            and 5.9 <= part_bottom(bounds, "east_beam_soffit") <= 6.1
+            and 4.7 <= part_top(bounds, "east_gate_lamp") <= 5.2
+            and 4.7 <= part_top(bounds, "west_gate_lamp") <= 5.2
+            and 23.0 <= part_top(bounds, "tower_col_cap") <= 23.3
+        )
+    zone(
+        "model.c_gates", C_GATE_PARTS, gates_geom,
+        "north gate: plinth, wall pilasters, gatehouse doors/windows, tower seams "
+        "+ column caps; east/west: pier plinths, beam soffits, wall plinths, wall "
+        "pilasters, pier panels, gate lamps (form still unverified)",
+    )
+
+    # --- landscape --------------------------------------------------------
+    landscape_geom = False
+    if not missing_parts(bounds, C_LANDSCAPE_PARTS):
+        landscape_geom = (
+            0.69 <= part_bottom(bounds, "plaza_center_ring") <= 0.8
+            and part_top(bounds, "land_tree_grate") <= 0.8
+            and part_top(bounds, "land_bench_0") <= 1.3
+            and part_top(bounds, "land_bin_0") <= 1.2
+            and part_size(bounds, "land_bollard_collar")[0] >= 55
+            and part_top(bounds, "land_water_coping") <= 1.2
+        )
+    zone(
+        "model.c_landscape", C_LANDSCAPE_PARTS, landscape_geom,
+        "plaza centre ring, tree grates, 3 benches, 4 bins, bollard collars, "
+        "drain grates, pond coping, bust/flute cornices, planter kerb",
+    )
+
+    # --- library + round hall --------------------------------------------
+    library_geom = False
+    if not missing_parts(bounds, C_LIBRARY_PARTS + C_HALL_PARTS):
+        library_geom = (
+            part_size(bounds, "library_c_window_mullion")[0] >= 45
+            and part_size(bounds, "library_c_window_transom")[0] >= 45
+            and part_size(bounds, "library_c_wall_seam")[1] >= 19
+            and part_top(bounds, "library_c_downpipe") >= 20
+            and part_top(bounds, "library_c_wall_lamp") >= 5
+            and part_top(bounds, "library_c_roof_vent") >= 21
+            and 1.3 <= part_bottom(bounds, "library_c_window_mullion") <= 1.5
+            and 0.45 <= part_bottom(bounds, "hall_c_col_base") <= 0.6
+            and part_top(bounds, "hall_c_col_base") <= 0.9
+            and 4.5 <= part_top(bounds, "hall_c_col_cap") <= 5.0
+            and 0.45 <= part_bottom(bounds, "hall_c_glass_mullion") <= 0.6
+            and 7.5 <= part_top(bounds, "hall_c_lamp") <= 8.5
+        )
+    zone(
+        "model.c_library_hall", C_LIBRARY_PARTS + C_HALL_PARTS, library_geom,
+        "library window mullions/transoms, wall/orange seams, corner pilasters, "
+        "door frame/handles, downpipes, lamps, roof vents; hall column bases/caps, "
+        "glass mullions/transoms, belt seams, door frame, canopy braces, step rails, "
+        "lamps, coping",
+    )
+
+
+
 
 
 def _point_in_bounds(bounds, point, pad: float = 0.0) -> bool:
@@ -1326,6 +1614,15 @@ def _point_aabb_gap(point, bounds) -> float:
     dx = max(low[0] - point[0], 0.0, point[0] - high[0])
     dz = max(low[2] - point[1], 0.0, point[1] - high[2])
     return math.hypot(dx, dz)
+
+
+def _rotated_extent(length: float, width: float, angle_deg: float) -> tuple[float, float]:
+    """AABB extents (x, z) of a length x width rectangle rotated by angle."""
+    theta = math.radians(angle_deg)
+    return (
+        abs(length * math.cos(theta)) + abs(width * math.sin(theta)),
+        abs(length * math.sin(theta)) + abs(width * math.cos(theta)),
+    )
 
 
 def verify_c_slice(report: Report, glb: dict) -> None:
@@ -1689,6 +1986,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_a_gates(report, glb)
             verify_a_landscape(report, glb)
             verify_c_slice(report, glb)
+            verify_all_c(report, glb)
             verify_roof_ac(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
@@ -1698,7 +1996,10 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.title_compass", "model.a_detail",
                           "model.a_dorm", "model.a_canteen", "model.a_gym",
                           "model.a_west", "model.a_gates", "model.a_landscape",
-                          "model.c_detail", "model.corridors", "model.roof_ac"):
+                          "model.c_detail", "model.corridors", "model.roof_ac",
+                          "model.c_dorm", "model.c_canteen", "model.c_gym",
+                          "model.c_west", "model.c_gates", "model.c_landscape",
+                          "model.c_library_hall"):
                 report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------
