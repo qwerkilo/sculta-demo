@@ -77,6 +77,17 @@ const expectGlbKb = Number(option('glb-kb', String(meta.glb_compressed_kb)));
 const expectSourceKb = Number(option('source-glb-kb', String(meta.glb_kb ?? 0)));
 const expectHotspots = Number(option('hotspots', String(meta.hotspots ?? 0)));
 const expectImages = Number(option('images', String(meta.images ?? 0)));
+// Ticket 04 anchors in the viewer's three.js frame (x east, y up, z = -north).
+const EXPECTED_ANCHORS = {
+  gate: [22, 3, -220],
+  plaza: [48, 1, -190],
+  library: [102, 10, -114],
+  teaching: [3, 10, -68],
+  dorms: [93, 12, 100],
+  gym: [21, 9, 106],
+  track: [-69, 0.8, 130],
+};
+const ANCHOR_TOLERANCE = 12;
 if (![expectParts, expectInsts, expectGlbKb, expectSourceKb, expectHotspots, expectImages].every((value) => value > 0)) {
   console.log(JSON.stringify({
     ok: false,
@@ -241,6 +252,34 @@ async function runDesktop(browser, metrics) {
   metrics.hotspots = hotspotCount;
   check('hotspots', hotspotCount === expectHotspots, `${hotspotCount} hotspot buttons`);
 
+  const anchors = await page.evaluate(() => (
+    [...document.querySelectorAll('.hotspot')].map((b) => ({
+      key: b.dataset.landmark,
+      pos: (b.dataset.pos || '').split(',').map(Number),
+    }))
+  ));
+  const anchorProblems = [];
+  if (anchors.length !== expectHotspots) anchorProblems.push(`${anchors.length} anchors`);
+  for (const [key, expected] of Object.entries(EXPECTED_ANCHORS)) {
+    const found = anchors.find((item) => item.key === key);
+    if (!found || found.pos.length !== 3 || found.pos.some((value) => !Number.isFinite(value))) {
+      anchorProblems.push(`${key} missing/bad`);
+      continue;
+    }
+    const distance = Math.hypot(...found.pos.map((value, index) => value - expected[index]));
+    if (distance > ANCHOR_TOLERANCE) {
+      anchorProblems.push(`${key} ${found.pos.join('/')} (${distance.toFixed(1)} m off)`);
+    }
+  }
+  metrics.anchors = anchors;
+  check(
+    'hotspot-anchors',
+    anchorProblems.length === 0,
+    anchorProblems.length === 0
+      ? '7 anchors on the rebuilt gate/fan/library/teaching/dorm/gym/track zones'
+      : anchorProblems.join('; '),
+  );
+
   const initialVisible = await page.evaluate(() => (
     [...document.querySelectorAll('.hotspot')].filter((b) => getComputedStyle(b).display !== 'none').length
   ));
@@ -364,12 +403,14 @@ async function runDesktop(browser, metrics) {
     && captions[1].caption.includes('顶视')
     && captions[2].caption.includes('北门')
     && captions[2].caption.includes('钢架塔')
-    && captions[2].caption.includes('穹顶')
+    && captions[2].caption.includes('月牙')
+    && captions[2].caption.includes('展厅')
     && captions[3].caption.includes('图书馆')
-    && captions[3].caption.includes('培训中心')
+    && captions[3].caption.includes('南北长向')
+    && captions[3].caption.includes('学生活动中心')
     && captions[4].caption.includes('教学')
     && captions[4].caption.includes('连廊')
-    && captions[4].caption.includes('L 形')
+    && captions[4].caption.includes('33°')
     && captions[4].caption.includes('三联图')
     && captions[4].caption.includes('示意');
   check(
@@ -438,7 +479,7 @@ async function runDesktop(browser, metrics) {
     pageText: (document.body.innerText || '').replace(/\s+/g, ' '),
   }));
   const pageMb = (fs.statSync(pagePath).size / 1024 / 1024).toFixed(2);
-  const zoneNames = ['图书馆', '宿舍', '食堂', '体育馆', '艺术', '实训', '培训', '校门'];
+  const zoneNames = ['图书馆', '宿舍', '食堂', '体育馆', '艺术', '实训', '活动中心', '校门'];
   const allCOk = copy.h1Sub.includes('全校 C')
     && copy.h1Sub.includes('光影')
     && !copy.h1Sub.includes('A 级')
@@ -455,6 +496,24 @@ async function runDesktop(browser, metrics) {
     `H1="${copy.h1Sub}"; aria="${copy.viewerAria}"; `
       + `lead zones=${zoneNames.filter((name) => copy.lead.includes(name)).join('+')}; `
       + `footer="${copy.footer.slice(0, 80)}"`,
+  );
+  const layoutRequired = [
+    '11 块球场', '8 栋宿舍', '东南角', 'U 连接体在西', '庭院朝东',
+    '图书馆在展厅正南', '体育馆南北长向', '泳池在体育馆南', '医务室在泳池南',
+    '学生活动中心', '约 33°', '非对称月牙',
+  ];
+  const layoutStale = [
+    '培训中心', '教师公寓', '生活区在东侧', '馆西侧', '校园西南角',
+    '行政楼保持在 P0 位置', '8 m + 41.6 m', '右侧为培训中心',
+  ];
+  const layoutMissing = layoutRequired.filter((text) => !copy.pageText.includes(text));
+  const layoutFound = layoutStale.filter((text) => copy.pageText.includes(text));
+  check(
+    'content-layout-copy',
+    layoutMissing.length === 0 && layoutFound.length === 0,
+    layoutMissing.length === 0 && layoutFound.length === 0
+      ? 'official-plan copy: 8 dorms SE, 11 courts north of the N-S track, N-S gym/pool/clinic, 33° bars, activity centre'
+      : `missing: ${layoutMissing.join(' / ') || 'none'}; stale: ${layoutFound.join(' / ') || 'none'}`,
   );
   check(
     'content-title',

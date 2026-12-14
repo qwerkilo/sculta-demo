@@ -63,6 +63,21 @@ MAX_PAGE_BYTES = 10 * 1024 * 1024
 MESHOPT_WASM_MARKER = "b9H79Tebbbe"
 REQUIRED_COMPRESSION = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
 
+# Ticket 04 page contract: the seven hotspot anchors in the viewer's three.js
+# frame (x east, y up, z = -north). Each must sit on its new-layout zone:
+# gate wall (22,220), fan centre (48,190), library (102,114), teach_2 (3,68),
+# dorm row centre (93,-100), gym (21,-106), track (-69,-130).
+EXPECTED_HOTSPOTS = {
+    "gate": (22.0, 3.0, -220.0),
+    "plaza": (48.0, 1.0, -190.0),
+    "library": (102.0, 10.0, -114.0),
+    "teaching": (3.0, 10.0, -68.0),
+    "dorms": (93.0, 12.0, 100.0),
+    "gym": (21.0, 9.0, 106.0),
+    "track": (-69.0, 0.8, 130.0),
+}
+HOTSPOT_TOLERANCE = 12.0
+
 # Canonical artifacts: verification must leave every one of these untouched.
 CANONICAL_FILES = [
     "gzwpc.sculta",
@@ -73,6 +88,8 @@ CANONICAL_FILES = [
     "gzwpc-quad.png",
     "gzwpc.svg",
     "gzwpc-showcase.html",
+    "index.html",
+    ".nojekyll",
     "assets/campus-viewer.bundle.js",
     "assets/gallery/overview.webp",
     "assets/gallery/top.webp",
@@ -249,11 +266,8 @@ LIBRARY_REQUIRED_PARTS = [
     "library_canopy", "library_planter", "library_canopy_glass",
     "library_steps", "library_slot_transom", "library_pergola_cap", "library_pergola_brace",
     "library_pergola_slat", "library_roof_railing", "library_roof_ac",
-    "training_center",
-    "training_center_bands", "training_center_ribs", "training_center_ribs_s",
-    "training_center_stair",
     # all-C close-up detail (ticket 01): window sub-division, wall joints,
-    # entrance frames/handles, roof plant and the training-centre C kit.
+    # entrance frames/handles, roof plant.
     "library_c_window_mullion", "library_c_window_transom",
     "library_c_wall_seam", "library_c_orange_seam",
     "library_c_corner_pilaster", "library_c_canopy_brace",
@@ -261,11 +275,6 @@ LIBRARY_REQUIRED_PARTS = [
     "library_c_roof_tower_louver", "library_c_roof_vent",
     "library_c_downpipe", "library_c_wall_lamp",
     "library_c_sign_frame", "library_c_planter_kerb",
-    "training_c_window_mullion", "training_c_window_transom",
-    "training_c_window_sill", "training_c_rib_cap",
-    "training_c_sign_frame", "training_c_entry_portal",
-    "training_c_entry_canopy", "training_c_roof_rail",
-    "training_c_roof_hatch", "training_c_downpipe",
 ]
 
 # Ticket 04: the dedicated C teaching-cluster close-up. It must show the three
@@ -2545,6 +2554,7 @@ def verify_model(report: Report, metrics: dict) -> None:
         "gate",
         GATE_REQUIRED_PARTS,
         (10.0, 800.0, 2.0, 200.0),
+        layout=gate_closeup_layout,
     )
     check_closeup(
         report,
@@ -2552,6 +2562,7 @@ def verify_model(report: Report, metrics: dict) -> None:
         "library",
         LIBRARY_REQUIRED_PARTS,
         (10.0, 800.0, 2.0, 200.0),
+        layout=library_closeup_layout,
     )
     check_closeup(
         report,
@@ -2559,6 +2570,103 @@ def verify_model(report: Report, metrics: dict) -> None:
         "teach-closeup",
         TEACH_REQUIRED_PARTS,
         (10.0, 800.0, 2.0, 200.0),
+        layout=teach_closeup_layout,
+    )
+
+
+def gate_closeup_layout(glb: dict) -> tuple[bool, str]:
+    """Ticket 04: street-side gate frame keeps the new entrance composition.
+
+    Local frame: gate wall at y=0 (x 8..44), fan behind (y 8..50), crescent
+    centre (0,10), hall at the crescent's north-east end (-56,16).
+    """
+    gate = model_xy_range(glb, "gate_wall")
+    fan = model_xy_range(glb, "plaza_fan")
+    hall = model_xy_range(glb, "hall_body")
+    glass = model_xy_range(glb, "zong_glass")
+    gate_mid = inner_centre(gate)
+    fan_mid = inner_centre(fan)
+    hall_mid = inner_centre(hall)
+    glass_mid = inner_centre(glass)
+    ok = (
+        7.0 <= gate[0] <= 9.0
+        and 43.0 <= gate[1] <= 45.0
+        and abs(gate_mid[1]) < 1.0
+        and 7.0 <= fan[2] <= 9.5
+        and 49.0 <= fan[3] <= 51.0
+        and hall_mid[0] < fan_mid[0] - 30.0
+        and hall_mid[1] < 20.0
+        and glass_mid[0] < hall_mid[0] + 10.0
+        and glass_mid[1] < 20.0
+    )
+    return ok, (
+        f"gate wall x {gate[0]:.1f}..{gate[1]:.1f} y {gate_mid[1]:.1f}; "
+        f"fan y {fan[2]:.1f}..{fan[3]:.1f}; hall "
+        f"({hall_mid[0]:.1f},{hall_mid[1]:.1f}); zong glass "
+        f"({glass_mid[0]:.1f},{glass_mid[1]:.1f})"
+    )
+
+
+def library_closeup_layout(glb: dict) -> tuple[bool, str]:
+    """Ticket 04: the close-up library is the N-S mass, orange south end.
+
+    The body must be longer N-S than E-W, the orange end wall must sit on the
+    south end, and the glass slot/door on the west facade.
+    """
+    body = model_xy_range(glb, "library")
+    orange = model_xy_range(glb, "library_orange")
+    glass = model_xy_range(glb, "library_glass")
+    door = model_xy_range(glb, "library_door")
+    body_mid = inner_centre(body)
+    orange_mid = inner_centre(orange)
+    glass_mid = inner_centre(glass)
+    door_mid = inner_centre(door)
+    width, depth = body[1] - body[0], body[3] - body[2]
+    ok = (
+        depth > 1.3 * width
+        and 34.0 <= width <= 38.0
+        and 53.0 <= depth <= 57.0
+        and orange_mid[1] < body_mid[1] - 20.0
+        and glass_mid[0] < body_mid[0] - 15.0
+        and door_mid[0] < body_mid[0] - 15.0
+    )
+    return ok, (
+        f"library {width:.1f} E-W x {depth:.1f} N-S; orange "
+        f"({orange_mid[0]:.1f},{orange_mid[1]:.1f}) south of centre "
+        f"({body_mid[0]:.1f},{body_mid[1]:.1f}); glass/door x "
+        f"{glass_mid[0]:.1f}/{door_mid[0]:.1f} west"
+    )
+
+
+def teach_closeup_layout(glb: dict) -> tuple[bool, str]:
+    """Ticket 04: 33 deg bars, admin SW of teach_3, report hall NE."""
+    bars = {bar: inner_centre(model_xy_range(glb, f"teach_{bar}")) for bar in (1, 2, 3)}
+    aspects = {
+        bar: (model_xy_range(glb, f"teach_{bar}")[3] - model_xy_range(glb, f"teach_{bar}")[2])
+        / max(model_xy_range(glb, f"teach_{bar}")[1] - model_xy_range(glb, f"teach_{bar}")[0], 0.1)
+        for bar in (1, 2, 3)
+    }
+    t1, t2, t3 = bars[1], bars[2], bars[3]
+    admin = _rect_centre(glb, "admin")
+    report = _rect_centre(glb, "hall_report")
+    step = _rect_centre(glb, "step_first")
+    corridors = ["cor_1a_floor", "cor_1b_floor", "cor_2_floor",
+                 "cor_3_floor", "cor_4_floor", "cor_5_floor"]
+    corridor_parts = all(name in glb["node_bounds"] for name in corridors)
+    ok = (
+        all(0.66 <= aspects[bar] <= 0.84 for bar in (1, 2, 3))
+        and t1[0] > t2[0] + 5.0 and t1[1] > t2[1] + 15.0
+        and t2[0] > t3[0] + 5.0 and t2[1] > t3[1] + 15.0
+        and admin[0] < t3[0] - 5.0 and admin[1] < t3[1] - 25.0
+        and report[0] > t3[0] + 30.0 and report[1] > t3[1] + 10.0
+        and step[0] > t1[0] + 30.0 and step[1] > t1[1] + 5.0
+        and corridor_parts
+    )
+    return ok, (
+        f"bars aspects {aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg); "
+        f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); admin ({admin[0]:.1f},{admin[1]:.1f}) SW; "
+        f"report ({report[0]:.1f},{report[1]:.1f}) NE; first classroom "
+        f"({step[0]:.1f},{step[1]:.1f}) NE; corridors={corridor_parts}"
     )
 
 
@@ -2568,6 +2676,7 @@ def check_closeup(
     scene: str,
     required: list[str],
     limits: tuple[float, float, float, float],
+    layout=None,
 ) -> None:
     result = run(
         [
@@ -2592,6 +2701,10 @@ def check_closeup(
         sane = bbox_is_sane(glb["bbox"], *limits) and node_bounds_are_sane(glb)
         details.append(f"bbox {bbox_text(glb['bbox'])}")
         details.append(png_text(png_path))
+        layout_ok, layout_detail = (True, "")
+        if layout is not None:
+            layout_ok, layout_detail = layout(glb)
+            details.append(layout_detail)
         ok = (
             result.returncode == 0
             and observation is not None
@@ -2599,6 +2712,7 @@ def check_closeup(
             and counts is not None
             and not missing
             and sane
+            and layout_ok
         )
         if missing:
             details.append("missing: " + ", ".join(missing[:6]))
@@ -2869,6 +2983,108 @@ def verify_lighting(report: Report, metrics: dict) -> None:
     check_gallery_images(report, metrics)
 
 
+def verify_page_copy(report: Report, page_path: Path) -> None:
+    """Ticket 04 page contract: corrected layout copy, anchors and homepage.
+
+    The copy checks read the built page; the anchor checks read the shipped
+    viewer source (the page harness separately asserts the rendered hotspot
+    data-pos, which proves the bundle was rebuilt from this source).
+    """
+    try:
+        html = page_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("page.copy-layout", False, str(exc))
+        report.add("page.hotspot-source", False, str(exc))
+        report.add("page.index", False, str(exc))
+        report.add("page.index-pipeline", False, str(exc))
+        return
+
+    forbidden = (
+        "培训中心", "教师公寓", "生活区在东侧", "馆西侧", "校园西南角",
+        "行政楼保持在 P0 位置", "8 m + 41.6 m", "右侧为培训中心",
+    )
+    required = (
+        "11 块球场", "8 栋宿舍", "东南角", "U 连接体在西", "庭院朝东",
+        "图书馆在展厅正南", "体育馆南北长向", "泳池在体育馆南",
+        "医务室在泳池南", "学生活动中心", "约 33°", "非对称月牙",
+    )
+    stale = [text for text in forbidden if text in html]
+    absent = [text for text in required if text not in html]
+    report.add(
+        "page.copy-layout",
+        not stale and not absent,
+        "corrected official-plan copy (8 dorms SE, 11 courts north of the N-S "
+        "track, N-S gym/pool/clinic, 33° bars, activity centre)"
+        if not stale and not absent
+        else f"stale: {', '.join(stale) or 'none'}; missing: {', '.join(absent) or 'none'}",
+    )
+
+    try:
+        source = VIEWER_SOURCE.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("page.hotspot-source", False, str(exc))
+    else:
+        problems = []
+        for key, expected in EXPECTED_HOTSPOTS.items():
+            match = re.search(
+                rf"key:\s*'{key}'[^}}]*?pos:\s*\[([-\d.,\s]+)\]", source
+            )
+            if not match:
+                problems.append(f"{key} missing")
+                continue
+            try:
+                actual = tuple(float(part) for part in match.group(1).split(","))
+            except ValueError:
+                problems.append(f"{key} unparsable")
+                continue
+            distance = math.dist(actual, expected)
+            if len(actual) != 3 or distance > HOTSPOT_TOLERANCE:
+                problems.append(f"{key} {actual} (expected {expected})")
+        report.add(
+            "page.hotspot-source",
+            not problems,
+            "7 hotspot anchors on the new gate/fan/library/teaching/dorm/gym/track zones"
+            if not problems
+            else "; ".join(problems),
+        )
+
+    index = ROOT / "index.html"
+    canonical = ROOT / "gzwpc-showcase.html"
+    nojekyll = ROOT / ".nojekyll"
+    index_ok = (
+        index.exists()
+        and canonical.exists()
+        and index.read_bytes() == canonical.read_bytes()
+        and nojekyll.exists()
+        and nojekyll.stat().st_size == 0
+    )
+    report.add(
+        "page.index",
+        index_ok,
+        f"index.html {index.stat().st_size if index.exists() else 'missing'} bytes, "
+        f"identical to gzwpc-showcase.html={index.exists() and canonical.exists() and index.read_bytes() == canonical.read_bytes()}, "
+        f".nojekyll={'present' if nojekyll.exists() else 'missing'}",
+    )
+
+    pipeline_missing = []
+    try:
+        rebuild_src = (ROOT / "scripts" / "rebuild.py").read_text(encoding="utf-8")
+        build_src = BUILD_SCRIPT.read_text(encoding="utf-8")
+        if '"index.html"' not in rebuild_src:
+            pipeline_missing.append("rebuild.py ARTIFACTS")
+        if "--index" not in build_src:
+            pipeline_missing.append("build-showcase.py --index")
+    except OSError as exc:
+        pipeline_missing.append(str(exc))
+    report.add(
+        "page.index-pipeline",
+        not pipeline_missing,
+        "rebuild.py regenerates and --check compares index.html"
+        if not pipeline_missing
+        else "missing: " + ", ".join(pipeline_missing),
+    )
+
+
 def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
     page_path = Path(page_arg).expanduser().resolve() if page_arg else VERIFY / "gzwpc-showcase.html"
 
@@ -2876,7 +3092,9 @@ def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
         report.add("page.source", page_path.exists(), str(page_path))
     else:
         build = run(
-            [sys.executable, str(BUILD_SCRIPT), "--out", str(page_path)],
+            [sys.executable, str(BUILD_SCRIPT),
+             "--out", str(page_path),
+             "--index", str(VERIFY / "index.html")],
             "page-build",
             timeout=300,
         )
@@ -2899,6 +3117,7 @@ def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
         size <= MAX_PAGE_BYTES,
         f"{size / 1024 / 1024:.2f} MiB (limit 10 MiB)",
     )
+    verify_page_copy(report, page_path)
     verify_compression(report, page_path)
 
     smoke_cmd = ["node", str(PAGE_SCRIPT), str(page_path)]
