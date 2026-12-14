@@ -144,6 +144,14 @@ run(
     "teach-closeup-top",
 )
 
+# 3b. Shared gallery light grade (sculta's studio light is fixed; document the
+# limitation in README). This rewrites the staged renders in place, so the
+# tracked PNGs and the five WebP gallery images come from one warm grade.
+run(
+    [sys.executable, "scripts/grade-renders.py", "--render-dir", STAGE],
+    "grade-renders",
+)
+
 # 4. Metadata shared by the page build and the page harness.
 old_meta = {}
 if META.exists():
