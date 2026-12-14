@@ -27,7 +27,11 @@ class GlbFormatError(ValueError):
 
 
 def read_glb_json(path: Path) -> dict:
-    """Return the parsed JSON document from *path* without walking the scene."""
+    """Return the parsed JSON document from *path* without walking the scene.
+
+    The full chunk table is validated here (JSON first, an optional BIN second)
+    so callers never re-implement the magic/chunk walk.
+    """
     data = path.read_bytes()
     if len(data) < _JSON_OFFSET:
         raise GlbFormatError(f"{path.name}: file too small for a GLB header")
@@ -40,13 +44,26 @@ def read_glb_json(path: Path) -> dict:
         raise GlbFormatError(
             f"{path.name}: header length {declared_length} != file size {len(data)}"
         )
-    chunk_length, chunk_type = _CHUNK_HEADER.unpack_from(data, 12)
-    if chunk_type != GLB_JSON_CHUNK:
+
+    chunks: list[tuple[int, int, int]] = []
+    offset = 12
+    while offset < len(data):
+        if offset + 8 > len(data):
+            raise GlbFormatError(f"{path.name}: truncated chunk header")
+        chunk_length, chunk_type = _CHUNK_HEADER.unpack_from(data, offset)
+        offset += 8
+        end = offset + chunk_length
+        if end > len(data):
+            raise GlbFormatError(f"{path.name}: truncated chunk body")
+        chunks.append((chunk_type, offset, end))
+        offset = end
+    if not chunks or chunks[0][0] != GLB_JSON_CHUNK:
         raise GlbFormatError(f"{path.name}: missing JSON chunk")
-    end = _JSON_OFFSET + chunk_length
-    if end > len(data):
-        raise GlbFormatError(f"{path.name}: truncated JSON chunk")
+    if len(chunks) > 1 and chunks[1][0] != GLB_BIN_CHUNK:
+        raise GlbFormatError(f"{path.name}: unexpected second chunk type")
+
+    _, json_start, json_end = chunks[0]
     try:
-        return json.loads(data[_JSON_OFFSET:end].decode("utf-8"))
+        return json.loads(data[json_start:json_end].decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise GlbFormatError(f"{path.name}: invalid JSON chunk ({exc})") from exc

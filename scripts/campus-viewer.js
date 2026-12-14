@@ -3,6 +3,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
+// Landmark hotspots: the single source for their keys, labels and anchors.
+// verify.py checks each anchor lands on its GLB zone; verify-page.js checks the
+// rendered keys/labels/order against the legend and clicks every hotspot.
 const HOTSPOTS = [
   { key: 'gate', label: '北门', pos: [22, 3, -220] },
   { key: 'plaza', label: '扇形广场', pos: [48, 1, -190] },
@@ -10,7 +13,7 @@ const HOTSPOTS = [
   { key: 'teaching', label: '教学楼群', pos: [3, 10, -68] },
   { key: 'dorms', label: '宿舍群', pos: [93, 12, 100] },
   { key: 'gym', label: '体育馆 / 泳池', pos: [21, 9, 106] },
-  { key: 'track', label: '操场', pos: [-69, 0.8, 130] }
+  { key: 'track', label: '田径场', pos: [-69, 0.8, 130] }
 ];
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -144,7 +147,6 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     b.className = 'hotspot';
     b.dataset.landmark = h.key;
     b.dataset.name = h.label;
-    b.dataset.pos = h.pos.join(',');
     b.setAttribute('aria-label', h.label);
     b.textContent = String(HOTSPOTS.indexOf(h) + 1);
     b.addEventListener('click', (e) => {

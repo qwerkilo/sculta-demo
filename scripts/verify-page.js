@@ -3,12 +3,13 @@
  * Headless page-seam smoke test for the built campus showcase page.
  *
  * Usage: node scripts/verify-page.js /absolute/path/to/page.html \
- *          [--parts=640] [--insts=1904] [--glb-kb=1451] [--source-glb-kb=4181]
+ *          [--parts=N] [--insts=N] [--glb-kb=KB] [--source-glb-kb=KB]
  *
  * Expected counts/hotspots/images default to scripts/showcase-meta.json (the
- * same source used by build-showcase.py and rebuild.py). The Python harness
- * passes the freshly evaluated counts explicitly. Emits one JSON object on
- * stdout (checks + metrics) and exits 1 if any check fails.
+ * same source used by build-showcase.py and rebuild.py); the Python harness
+ * passes the freshly evaluated counts explicitly, so these flags are optional
+ * overrides rather than example literals that can go stale. Emits one JSON
+ * object on stdout (checks + metrics) and exits 1 if any check fails.
  *
  * Three passes:
  *   desktop   1440x900  content, interactions, layout, screenshots
@@ -77,17 +78,6 @@ const expectGlbKb = Number(option('glb-kb', String(meta.glb_compressed_kb)));
 const expectSourceKb = Number(option('source-glb-kb', String(meta.glb_kb ?? 0)));
 const expectHotspots = Number(option('hotspots', String(meta.hotspots ?? 0)));
 const expectImages = Number(option('images', String(meta.images ?? 0)));
-// Ticket 04 anchors in the viewer's three.js frame (x east, y up, z = -north).
-const EXPECTED_ANCHORS = {
-  gate: [22, 3, -220],
-  plaza: [48, 1, -190],
-  library: [102, 10, -114],
-  teaching: [3, 10, -68],
-  dorms: [93, 12, 100],
-  gym: [21, 9, 106],
-  track: [-69, 0.8, 130],
-};
-const ANCHOR_TOLERANCE = 12;
 if (![expectParts, expectInsts, expectGlbKb, expectSourceKb, expectHotspots, expectImages].every((value) => value > 0)) {
   console.log(JSON.stringify({
     ok: false,
@@ -252,32 +242,65 @@ async function runDesktop(browser, metrics) {
   metrics.hotspots = hotspotCount;
   check('hotspots', hotspotCount === expectHotspots, `${hotspotCount} hotspot buttons`);
 
-  const anchors = await page.evaluate(() => (
-    [...document.querySelectorAll('.hotspot')].map((b) => ({
-      key: b.dataset.landmark,
-      pos: (b.dataset.pos || '').split(',').map(Number),
-    }))
-  ));
-  const anchorProblems = [];
-  if (anchors.length !== expectHotspots) anchorProblems.push(`${anchors.length} anchors`);
-  for (const [key, expected] of Object.entries(EXPECTED_ANCHORS)) {
-    const found = anchors.find((item) => item.key === key);
-    if (!found || found.pos.length !== 3 || found.pos.some((value) => !Number.isFinite(value))) {
-      anchorProblems.push(`${key} missing/bad`);
-      continue;
-    }
-    const distance = Math.hypot(...found.pos.map((value, index) => value - expected[index]));
-    if (distance > ANCHOR_TOLERANCE) {
-      anchorProblems.push(`${key} ${found.pos.join('/')} (${distance.toFixed(1)} m off)`);
-    }
+  // The viewer data has no test-only position marker. Prove the shipped bundle
+  // renders the legend contract instead: same keys, labels and order, and the
+  // buttons project inside the stage frame.
+  const contract = await page.evaluate(() => {
+    const box = (el) => {
+      const rect = el.getBoundingClientRect();
+      return {
+        left: Math.round(rect.left * 10) / 10,
+        top: Math.round(rect.top * 10) / 10,
+        right: Math.round(rect.right * 10) / 10,
+        bottom: Math.round(rect.bottom * 10) / 10,
+      };
+    };
+    const stage = document.getElementById('stage');
+    return {
+      stage: stage ? box(stage) : null,
+      hotspots: [...document.querySelectorAll('.hotspot')].map((b) => ({
+        key: b.dataset.landmark || '',
+        label: (b.getAttribute('aria-label') || '').trim(),
+        number: (b.textContent || '').trim(),
+        box: box(b),
+      })),
+      legend: [...document.querySelectorAll('.lm-btn')].map((b) => ({
+        key: b.dataset.landmark || '',
+        label: (b.textContent || '').replace(/^\s*\d+\s*/, '').trim(),
+      })),
+    };
+  });
+  const contractProblems = [];
+  if (contract.hotspots.length !== expectHotspots) {
+    contractProblems.push(`${contract.hotspots.length} hotspots`);
   }
-  metrics.anchors = anchors;
+  if (contract.legend.length !== expectHotspots) {
+    contractProblems.push(`${contract.legend.length} legend buttons`);
+  }
+  const seenKeys = new Set();
+  contract.hotspots.forEach((spot, index) => {
+    const legend = contract.legend[index];
+    if (!spot.key || seenKeys.has(spot.key)) contractProblems.push(`key ${spot.key || 'missing'} duplicate`);
+    seenKeys.add(spot.key);
+    if (spot.number !== String(index + 1)) contractProblems.push(`${spot.key} number ${spot.number}`);
+    if (!legend || legend.key !== spot.key) {
+      contractProblems.push(`${spot.key} legend key ${legend ? legend.key : 'missing'}`);
+    } else if (legend.label !== spot.label) {
+      contractProblems.push(`${spot.key} label "${spot.label}" != legend "${legend.label}"`);
+    }
+    const s = contract.stage;
+    if (!s || spot.box.left < s.left || spot.box.right > s.right
+      || spot.box.top < s.top || spot.box.bottom > s.bottom) {
+      contractProblems.push(`${spot.key} outside stage ${JSON.stringify(spot.box)}`);
+    }
+  });
+  metrics.hotspot_contract = contract;
   check(
-    'hotspot-anchors',
-    anchorProblems.length === 0,
-    anchorProblems.length === 0
-      ? '7 anchors on the rebuilt gate/fan/library/teaching/dorm/gym/track zones'
-      : anchorProblems.join('; '),
+    'hotspot-contract',
+    contractProblems.length === 0,
+    contractProblems.length === 0
+      ? `${expectHotspots} rendered hotspots match legend keys/labels/order and sit inside the stage`
+      : contractProblems.join('; '),
   );
 
   const initialVisible = await page.evaluate(() => (
@@ -420,25 +443,37 @@ async function runDesktop(browser, metrics) {
     captions.map((item) => item.caption).join(' | ') || 'no captions',
   );
 
-  // Hotspot click -> landmark panel + active states.
+  // Every hotspot click -> its own landmark panel (SPOT index), with the
+  // hotspot and legend both active. This proves key -> panel wiring, not just
+  // one lucky button.
   await page.locator('#viewer').scrollIntoViewIfNeeded().catch(() => {});
-  const libraryHotspot = page.locator('.hotspot[data-landmark="library"]');
-  let hotspotOk = false;
-  let hotspotDetail = 'library hotspot missing';
-  if (await libraryHotspot.count() === 1) {
-    const before = await readPanel(page);
-    await libraryHotspot.click();
-    await page.waitForTimeout(250);
-    const after = await readPanel(page);
-    const activeHotspot = await page.locator('.hotspot.active[data-landmark="library"]').count();
-    const activeLegend = await page.locator('.lm-btn.on[data-landmark="library"]').count();
-    hotspotOk = after.index !== before.index
-      && after.name.includes('图书馆')
-      && activeHotspot === 1
-      && activeLegend === 1;
-    hotspotDetail = `${before.index} -> ${after.index} ${after.name}`;
+  const clickProblems = [];
+  const clickKeys = [];
+  for (const [index, spot] of contract.hotspots.entries()) {
+    const hotspot = page.locator(`.hotspot[data-landmark="${spot.key}"]`);
+    if (await hotspot.count() !== 1) {
+      clickProblems.push(`${spot.key} missing`);
+      continue;
+    }
+    await hotspot.click();
+    await page.waitForTimeout(80);
+    const panel = await readPanel(page);
+    const wanted = `SPOT ${String(index + 1).padStart(2, '0')} / ${String(expectHotspots).padStart(2, '0')}`;
+    const activeHotspot = await page.locator(`.hotspot.active[data-landmark="${spot.key}"]`).count();
+    const activeLegend = await page.locator(`.lm-btn.on[data-landmark="${spot.key}"]`).count();
+    if (panel.index !== wanted) clickProblems.push(`${spot.key} panel ${panel.index} != ${wanted}`);
+    if (!panel.name) clickProblems.push(`${spot.key} panel name empty`);
+    if (activeHotspot !== 1) clickProblems.push(`${spot.key} hotspot not active`);
+    if (activeLegend !== 1) clickProblems.push(`${spot.key} legend not active`);
+    clickKeys.push(spot.key);
   }
-  check('hotspot-click', hotspotOk, hotspotDetail);
+  check(
+    'hotspot-click',
+    clickProblems.length === 0 && clickKeys.length === expectHotspots,
+    clickProblems.length === 0
+      ? `${clickKeys.length}/${expectHotspots} hotspots open their own SPOT panel and active states`
+      : clickProblems.join('; '),
+  );
 
   // Legend click -> landmark panel; the dorm panel must list all eight names.
   const beforeLegend = await readPanel(page);
@@ -513,11 +548,18 @@ async function runDesktop(browser, metrics) {
   const layoutMissing = layoutRequired.filter((text) => !copy.pageText.includes(text));
   const layoutFound = layoutStale.filter((text) => copy.pageText.includes(text));
   check(
-    'content-layout-copy',
-    layoutMissing.length === 0 && layoutFound.length === 0,
-    layoutMissing.length === 0 && layoutFound.length === 0
-      ? 'official-plan copy: 8 dorms SE, 11 courts north of the N-S track, N-S gym/pool/clinic, 33° bars, library-side activity centre + separate training centre west of the dorm row'
-      : `missing: ${layoutMissing.join(' / ') || 'none'}; stale: ${layoutFound.join(' / ') || 'none'}`,
+    'content-layout-required',
+    layoutMissing.length === 0,
+    layoutMissing.length === 0
+      ? `visible body.innerText carries all ${layoutRequired.length} official-plan statements`
+      : `missing from visible text: ${layoutMissing.join(' / ')}`,
+  );
+  check(
+    'content-layout-stale',
+    layoutFound.length === 0,
+    layoutFound.length === 0
+      ? `visible body.innerText has none of the ${layoutStale.length} stale statements`
+      : `stale in visible text: ${layoutFound.join(' / ')}`,
   );
   check(
     'content-title',
