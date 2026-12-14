@@ -2387,6 +2387,9 @@ def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
         smoke_cmd.append(f"--insts={metrics['insts']}")
     if COMPRESSED_GLB.exists():
         smoke_cmd.append(f"--glb-kb={round(COMPRESSED_GLB.stat().st_size / 1024)}")
+    source_glb = ROOT / "gzwpc.glb"
+    if source_glb.exists():
+        smoke_cmd.append(f"--source-glb-kb={round(source_glb.stat().st_size / 1024)}")
     smoke = run(smoke_cmd, "page-smoke", timeout=360)
     result = parse_eval_json(smoke.stdout)
     if result is None:
