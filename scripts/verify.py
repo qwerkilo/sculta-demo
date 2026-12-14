@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from glb_json import GLB_BIN_CHUNK, GLB_JSON_CHUNK, GLB_MAGIC, GlbFormatError, read_glb_json
+from glb_json import GlbFormatError, read_glb_json
 
 ROOT = Path(__file__).resolve().parent.parent
 VERIFY = ROOT / ".verify"
@@ -63,20 +63,20 @@ MAX_PAGE_BYTES = 10 * 1024 * 1024
 MESHOPT_WASM_MARKER = "b9H79Tebbbe"
 REQUIRED_COMPRESSION = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
 
-# Ticket 04 page contract: the seven hotspot anchors in the viewer's three.js
-# frame (x east, y up, z = -north). Each must sit on its new-layout zone:
-# gate wall (22,220), fan centre (48,190), library (102,114), teach_2 (3,68),
-# dorm row centre (93,-100), gym (21,-106), track (-69,-130).
-EXPECTED_HOTSPOTS = {
-    "gate": (22.0, 3.0, -220.0),
-    "plaza": (48.0, 1.0, -190.0),
-    "library": (102.0, 10.0, -114.0),
-    "teaching": (3.0, 10.0, -68.0),
-    "dorms": (93.0, 12.0, 100.0),
-    "gym": (21.0, 9.0, 106.0),
-    "track": (-69.0, 0.8, 130.0),
+# Ticket 04 page contract: each hotspot anchor in the viewer's three.js frame
+# (x east, y up, z = -north) must land on its zone, named here by the GLB part
+# that defines it.  The coordinates themselves live only in the viewer source;
+# the page harness separately proves the shipped bundle renders the same seven
+# keys/labels in legend order.
+HOTSPOT_ZONES = {
+    "gate": ("gate_wall",),
+    "plaza": ("plaza_fan",),
+    "library": ("library",),
+    "teaching": ("teach_2",),
+    "dorms": tuple(f"dorm_body_{i}" for i in range(8)),
+    "gym": ("gym",),
+    "track": ("track",),
 }
-HOTSPOT_TOLERANCE = 12.0
 
 # Canonical artifacts: verification must leave every one of these untouched.
 CANONICAL_FILES = [
@@ -683,39 +683,8 @@ def transform_aabb(matrix: list[float], low: list[float], high: list[float]):
 
 
 def inspect_glb(path: Path) -> dict:
-    data = path.read_bytes()
-    if len(data) < 20:
-        raise GlbError(f"{path.name}: file too small for a GLB header")
-    magic, version, declared_length = struct.unpack_from("<III", data, 0)
-    if magic != GLB_MAGIC:
-        raise GlbError(f"{path.name}: bad GLB magic 0x{magic:08x}")
-    if version != 2:
-        raise GlbError(f"{path.name}: unsupported glTF version {version}")
-    if declared_length != len(data):
-        raise GlbError(
-            f"{path.name}: header length {declared_length} != file size {len(data)}"
-        )
-
-    chunks = []
-    offset = 12
-    while offset < declared_length:
-        if offset + 8 > declared_length:
-            raise GlbError(f"{path.name}: truncated chunk header")
-        chunk_length, chunk_type = struct.unpack_from("<II", data, offset)
-        offset += 8
-        end = offset + chunk_length
-        if end > declared_length:
-            raise GlbError(f"{path.name}: truncated chunk body")
-        chunks.append((chunk_type, data[offset:end]))
-        offset = end
-    if not chunks or chunks[0][0] != GLB_JSON_CHUNK:
-        raise GlbError(f"{path.name}: missing JSON chunk")
-    if len(chunks) > 1 and chunks[1][0] != GLB_BIN_CHUNK:
-        raise GlbError(f"{path.name}: unexpected second chunk type")
-    try:
-        doc = json.loads(chunks[0][1].decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise GlbError(f"{path.name}: invalid JSON chunk ({exc})") from exc
+    """Walk the scene graph; the GLB container itself is read by glb_json."""
+    doc = read_glb_document(path)
 
     if doc.get("asset", {}).get("version") != "2.0":
         raise GlbError(f"{path.name}: asset.version is not 2.0")
@@ -796,7 +765,7 @@ def inspect_glb(path: Path) -> dict:
         raise GlbError(f"{path.name}: no mesh geometry in the default scene")
 
     return {
-        "file_size": len(data),
+        "file_size": path.stat().st_size,
         "nodes": len(nodes),
         "mesh_nodes": len(node_bounds),
         "meshes": len(meshes),
@@ -922,15 +891,16 @@ def verify_west_axis(report: Report, glb: dict) -> None:
 def verify_east_axis(report: Report, glb: dict) -> None:
     """The east gate opens through the east boundary to a clear drive.
 
-    Ticket 01 moves the gate to the official plan's east-boundary position
-    (y ~= -62) and the dorm row into the southeast.  Tickets 02/03 re-space the
-    dorm pairs and insert the canteen/gate gap; until then this guard pins the
-    gate, opening, boundary walls and drive rather than the old conn_2/conn_3
-    gap, which is deliberately deferred.
+    Ticket 01 moved the gate to the official plan's east-boundary position
+    (y ~= -62) and ticket 03 locked the dorm row to the southeast.  This guard
+    pins the gate, opening, boundary walls and drive, and restores the
+    dorm-pair/east-gate gap: the drive must pass between U(3,4) and U(5,6),
+    never through a dorm footprint.
     """
     names = (
         "east_beam", "east_pier_1", "east_pier_2", "east_drive",
         "east_wall_n", "east_wall_s", "road_e",
+        *[f"dorm_body_{i}" for i in range(8)],
     )
     bounds = glb["node_bounds"]
     missing = [name for name in names if name not in bounds]
@@ -961,6 +931,20 @@ def verify_east_axis(report: Report, glb: dict) -> None:
     drive_x = (bounds["east_drive"][0][0], bounds["east_drive"][1][0])
     road_e_hi = bounds["road_e"][1][0]
 
+    # Dorm-pair/east-gate gap: the drive must slip between U(3,4) and U(5,6),
+    # with every dorm footprint west of road_e and clear of the drive lane.
+    dorm_rects = [model_xy_range(glb, f"dorm_body_{i}") for i in range(8)]
+    south_bodies = [rect for rect in dorm_rects if rect[3] <= drive_lo]
+    north_bodies = [rect for rect in dorm_rects if rect[2] >= drive_hi]
+    gap_south = max((rect[3] for rect in south_bodies), default=math.inf)
+    gap_north = min((rect[2] for rect in north_bodies), default=-math.inf)
+    dorm_gap_ok = (
+        len(south_bodies) + len(north_bodies) == len(dorm_rects)
+        and drive_lo - gap_south >= 5.0
+        and gap_north - drive_hi >= 5.0
+        and all(rect[1] <= road_e_hi for rect in dorm_rects)
+    )
+
     axis_ok = (
         # east gate at the official plan's east-boundary position (~y -62)
         -70.0 <= beam_mid <= -52.0
@@ -977,13 +961,16 @@ def verify_east_axis(report: Report, glb: dict) -> None:
         # boundary walls flank the opening, not the drive
         and wall_n_lo >= opening_hi - 0.5
         and wall_s_hi <= opening_lo + 0.5
+        # drive passes the dorm pair gap, not a dorm footprint
+        and dorm_gap_ok
     )
     report.add(
         "model.east_axis",
         axis_ok,
         f"beam y {beam_lo:.1f}..{beam_hi:.1f} (mid {beam_mid:.1f}), "
         f"opening y {opening_lo:.1f}..{opening_hi:.1f} ({opening_width:.1f} m), "
-        f"drive y {drive_lo:.1f}..{drive_hi:.1f} x {drive_x[0]:.1f}..{drive_x[1]:.1f}",
+        f"drive y {drive_lo:.1f}..{drive_hi:.1f} x {drive_x[0]:.1f}..{drive_x[1]:.1f}; "
+        f"dorm gap y {gap_south:.1f}..{gap_north:.1f} clear={dorm_gap_ok}",
     )
 
 
@@ -1060,8 +1047,15 @@ def _rect_centre(glb: dict, name: str) -> tuple[float, float]:
     return inner_centre(model_xy_range(glb, name))
 
 
-def _union_rect(glb: dict, names) -> tuple[float, float, float, float]:
+def _union_rect(glb: dict, names) -> tuple[float, float, float, float] | None:
+    """Union of the present node footprints, or None when none exists.
+
+    A missing part must fail the owning check; it must not abort the whole
+    verification run through min()/max() on an empty sequence.
+    """
     rects = [model_xy_range(glb, name) for name in names if name in glb["node_bounds"]]
+    if not rects:
+        return None
     return (
         min(rect[0] for rect in rects),
         max(rect[1] for rect in rects),
@@ -1072,6 +1066,49 @@ def _union_rect(glb: dict, names) -> tuple[float, float, float, float]:
 
 def _distance(a: tuple[float, float], b: tuple[float, float]) -> float:
     return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def teaching_cluster_layout(glb: dict) -> tuple[bool, dict]:
+    """Frame-independent arrangement of the ~33 deg teaching cluster.
+
+    ``gzwpc.sculta`` and ``teach-closeup.sculta`` copy the same cluster in
+    different world frames (sculta has no include), so both scenes assert this
+    one set of relative facts: bar aspect ~33 deg, south-west -> north-east bar
+    order, admin south-west of teach_3, report hall south-east, first tiered
+    classroom north-east of teach_1.
+    """
+    rects = {bar: model_xy_range(glb, f"teach_{bar}") for bar in (1, 2, 3)}
+    bars = {bar: inner_centre(rects[bar]) for bar in (1, 2, 3)}
+    aspects = {
+        bar: (rects[bar][3] - rects[bar][2]) / max(rects[bar][1] - rects[bar][0], 0.1)
+        for bar in (1, 2, 3)
+    }
+    t1, t2, t3 = bars[1], bars[2], bars[3]
+    admin = _rect_centre(glb, "admin")
+    report = _rect_centre(glb, "hall_report")
+    step = _rect_centre(glb, "step_first")
+    angle_ok = all(0.66 <= aspects[bar] <= 0.84 for bar in (1, 2, 3))
+    order_ok = (
+        t1[0] > t2[0] + 5.0 and t1[1] > t2[1] + 15.0
+        and t2[0] > t3[0] + 5.0 and t2[1] > t3[1] + 15.0
+    )
+    admin_sw = admin[0] < t3[0] - 5.0 and admin[1] < t3[1] - 25.0
+    report_se = report[0] > t3[0] + 45.0 and report[1] < t3[1] - 15.0
+    step_ne = step[0] > t1[0] + 30.0 and step[1] > t1[1] + 5.0
+    return (
+        angle_ok and order_ok and admin_sw and report_se and step_ne,
+        {
+            "bars": bars,
+            "aspects": aspects,
+            "admin": admin,
+            "report": report,
+            "step": step,
+            "angle_ok": angle_ok,
+            "admin_sw": admin_sw,
+            "report_se": report_se,
+            "step_ne": step_ne,
+        },
+    )
 
 
 def verify_layout(report: Report, glb: dict) -> None:
@@ -1131,16 +1168,17 @@ def verify_layout(report: Report, glb: dict) -> None:
 
     # --- crescent wraps east/south (asymmetric, not a south arc) --------
     zong_segs = instance_names(glb, ("zong_seg",))
-    zong_rect = _union_rect(glb, zong_segs)
+    zong_rect = _union_rect(glb, zong_segs) or (0.0, 0.0, 0.0, 0.0)
     zong_mid = inner_centre(zong_rect)
     zong_centres = [_rect_centre(glb, name) for name in zong_segs]
-    west_end = min(zong_centres, key=lambda point: point[0])
-    east_end = max(zong_centres, key=lambda point: point[0])
+    west_end = min(zong_centres, key=lambda point: point[0]) if zong_centres else (0.0, 0.0)
+    east_end = max(zong_centres, key=lambda point: point[0]) if zong_centres else (0.0, 0.0)
     crescent_ok = (
-        zong_rect[1] > fan_rect[1] + 5.0       # east of the fan
-        and zong_rect[2] < fan_rect[2] - 3.0   # south of the fan
-        and zong_rect[3] > fan_rect[3] - 5.0   # east tip reaches the fan top
-        and east_end[1] > west_end[1] + 8.0    # tilted NE, not symmetric south
+        bool(zong_centres)
+        and zong_rect[1] > fan_rect[1] + 5.0       # east of the fan
+        and zong_rect[2] < fan_rect[2] - 3.0       # south of the fan
+        and zong_rect[3] > fan_rect[3] - 5.0       # east tip reaches the fan top
+        and east_end[1] > west_end[1] + 8.0        # tilted NE, not symmetric south
     )
     report.add(
         "model.crescent",
@@ -1196,7 +1234,7 @@ def verify_layout(report: Report, glb: dict) -> None:
     )
 
     # --- zone centres ----------------------------------------------------
-    dorm_rect = _union_rect(glb, [f"dorm_body_{i}" for i in range(8)])
+    dorm_rect = _union_rect(glb, [f"dorm_body_{i}" for i in range(8)]) or (0.0, 0.0, 0.0, 0.0)
     dorm_mid = inner_centre(dorm_rect)
     dorm_ok = (
         58.0 < dorm_rect[0] < 80.0 and 105.0 < dorm_rect[1] < 125.0
@@ -1258,7 +1296,7 @@ def verify_layout(report: Report, glb: dict) -> None:
     # --- 11 courts north of the track ------------------------------------
     court_names = [f"court{i}" for i in range(1, 12)]
     court_present = [name for name in court_names if name in bounds]
-    court_rect = _union_rect(glb, court_present)
+    court_rect = _union_rect(glb, court_present) or (0.0, 0.0, 0.0, 0.0)
     court_mid = inner_centre(court_rect)
     track_rect = model_xy_range(glb, "track")
     track_mid = inner_centre(track_rect)
@@ -1317,33 +1355,23 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"({clinic_mid[0]:.1f},{clinic_mid[1]:.1f}) E-W={clinic_ew}",
     )
 
-    bars = {}
-    aspects = {}
-    for bar in (1, 2, 3):
-        rect = model_xy_range(glb, f"teach_{bar}")
-        bars[bar] = inner_centre(rect)
-        aspects[bar] = (rect[3] - rect[2]) / max(rect[1] - rect[0], 0.1)
+    cluster_ok, cluster = teaching_cluster_layout(glb)
+    bars = cluster["bars"]
+    aspects = cluster["aspects"]
     t1, t2, t3 = bars[1], bars[2], bars[3]
-    admin_mid = _rect_centre(glb, "admin")
-    report_mid = _rect_centre(glb, "hall_report")
+    admin_mid = cluster["admin"]
+    report_mid = cluster["report"]
+    step_mid = cluster["step"]
     admin_rect = model_xy_range(glb, "admin")
-    bars_angle_ok = all(0.66 <= aspects[bar] <= 0.84 for bar in (1, 2, 3))
-    bars_order_ok = (
-        t1[0] > t2[0] + 5.0 and t1[1] > t2[1] + 15.0
-        and t2[0] > t3[0] + 5.0 and t2[1] > t3[1] + 15.0
-    )
-    admin_sw = admin_mid[0] < t3[0] - 5.0 and admin_mid[1] < t3[1] - 25.0
+    bars_angle_ok = cluster["angle_ok"]
+    admin_sw = cluster["admin_sw"]
     admin_ew = (admin_rect[1] - admin_rect[0]) > 1.6 * (admin_rect[3] - admin_rect[2])
-    report_se = report_mid[0] > t3[0] + 45.0 and report_mid[1] < t3[1] - 15.0
-    step_mid = _rect_centre(glb, "step_first")
-    step_ne = step_mid[0] > t1[0] + 30.0 and step_mid[1] > t1[1] + 5.0
-    cluster_ok = (
-        bars_angle_ok and bars_order_ok and admin_sw and admin_ew
-        and report_se and step_ne
-    )
+    report_se = cluster["report_se"]
+    step_ne = cluster["step_ne"]
+    zone_teaching_ok = cluster_ok and admin_ew
     report.add(
         "model.zone_teaching",
-        cluster_ok,
+        zone_teaching_ok,
         f"teach_3 ({t3[0]:.1f},{t3[1]:.1f}), teach_2 ({t2[0]:.1f},{t2[1]:.1f}), "
         f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); bar AABB aspects "
         f"{aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg), admin "
@@ -1427,10 +1455,10 @@ def verify_layout(report: Report, glb: dict) -> None:
     if wall_missing:
         report.add("model.boundary", False, "missing: " + ", ".join(wall_missing))
     else:
-        north = _union_rect(glb, ["north_wall_w", "north_wall_e"])
+        north = _union_rect(glb, ["north_wall_w", "north_wall_e"]) or (0.0, 0.0, 0.0, 0.0)
         south = model_xy_range(glb, "south_wall")
-        east = _union_rect(glb, ["east_wall_n", "east_wall_s"])
-        west = _union_rect(glb, ["west_wall_n", "west_wall_s"])
+        east = _union_rect(glb, ["east_wall_n", "east_wall_s"]) or (0.0, 0.0, 0.0, 0.0)
+        west = _union_rect(glb, ["west_wall_n", "west_wall_s"]) or (0.0, 0.0, 0.0, 0.0)
         boundary_ok = (
             north[2] >= 220.0 and south[3] <= -215.0
             and east[0] >= 130.0 and west[1] <= -118.0
@@ -2259,7 +2287,8 @@ def verify_c_slice(report: Report, glb: dict) -> None:
             and report_mid[1] < t3_mid[1] - 15.0
         )
         step_annex = (
-            -1.0 <= wing_rect[1] - hall_rect[0] <= 6.0
+            wing_rect is not None
+            and -1.0 <= wing_rect[1] - hall_rect[0] <= 6.0
             and min(wing_rect[3], hall_rect[3]) - max(wing_rect[2], hall_rect[2]) >= 2.0
         )
         kit_ok = (
@@ -2299,6 +2328,10 @@ def verify_c_slice(report: Report, glb: dict) -> None:
     # --- five corridor segments -------------------------------------------
     seg_ok = True
     seg_bits = []
+    # Ticket 02's admin link is the 10.0 m west leg to the 6x6 turn platform
+    # plus the 7.1 m leg to teach_3's south face (17.1 m).  Keep the guard on
+    # that honest total instead of the old 12-55 m window that accepted the
+    # abandoned 49.6 m route.
     total_1 = 0.0
     for key, spec in CORRIDOR_SPECS.items():
         floor = f"{key}_floor"
@@ -2356,9 +2389,9 @@ def verify_c_slice(report: Report, glb: dict) -> None:
     if not platform_ok:
         seg_ok = False
         seg_bits.append("turn platform is not 6x6 m")
-    if not (12.0 <= total_1 <= 55.0):
+    if not (15.0 <= total_1 <= 20.0):
         seg_ok = False
-        seg_bits.append(f"admin→teach_3 L total {total_1:.1f} m (want 12-55)")
+        seg_bits.append(f"admin→teach_3 L total {total_1:.1f} m (want 15-20)")
     details.append("; ".join(seg_bits) if seg_bits else
                    f"5 segments + 6x6 platform; admin L {total_1:.1f} m")
 
@@ -2387,7 +2420,9 @@ def verify_training_center(report: Report, glb: dict) -> None:
     rect = model_xy_range(glb, "training_center")
     mid = inner_centre(rect)
     width, depth = rect[1] - rect[0], rect[3] - rect[2]
-    dorm_rect = _union_rect(glb, [f"dorm_body_{i}" for i in range(8)])
+    dorm_names = [f"dorm_body_{i}" for i in range(8)]
+    dorm_missing = [name for name in dorm_names if name not in bounds]
+    dorm_rect = _union_rect(glb, dorm_names) or (0.0, 0.0, 0.0, 0.0)
     canteen_rect = model_xy_range(glb, "canteen")
     activity_rect = model_xy_range(glb, "activity_center")
     activity_mid = inner_centre(activity_rect)
@@ -2400,8 +2435,12 @@ def verify_training_center(report: Report, glb: dict) -> None:
 
     canteen_gap = gap(rect, canteen_rect)
     # 蕙园 pair = dorm bodies 5/6 (y -42/-6).
-    hui_gap = min(gap(rect, model_xy_range(glb, f"dorm_body_{i}")) for i in (5, 6))
-    west = rect[1] <= dorm_rect[0] - 6.0
+    hui_bodies = [
+        model_xy_range(glb, f"dorm_body_{i}")
+        for i in (5, 6) if f"dorm_body_{i}" in bounds
+    ]
+    hui_gap = min((gap(rect, body) for body in hui_bodies), default=math.inf)
+    west = not dorm_missing and rect[1] <= dorm_rect[0] - 6.0
     long_ns = depth >= 2.2 * width
     in_target = (
         43.0 <= rect[0] <= 47.0 and 60.0 <= rect[1] <= 66.0
@@ -2800,36 +2839,27 @@ def library_closeup_layout(glb: dict) -> tuple[bool, str]:
 
 
 def teach_closeup_layout(glb: dict) -> tuple[bool, str]:
-    """Ticket 06: 33 deg bars, admin SW of teach_3, report hall SE with a short link."""
-    bars = {bar: inner_centre(model_xy_range(glb, f"teach_{bar}")) for bar in (1, 2, 3)}
-    aspects = {
-        bar: (model_xy_range(glb, f"teach_{bar}")[3] - model_xy_range(glb, f"teach_{bar}")[2])
-        / max(model_xy_range(glb, f"teach_{bar}")[1] - model_xy_range(glb, f"teach_{bar}")[0], 0.1)
-        for bar in (1, 2, 3)
-    }
-    t1, t2, t3 = bars[1], bars[2], bars[3]
-    admin = _rect_centre(glb, "admin")
-    report = _rect_centre(glb, "hall_report")
-    step = _rect_centre(glb, "step_first")
+    """Ticket 06: the close-up copy keeps the shared 33 deg cluster.
+
+    The relative arrangement (bars, admin, report hall, first classroom) is
+    asserted by ``teaching_cluster_layout``, the same helper used for the main
+    scene; this wrapper only adds the close-up's own corridor part set.
+    """
+    cluster_ok, cluster = teaching_cluster_layout(glb)
+    bars = cluster["bars"]
+    aspects = cluster["aspects"]
     corridors = ["cor_1a_floor", "cor_1b_floor", "cor_2_floor",
                  "cor_3_floor", "cor_4_floor", "cor_5_floor"]
     corridor_parts = all(name in glb["node_bounds"] for name in corridors)
-    cor_len = CORRIDOR_SPECS["cor_4"]["length"]
-    ok = (
-        all(0.66 <= aspects[bar] <= 0.84 for bar in (1, 2, 3))
-        and t1[0] > t2[0] + 5.0 and t1[1] > t2[1] + 15.0
-        and t2[0] > t3[0] + 5.0 and t2[1] > t3[1] + 15.0
-        and admin[0] < t3[0] - 5.0 and admin[1] < t3[1] - 25.0
-        and report[0] > t3[0] + 45.0 and report[1] < t3[1] - 15.0
-        and 8.0 <= cor_len <= 20.0
-        and step[0] > t1[0] + 30.0 and step[1] > t1[1] + 5.0
-        and corridor_parts
-    )
+    ok = cluster_ok and corridor_parts
     return ok, (
         f"bars aspects {aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg); "
-        f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); admin ({admin[0]:.1f},{admin[1]:.1f}) SW; "
-        f"report ({report[0]:.1f},{report[1]:.1f}) SE; cor_4 {cor_len:.1f} m; "
-        f"first classroom ({step[0]:.1f},{step[1]:.1f}) NE; corridors={corridor_parts}"
+        f"teach_1 ({bars[1][0]:.1f},{bars[1][1]:.1f}); admin "
+        f"({cluster['admin'][0]:.1f},{cluster['admin'][1]:.1f}) SW="
+        f"{cluster['admin_sw']}; report ({cluster['report'][0]:.1f},"
+        f"{cluster['report'][1]:.1f}) SE={cluster['report_se']}; first classroom "
+        f"({cluster['step'][0]:.1f},{cluster['step'][1]:.1f}) NE="
+        f"{cluster['step_ne']}; corridors={corridor_parts}"
     )
 
 
@@ -3146,70 +3176,56 @@ def verify_lighting(report: Report, metrics: dict) -> None:
     check_gallery_images(report, metrics)
 
 
-def verify_page_copy(report: Report, page_path: Path) -> None:
-    """Ticket 04 page contract: corrected layout copy, anchors and homepage.
+def verify_page_copy(report: Report) -> None:
+    """Ticket 04 page contract: hotspot anchors and the canonical homepage.
 
-    The copy checks read the built page; the anchor checks read the shipped
-    viewer source (the page harness separately asserts the rendered hotspot
-    data-pos, which proves the bundle was rebuilt from this source).
+    Visible page copy is asserted once, on ``body.innerText``, by
+    ``verify-page.js``; this function keeps the source/zone consistency, the
+    index mirror and the ``--out``/``--index`` output contract.
     """
     try:
-        html = page_path.read_text(encoding="utf-8")
-    except OSError as exc:
-        report.add("page.copy-layout", False, str(exc))
-        report.add("page.hotspot-source", False, str(exc))
-        report.add("page.index", False, str(exc))
-        report.add("page.index-pipeline", False, str(exc))
-        return
-
-    forbidden = (
-        "原培训中心占位", "学生活动中心（原培训中心", "教师公寓",
-        "生活区在东侧", "馆西侧", "校园西南角",
-        "行政楼保持在 P0 位置", "8 m + 41.6 m", "右侧为培训中心",
-    )
-    required = (
-        "11 块球场", "8 栋宿舍", "东南角", "U 连接体在西", "庭院朝东",
-        "图书馆在展厅正南", "体育馆南北长向", "泳池在体育馆南",
-        "医务室在泳池南", "学生活动中心（图书馆侧）", "培训中心（宿舍排西侧）",
-        "约 33°", "非对称月牙",
-    )
-    stale = [text for text in forbidden if text in html]
-    absent = [text for text in required if text not in html]
-    report.add(
-        "page.copy-layout",
-        not stale and not absent,
-        "corrected official-plan copy (8 dorms SE, 11 courts north of the N-S "
-        "track, N-S gym/pool/clinic, 33° bars, library-side activity centre + "
-        "separate training centre west of the dorm row)"
-        if not stale and not absent
-        else f"stale: {', '.join(stale) or 'none'}; missing: {', '.join(absent) or 'none'}",
-    )
-
-    try:
         source = VIEWER_SOURCE.read_text(encoding="utf-8")
-    except OSError as exc:
+        glb = inspect_glb(ROOT / "gzwpc.glb")
+    except (OSError, GlbError, ValueError) as exc:
         report.add("page.hotspot-source", False, str(exc))
     else:
         problems = []
-        for key, expected in EXPECTED_HOTSPOTS.items():
-            match = re.search(
-                rf"key:\s*'{key}'[^}}]*?pos:\s*\[([-\d.,\s]+)\]", source
-            )
-            if not match:
-                problems.append(f"{key} missing")
-                continue
+        seen: dict[str, tuple[float, float, float]] = {}
+        for key, _label, numbers in re.findall(
+            r"\{ key: '([^']+)', label: '([^']+)', pos: \[([-\d.,\s]+)\] \}",
+            source,
+        ):
             try:
-                actual = tuple(float(part) for part in match.group(1).split(","))
+                actual = tuple(float(part) for part in numbers.split(","))
             except ValueError:
                 problems.append(f"{key} unparsable")
                 continue
-            distance = math.dist(actual, expected)
-            if len(actual) != 3 or distance > HOTSPOT_TOLERANCE:
-                problems.append(f"{key} {actual} (expected {expected})")
+            if len(actual) != 3:
+                problems.append(f"{key} pos {actual} is not x/y/z")
+                continue
+            if key in seen:
+                problems.append(f"{key} duplicated")
+            seen[key] = actual
+            zone = HOTSPOT_ZONES.get(key)
+            rect = _union_rect(glb, zone) if zone else None
+            if rect is None:
+                problems.append(f"{key} has no zone parts")
+                continue
+            x, _height, z = actual
+            if not (rect[0] <= x <= rect[1] and rect[2] <= -z <= rect[3]):
+                problems.append(
+                    f"{key} ({x:.0f},{-z:.0f}) outside {zone[0]} "
+                    f"x {rect[0]:.0f}..{rect[1]:.0f} y {rect[2]:.0f}..{rect[3]:.0f}"
+                )
+        if set(seen) != set(HOTSPOT_ZONES):
+            problems.append(
+                f"keys {sorted(seen)} != {sorted(HOTSPOT_ZONES)}"
+            )
         report.add(
             "page.hotspot-source",
             not problems,
-            "7 hotspot anchors on the new gate/fan/library/teaching/dorm/gym/track zones"
+            "7 viewer anchors land on the gate/fan/library/teaching/dorm/gym/track "
+            "GLB zones"
             if not problems
             else "; ".join(problems),
         )
@@ -3232,23 +3248,45 @@ def verify_page_copy(report: Report, page_path: Path) -> None:
         f".nojekyll={'present' if nojekyll.exists() else 'missing'}",
     )
 
-    pipeline_missing = []
+    # Exercise the output contract: a non-default --out (and no --index) must
+    # build the scratch page and leave the tracked homepage byte-identical.  A
+    # one-line template marker makes the probe page differ, so an accidental
+    # index.html rewrite cannot hide behind identical bytes.
+    probe_template = VERIFY / "template-probe.html"
+    probe_page = VERIFY / "index-probe.html"
+    before = index.read_bytes() if index.exists() else None
     try:
-        rebuild_src = (ROOT / "scripts" / "rebuild.py").read_text(encoding="utf-8")
-        build_src = BUILD_SCRIPT.read_text(encoding="utf-8")
-        if '"index.html"' not in rebuild_src:
-            pipeline_missing.append("rebuild.py ARTIFACTS")
-        if "--index" not in build_src:
-            pipeline_missing.append("build-showcase.py --index")
+        template = (ROOT / "scripts" / "showcase-template.html").read_text(encoding="utf-8")
+        probe_template.write_text(
+            template + "\n<!-- index-pipeline probe: --out must not write index.html -->\n",
+            encoding="utf-8",
+        )
+        build = run(
+            [sys.executable, str(BUILD_SCRIPT),
+             "--template", str(probe_template),
+             "--out", str(probe_page)],
+            "page-index-probe",
+            timeout=300,
+        )
+        after = index.read_bytes() if index.exists() else None
+        probe_ok = (
+            build.returncode == 0
+            and probe_page.exists()
+            and before is not None
+            and after == before
+            and probe_page.read_bytes() != before
+        )
+        detail = (
+            "build-showcase.py --out <scratch> built a different page and left "
+            "index.html untouched"
+            if probe_ok
+            else f"exit {build.returncode}; index before/after equal="
+            f"{before == after}; probe differs={probe_page.exists() and probe_page.read_bytes() != before}"
+        )
     except OSError as exc:
-        pipeline_missing.append(str(exc))
-    report.add(
-        "page.index-pipeline",
-        not pipeline_missing,
-        "rebuild.py regenerates and --check compares index.html"
-        if not pipeline_missing
-        else "missing: " + ", ".join(pipeline_missing),
-    )
+        probe_ok = False
+        detail = str(exc)
+    report.add("page.index-pipeline", probe_ok, detail)
 
 
 def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
@@ -3283,7 +3321,7 @@ def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
         size <= MAX_PAGE_BYTES,
         f"{size / 1024 / 1024:.2f} MiB (limit 10 MiB)",
     )
-    verify_page_copy(report, page_path)
+    verify_page_copy(report)
     verify_compression(report, page_path)
 
     smoke_cmd = ["node", str(PAGE_SCRIPT), str(page_path)]

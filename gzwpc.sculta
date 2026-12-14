@@ -17,8 +17,10 @@ units("m")
 # 15 to 33 deg and moved to teach_1 (20,94), teach_2 (3,68), teach_3 (-14,42);
 # admin (E-W) to (-30,-10), report hall to (38,25), first tiered classroom to
 # (70,106); all five corridors re-routed.  Art/shixun shifted to x -88;
-# parking to (-72,140).  `training_center` is renamed `activity_center` (the
-# plan's student activity centre); no teacher-apartment/training-centre claim.
+# parking to (-72,140).  The old `training_center` placeholder is renamed
+# `activity_center` (the plan's student activity centre); ticket 08 later adds
+# a separate `training_center` from the official 3D map.  No teacher-apartment
+# claim.
 # Ticket 03 (dorms/canteen/courts/sports): the dorm row is now 3 U pairs + 2
 # bars only in the southeast, ordered (south -> north) bar 8 - U(1,2) -
 # U(3,4) - main canteen - U(5,6) - bar 7; each U connector is mirrored to the
@@ -2004,7 +2006,7 @@ cor_1_platform_rail = a_rail(6, 7) | move(-34, 12.62, 0)
   | mat("rail", color=(0.80, 0.82, 0.83), roughness=0.3, metallic=0.6)
 inst(_c_col, at=[(-37, 7, 0.65), (-31, 7, 0.65), (-37, 13, 0.65), (-31, 13, 0.65)], name="cor_1_platform_col")
 
-# ---------- art building + training centre ----------
+# ---------- art building + student activity centre ----------
 art = box(44, 26, 23)
   | align_z0(0.5)
   | move(-135, 65, 0)
@@ -2134,7 +2136,7 @@ activity_center_stair = box(6, 4, 3)
   | move(108, 49, 0)
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6) | move(-24, 3, 0)
 
-# ---------- art / shixun / training A detail (ticket 02) ----------
+# ---------- art / shixun / activity-centre A detail (ticket 02) ----------
 # Art (2010 photo): full-height white window strips with glass and transoms,
 # orange parapet + white coping, end-wall slot windows, roof plant.
 art_glass_strip_e = box(0.18, 0.8, 16.5)
@@ -2257,62 +2259,63 @@ shixun_bridge_pipe = cyl(0.20, 9.9, segs=16)
   | add(cyl(0.20, 9.9, segs=16) | align_z0(0.6) | move(-129.5, 99, 0), at=(0, 0, 0))
   | mat("cream", color=(0.88, 0.84, 0.72), roughness=0.7) | move(69, -100, 0) | move(-22, 0, 0)
 
-# Training centre (2010/wide photos): white wall + orange-red floor bands and
-# vertical ribs, vertical gold sign, small square windows, recessed entrance
-# with canopy/steps, roof parapet + water tank.
-_training_frame = a_win_frame(1.2, 1.6)
+# Student activity centre (2010/wide photos): white wall + orange-red floor
+# bands and vertical ribs, vertical gold sign, small square windows, recessed
+# entrance with canopy/steps, roof parapet + water tank.  Not the ticket 08
+# training centre west of the dorm row.
+_activity_frame = a_win_frame(1.2, 1.6)
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
-_training_glass = a_win_glass(1.2, 1.6)
+_activity_glass = a_win_glass(1.2, 1.6)
   | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
 
-inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 1.3) for i in range(4)],
+inst(_activity_frame, at=[(94.06, (48.5+4*i)+3, 1.3) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e0")
-inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 5.1) for i in range(4)],
+inst(_activity_frame, at=[(94.06, (48.5+4*i)+3, 5.1) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e1")
-inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 8.9) for i in range(4)],
+inst(_activity_frame, at=[(94.06, (48.5+4*i)+3, 8.9) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e2")
-inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 12.7) for i in range(4)],
+inst(_activity_frame, at=[(94.06, (48.5+4*i)+3, 12.7) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e3")
-inst(_training_frame, at=[(94.06, (48.5+4*i)+3, 16.5) for i in range(4)],
+inst(_activity_frame, at=[(94.06, (48.5+4*i)+3, 16.5) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_frame_e4")
-inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 1.3) for i in range(5)],
+inst(_activity_frame, at=[((99.5+4*i)+(-24), 48.94, 1.3) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s0")
-inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 5.1) for i in range(5)],
+inst(_activity_frame, at=[((99.5+4*i)+(-24), 48.94, 5.1) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s1")
-inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 8.9) for i in range(5)],
+inst(_activity_frame, at=[((99.5+4*i)+(-24), 48.94, 8.9) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s2")
-inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 12.7) for i in range(5)],
+inst(_activity_frame, at=[((99.5+4*i)+(-24), 48.94, 12.7) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s3")
-inst(_training_frame, at=[((99.5+4*i)+(-24), 48.94, 16.5) for i in range(5)],
+inst(_activity_frame, at=[((99.5+4*i)+(-24), 48.94, 16.5) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_frame_s4")
 
-inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 1.3) for i in range(4)],
+inst(_activity_glass, at=[(94.06, (48.5+4*i)+3, 1.3) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e0")
-inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 5.1) for i in range(4)],
+inst(_activity_glass, at=[(94.06, (48.5+4*i)+3, 5.1) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e1")
-inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 8.9) for i in range(4)],
+inst(_activity_glass, at=[(94.06, (48.5+4*i)+3, 8.9) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e2")
-inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 12.7) for i in range(4)],
+inst(_activity_glass, at=[(94.06, (48.5+4*i)+3, 12.7) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e3")
-inst(_training_glass, at=[(94.06, (48.5+4*i)+3, 16.5) for i in range(4)],
+inst(_activity_glass, at=[(94.06, (48.5+4*i)+3, 16.5) for i in range(4)],
   rot=[(0, 0, -90) for i in range(4)], name="activity_center_win_glass_e4")
-inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 1.3) for i in range(5)],
+inst(_activity_glass, at=[((99.5+4*i)+(-24), 48.94, 1.3) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s0")
-inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 5.1) for i in range(5)],
+inst(_activity_glass, at=[((99.5+4*i)+(-24), 48.94, 5.1) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s1")
-inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 8.9) for i in range(5)],
+inst(_activity_glass, at=[((99.5+4*i)+(-24), 48.94, 8.9) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s2")
-inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 12.7) for i in range(5)],
+inst(_activity_glass, at=[((99.5+4*i)+(-24), 48.94, 12.7) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s3")
-inst(_training_glass, at=[((99.5+4*i)+(-24), 48.94, 16.5) for i in range(5)],
+inst(_activity_glass, at=[((99.5+4*i)+(-24), 48.94, 16.5) for i in range(5)],
   rot=[(0, 0, 180) for i in range(5)], name="activity_center_win_glass_s4")
 
-_training_small = a_win_frame(0.9, 0.9)
+_activity_small = a_win_frame(0.9, 0.9)
   | mat("white", color=(0.95, 0.95, 0.93), roughness=0.6)
 
-inst(_training_small, at=[(86.8, -14.06, 2.5+3.8*f) for f in range(5)],
+inst(_activity_small, at=[(86.8, -14.06, 2.5+3.8*f) for f in range(5)],
   rot=[(0, 0, 180) for f in range(5)], name="activity_center_small_win")
-inst(_training_small, at=[(90, -14.06, 2.5+3.8*f) for f in range(5)],
+inst(_activity_small, at=[(90, -14.06, 2.5+3.8*f) for f in range(5)],
   rot=[(0, 0, 180) for f in range(5)], name="activity_center_small_win_b")
 
 activity_center_sign_wall = box(4.2, 0.20, 10.0)
@@ -2545,7 +2548,7 @@ inst(_tc_downpipe, at=[(45.3, -66.5, 0), (61.7, -66.5, 0),
                        (45.3, -13.5, 0), (61.7, -13.5, 0)],
      name="training_center_downpipe")
 
-# ---------- all-C art / shixun / training detail (ticket 01) ----------
+# ---------- all-C art / shixun / activity-centre detail (ticket 01) ----------
 # Art: glazing bars + centre mullions + sills inside the full-height white
 # strips, orange-facade floor seams, white corner pilasters, entrance canopy/
 # steps, downpipes and wall lamps.
@@ -2744,49 +2747,49 @@ shixun_c_wall_lamp = box(0.26, 0.42, 0.26)
   | add(box(0.26, 0.42, 0.26) | align_z0(5.0) | move(-119.5, 113, 0), at=(0, 0, 0))
   | mat("lamp", color=(0.96, 0.93, 0.78), roughness=0.4) | move(69, -100, 0) | move(-22, 0, 0)
 
-# Training centre: window centre mullions/transoms/sills on both detailed
-# faces, rib caps, gold sign frame, entrance portal/canopy/steps, roof rail and
-# hatch, downpipes and wall lamps.
-_training_mullion = box(0.08, 0.16, 1.60) | align_z0(0)
-_training_transom = box(1.15, 0.16, 0.06) | align_z0(0)
-_training_transom_e = box(0.16, 1.15, 0.06) | align_z0(0)
-_training_sill = box(1.35, 0.20, 0.10) | align_z0(0)
-_training_sill_e = box(0.20, 1.35, 0.10) | align_z0(0)
+# Student activity centre: window centre mullions/transoms/sills on both
+# detailed faces, rib caps, gold sign frame, entrance portal/canopy/steps, roof
+# rail and hatch, downpipes and wall lamps.
+_activity_mullion = box(0.08, 0.16, 1.60) | align_z0(0)
+_activity_transom = box(1.15, 0.16, 0.06) | align_z0(0)
+_activity_transom_e = box(0.16, 1.15, 0.06) | align_z0(0)
+_activity_sill = box(1.35, 0.20, 0.10) | align_z0(0)
+_activity_sill_e = box(0.20, 1.35, 0.10) | align_z0(0)
 
-activity_c_window_mullion = _training_mullion | align_z0(1.40) | move(118.02, 48.5, 0) | array(4, (0, 4, 0))
-  | add(_training_mullion | align_z0(5.20) | move(118.02, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_mullion | align_z0(9.00) | move(118.02, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_mullion | align_z0(12.80) | move(118.02, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_mullion | align_z0(16.60) | move(118.02, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_mullion | align_z0(1.40) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_mullion | align_z0(5.20) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_mullion | align_z0(9.00) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_mullion | align_z0(12.80) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_mullion | align_z0(16.60) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+activity_c_window_mullion = _activity_mullion | align_z0(1.40) | move(118.02, 48.5, 0) | array(4, (0, 4, 0))
+  | add(_activity_mullion | align_z0(5.20) | move(118.02, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_mullion | align_z0(9.00) | move(118.02, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_mullion | align_z0(12.80) | move(118.02, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_mullion | align_z0(16.60) | move(118.02, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_mullion | align_z0(1.40) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_mullion | align_z0(5.20) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_mullion | align_z0(9.00) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_mullion | align_z0(12.80) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_mullion | align_z0(16.60) | move(99.5, 45.90, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
   | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, 3, 0)
 
-activity_c_window_transom = _training_transom_e | align_z0(2.10) | move(118.04, 48.5, 0) | array(4, (0, 4, 0))
-  | add(_training_transom_e | align_z0(5.90) | move(118.04, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_transom_e | align_z0(9.70) | move(118.04, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_transom_e | align_z0(13.50) | move(118.04, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_transom_e | align_z0(17.30) | move(118.04, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_transom | align_z0(2.10) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_transom | align_z0(5.90) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_transom | align_z0(9.70) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_transom | align_z0(13.50) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_transom | align_z0(17.30) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+activity_c_window_transom = _activity_transom_e | align_z0(2.10) | move(118.04, 48.5, 0) | array(4, (0, 4, 0))
+  | add(_activity_transom_e | align_z0(5.90) | move(118.04, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_transom_e | align_z0(9.70) | move(118.04, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_transom_e | align_z0(13.50) | move(118.04, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_transom_e | align_z0(17.30) | move(118.04, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_transom | align_z0(2.10) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_transom | align_z0(5.90) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_transom | align_z0(9.70) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_transom | align_z0(13.50) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_transom | align_z0(17.30) | move(99.5, 45.96, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
   | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(-24, 3, 0)
 
-activity_c_window_sill = _training_sill_e | align_z0(1.15) | move(118.10, 48.5, 0) | array(4, (0, 4, 0))
-  | add(_training_sill_e | align_z0(4.95) | move(118.10, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_sill_e | align_z0(8.75) | move(118.10, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_sill_e | align_z0(12.55) | move(118.10, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_sill_e | align_z0(16.35) | move(118.10, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
-  | add(_training_sill | align_z0(1.15) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_sill | align_z0(4.95) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_sill | align_z0(8.75) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_sill | align_z0(12.55) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
-  | add(_training_sill | align_z0(16.35) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+activity_c_window_sill = _activity_sill_e | align_z0(1.15) | move(118.10, 48.5, 0) | array(4, (0, 4, 0))
+  | add(_activity_sill_e | align_z0(4.95) | move(118.10, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_sill_e | align_z0(8.75) | move(118.10, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_sill_e | align_z0(12.55) | move(118.10, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_sill_e | align_z0(16.35) | move(118.10, 48.5, 0) | array(4, (0, 4, 0)), at=(0, 0, 0))
+  | add(_activity_sill | align_z0(1.15) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_sill | align_z0(4.95) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_sill | align_z0(8.75) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_sill | align_z0(12.55) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
+  | add(_activity_sill | align_z0(16.35) | move(99.5, 45.88, 0) | array(5, (4, 0, 0)), at=(0, 0, 0))
   | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(-24, 3, 0)
 
 activity_c_rib_cap = box(0.52, 0.75, 0.14)

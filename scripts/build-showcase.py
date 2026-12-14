@@ -55,15 +55,22 @@ parser.add_argument("--meta", type=Path, default=META)
 parser.add_argument(
     "--index",
     type=Path,
-    default=ROOT / "index.html",
-    help="canonical homepage copy of the page (default: index.html in the repo root)",
+    default=None,
+    help="canonical homepage copy; defaults to index.html only when --out is "
+         "the default page, otherwise no homepage is written unless given",
 )
 args = parser.parse_args()
 out = args.out if args.out.is_absolute() else Path.cwd() / args.out
 out.parent.mkdir(parents=True, exist_ok=True)
-index_out = None
-if args.index:
+if args.index is not None:
     index_out = args.index if args.index.is_absolute() else ROOT / args.index
+elif out.resolve() == OUT.resolve():
+    # Default page build refreshes the Pages homepage; a scratch --out must
+    # never rewrite the tracked index.html.
+    index_out = ROOT / "index.html"
+else:
+    index_out = None
+if index_out is not None:
     index_out.parent.mkdir(parents=True, exist_ok=True)
 
 meta = load_meta(args.meta)
