@@ -84,13 +84,20 @@ html = html.replace("__PART_COUNT__", str(meta["parts"]))
 html = html.replace("__INST_COUNT__", str(meta["insts"]))
 html = html.replace("__GLB_COMPRESSED_KB__", str(glb_kb))
 html = html.replace("__GLB_SOURCE_KB__", str(meta["glb_kb"]))
-# Two-pass page size: the placeholder is the same width as the final value, so
-# the second write cannot change the measured size.
-html = html.replace("__PAGE_MB__", "0.00")
 html = html.replace("__DATE__", meta.get("date") or datetime.date.today().isoformat())
-
-out.write_text(html, encoding="utf-8")
-page_mb = out.stat().st_size / 1024 / 1024
-html = html.replace("0.00 MiB", f"{page_mb:.2f} MiB")
-out.write_text(html, encoding="utf-8")
+# Two-pass page size: __PAGE_MB__ is the only replacement target, so unrelated
+# "0.00 MiB" copy can never be rewritten. Probe with a same-width value, measure
+# the written file, then render the final page from the untouched template copy.
+if "__PAGE_MB__" not in html:
+    raise SystemExit(f"{args.template}: missing __PAGE_MB__ placeholder")
+page_mb = 0.0
+for _ in range(3):
+    out.write_text(html.replace("__PAGE_MB__", f"{page_mb:.2f}"), encoding="utf-8")
+    measured = out.stat().st_size / 1024 / 1024
+    if f"{measured:.2f}" == f"{page_mb:.2f}":
+        break
+    page_mb = measured
+else:
+    raise SystemExit("page-size placeholder did not converge")
+out.write_text(html.replace("__PAGE_MB__", f"{page_mb:.2f}"), encoding="utf-8")
 print(f"{out.name}: {out.stat().st_size / 1024 / 1024:.2f} MB")

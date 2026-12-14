@@ -20,21 +20,22 @@ sculta-3d 0.4.6（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与
 - **高模升级（gzwpc-hi-detail）ticket 05**：最终模型/页面验证与文档完成（2026-12-13）。`python3 scripts/verify.py` → **PASS（79 项）**；`python3 scripts/rebuild.py --check` 确认 A 总览/顶视、C 切片近景/顶视与北门/图书馆特写、5 张图集和单文件页面均可由当前源码逐字节重建；README、需求设计文档与 ADR 0003 更新到最终状态。高模 ticket 01–05 至此全部完成，08 是最后一项人工验收。
 - **全校 C（gzwpc-all-c-lighting）ticket 01**：全校建筑与近景升级为 C 级细节（宿舍、食堂、体育馆、艺术楼、实训楼、培训中心、东西门、景观、图书馆与圆形展厅），主模型 **640 个命名部件 / 1904 个实例 / 4181 KB GLB**。
 - **全校 C（gzwpc-all-c-lighting）ticket 02**：GLB 以 **Meshopt + KHR_mesh_quantization** 压缩到 **1451 KB（35%）**，页面从 7.82 MiB 降到 **4.29 MiB**；MeshoptDecoder（wasm 内联）打包进查看器，单文件页面在 `file://` 下离线加载压缩 GLB，无 CDN/外部 decoder 请求。未压缩 `gzwpc.glb` 保留为场景源，`rebuild.py` 同时重建两者。
-- **全校 C（gzwpc-all-c-lighting）ticket 03**：查看器光影统一为 ACES Filmic（曝光 1.0）+ PCFSoft 2048² 柔和阴影 + 暖主光/冷辅光/半球光 + 基座接触阴影 + 程序化 paper/horizon 背景与雾；6 张正式渲染经 `grade-renders.py` 统一暖调后重出 5 张图集。页面 **4.32 MiB**，`verify.py` **98 项全部 PASS**；无后处理，真机帧率留给 08。
-- **全校 C（gzwpc-all-c-lighting）ticket 04**：页面文案/统计从「A 全校 + C 教学切片」改为「全校 C + 光影」——标题、meta、H1 副标题、viewer aria-label、关于/模型说明、页脚与统计区；统计与关于面板显示 640 部件 / 1904 实例、源 GLB 4181 KB、压缩 GLB 1451 KB、页面 4.32 MiB。5 张图集说明复核（总体/总平/北门/图书馆/教学三联图），「示意 · 非测绘」与半身像/吹笛铜像/水景牌坊 caveat 保留；07 桌面 1440×900、手机 390×844、无 WebGL 全部复跑通过。`verify.py` 扩到 **102 项 PASS**（模型 35 + 光影 5 + 页面 61 + 产物 1），页面 ≤10 MB、无外部请求，`rebuild.py --check` MATCH。08 走查清单更新到最终页面；ticket 05 的最终验证以合并后的本页面/本分支为准。08/05 仍未标记完成。
-- **全校 C（gzwpc-all-c-lighting）ticket 05**：最终验证与文档完成（2026-12-14）。在合并后的 integration head（含 ticket 01–04）上 `python3 scripts/verify.py` → **PASS（102 项）**：lint/strict、640 命名部件 / 1904 实例、压缩 GLB 的 `EXT_meshopt_compression` + `KHR_mesh_quantization` 与内嵌 MeshoptDecoder、页面 4.32 MiB ≤10 MB、0 外部请求、7 热点、5 图、桌面/手机/无 WebGL 全绿；`python3 scripts/rebuild.py --check` → **MATCH**，5 张图集与单文件页面等正式产物均可由当前源码逐字节重建。README、需求文档、ADR 0004 与 08 走查清单更新到最终状态；08 仍为 ready-for-human，05/08 的 tracker 状态由编排者更新。
+- **全校 C（gzwpc-all-c-lighting）ticket 03**：查看器光影统一为 ACES Filmic（曝光 1.0）+ PCFSoft 2048² 柔和阴影 + 暖主光/冷辅光/半球光 + 基座接触阴影 + 程序化 paper/horizon 背景与雾；7 张正式渲染（含四视图）经 `grade-renders.py` 统一暖调后重出 5 张图集。页面 **4.32 MiB**，`verify.py` **98 项全部 PASS**；无后处理，真机帧率留给 08。
+- **全校 C（gzwpc-all-c-lighting）ticket 04**：页面文案/统计从「A 全校 + C 教学切片」改为「全校 C + 光影」——标题、meta、H1 副标题、viewer aria-label、关于/模型说明、页脚与统计区；统计与关于面板显示（当时）640 部件 / 1904 实例、源 GLB 4181 KB、压缩 GLB 1451 KB、页面 4.32 MiB。5 张图集说明复核（总体/总平/北门/图书馆/教学三联图），「示意 · 非测绘」与半身像/吹笛铜像/水景牌坊 caveat 保留；07 桌面 1440×900、手机 390×844、无 WebGL 全部复跑通过。`verify.py` 扩到 **102 项 PASS**（模型 35 + 光影 5 + 页面 61 + 产物 1），页面 ≤10 MB、无外部请求，`rebuild.py --check` MATCH。08 走查清单更新到最终页面；ticket 05 的最终验证以合并后的本页面/本分支为准。08/05 仍未标记完成。
+- **全校 C（gzwpc-all-c-lighting）ticket 05**：最终验证与文档完成（2026-12-14）。在合并后的 integration head（含 ticket 01–04）上 `python3 scripts/verify.py` → **PASS（102 项）**：lint/strict、640 命名部件 / 1904 实例（审查修正后为 654）、压缩 GLB 的 `EXT_meshopt_compression` + `KHR_mesh_quantization` 与内嵌 MeshoptDecoder、页面 4.32 MiB ≤10 MB、0 外部请求、7 热点、5 图、桌面/手机/无 WebGL 全绿；`python3 scripts/rebuild.py --check` → **MATCH**，5 张图集与单文件页面等正式产物均可由当前源码逐字节重建。README、需求文档、ADR 0004 与 08 走查清单更新到最终状态；08 仍为 ready-for-human，05/08 的 tracker 状态由编排者更新。
+- **all-C 审查修正（`ticket/allc-review-fixes`，2026-12-14）**：按 review 逐条修正——`gzwpc-quad.png` 纳入统一调色（7 张正式渲染全覆盖）；移除查看器 `scene.userData.lighting` 测试标记，改为断言真实渲染器/灯光属性；GLB JSON 读取收敛到 `scripts/glb_json.py`；光影检查拆成源码/打包/图集/纸底四个焦点；页面尺寸替换改为 `__PAGE_MB__` 专用占位；`meta.glb_compressed_kb` 缺失时硬失败；`stage-backdrop` 的查看器纹理与 CSS 舞台分开断言；东西门“只做压顶/板缝”的旧说明更新为示意性墩板/梁底/门灯词汇；泳池/跑道在 P0 尺寸内补 C 级池岸/出发台/泳道/终点触板/球门网/看台座椅/栏杆/台阶/角旗；新增 `docs/lighting-before-after.png` 光影前后证据；README 不再断言固定的无头 shader 警告条数（ticket 03 记录 3 条，最终复验 2 条，条数随运行变化）。重建后 **654 个命名部件 / 1904 个实例 / 4312 KB 源 GLB / 1482 KB 压缩 GLB / 4.37 MiB 页面**，102 项检查复验通过。
 
 C 切片连廊做法：单层开敞风雨连廊，5 m 宽、3.4 m 净高、4.5 m 柱距、0.55 m 白瓷砖方柱、不锈钢栏杆、水磨石地面双深色条带、实体白屋面。二层玻璃桁架桥只作为调研记录的备选，未默认使用。
 
-最终数字（全校 C + 压缩 + 光影，2026-12-14 ticket 05 最终复验）：**640 个命名部件 / 1904 个实例**；未压缩场景源 GLB **4181 KB**，页面内嵌压缩 GLB **1451 KB（1.42 MiB，35%）**；展示页 **4,529,951 bytes（4.32 MiB）**（≤10 MB），7 个热点、5 张图集，桌面 1440×900 与手机 390×844 均通过自动化布局/触控检查，无 WebGL 时显示明确回退提示且图集仍可用。`python3 scripts/verify.py` **102 项全部 PASS**（模型 35 + 光影 5 + 页面 61 + 产物 1），0 外部请求、0 页面错误；`python3 scripts/rebuild.py --check` MATCH。
+最终数字（全校 C + 压缩 + 光影 + 审查修正，2026-12-14）：**654 个命名部件 / 1904 个实例**；未压缩场景源 GLB **4312 KB（4,415,736 bytes）**，页面内嵌压缩 GLB **1482 KB（1.45 MiB，34.4%）**；展示页 **4,578,784 bytes（4.37 MiB）**（≤10 MB），7 个热点、5 张图集，桌面 1440×900 与手机 390×844 均通过自动化布局/触控检查，无 WebGL 时显示明确回退提示且图集仍可用。`python3 scripts/verify.py` **102 项全部 PASS**（模型 35 + 光影 5 + 页面 61 + 产物 1），0 外部请求、0 页面错误；`python3 scripts/rebuild.py --check` MATCH。
 
-最终对照（2026-12-14，all-C ticket 05 最终复验）：重出的全校 C 总览/顶视、教学组团近景/顶视与北门/图书馆特写和仓库正式渲染逐字节一致；5 张图集与单文件页面也可由当前源码逐字节重建。对照调研照片与总平面，北门绿色穹顶/白柱廊/红蓝腰带、图书馆橙色端墙/窗格/屋顶花架、教学楼红色檐口/楼梯端墙/竖排校训、五段连廊及行政楼 L 形折线均可辨认；仍保留的偏差（教学组团 C 切片沿用低模体量、行政楼 P0 位置下的 1 号连廊长度、2 号连廊长度、连廊标高/开敞度、行政楼立面/东西门/食堂外观/连廊立面等调研缺口、静态渲染固定棚拍光而无法与查看器光位完全一致、页面 4.32 MiB 低于 7–8.5 MB 目标但远低于 10 MB 上限）见文末「已知限制」。
+最终对照（2026-12-14，all-C ticket 05 + 审查修正）：重出的全校 C 总览/顶视/四视图、教学组团近景/顶视与北门/图书馆特写和仓库正式渲染逐字节一致；5 张图集与单文件页面也可由当前源码逐字节重建。对照调研照片与总平面，北门绿色穹顶/白柱廊/红蓝腰带、图书馆橙色端墙/窗格/屋顶花架、教学楼红色檐口/楼梯端墙/竖排校训、五段连廊及行政楼 L 形折线均可辨认；泳池/跑道在 P0 尺寸内补了池岸、出发台、泳道、终点触板、球门网、看台座椅/栏杆/台阶与角旗。仍保留的偏差（教学组团 C 切片沿用低模体量、行政楼 P0 位置下的 1 号连廊长度、2 号连廊长度、连廊标高/开敞度、行政楼立面/东西门/食堂外观/连廊立面等调研缺口、静态渲染固定棚拍光而无法与查看器光位完全一致、页面 4.37 MiB 低于 7–8.5 MB 目标但远低于 10 MB 上限）见文末「已知限制」。
 
 ### 展示页
 
 | 文件 | 说明 |
 |---|---|
-| `gzwpc-showcase.html` | **单文件、完全离线的展示页**（4.32 MiB，全校 C + 光影）：内嵌 Meshopt 压缩 GLB（1451 KB，源 4181 KB）、查看器（three.js 打包 + 内嵌 MeshoptDecoder）、5 张图集、7 个热点、项目说明与「示意 · 非测绘」声明；桌面 1440×900 / 手机 390×844 响应式，触控目标 ≥44 px，无 WebGL 时显示回退提示而图集仍可用。 |
+| `gzwpc-showcase.html` | **单文件、完全离线的展示页**（4.37 MiB，全校 C + 光影）：内嵌 Meshopt 压缩 GLB（1482 KB，源 4312 KB）、查看器（three.js 打包 + 内嵌 MeshoptDecoder）、5 张图集、7 个热点、项目说明与「示意 · 非测绘」声明；桌面 1440×900 / 手机 390×844 响应式，触控目标 ≥44 px，无 WebGL 时显示回退提示而图集仍可用。 |
 
 展示页由 `scripts/build-showcase.py` 从模板、`gzwpc.compressed.glb`、`assets/campus-viewer.bundle.js` 与 `assets/gallery/*.webp` 组装；不要手改生成的 HTML。
 
@@ -42,9 +43,9 @@ C 切片连廊做法：单层开敞风雨连廊，5 m 宽、3.4 m 净高、4.5 m
 
 | 文件 | 说明 |
 |---|---|
-| `gzwpc.sculta` | 参数化源脚本（640 个命名部件 + 1904 个实例；含可复用 C 级立面/屋顶细节函数与教学楼/连廊构件） |
-| `gzwpc.glb` | 未压缩 glTF 2.0 场景源（4181 KB），模型验证缝使用它 |
-| `gzwpc.compressed.glb` | 页面内嵌的压缩 GLB（1451 KB；`EXT_meshopt_compression` + `KHR_mesh_quantization`），保留原始节点/网格名称 |
+| `gzwpc.sculta` | 参数化源脚本（654 个命名部件 + 1904 个实例；含可复用 C 级立面/屋顶细节函数与教学楼/连廊构件） |
+| `gzwpc.glb` | 未压缩 glTF 2.0 场景源（4312 KB），模型验证缝使用它 |
+| `gzwpc.compressed.glb` | 页面内嵌的压缩 GLB（1482 KB；`EXT_meshopt_compression` + `KHR_mesh_quantization`），保留原始节点/网格名称 |
 | `gzwpc-iso.png` | ISO 主渲染（2000 px；南侧/运动区视角） |
 | `gzwpc-quad.png` | 四视图（2000 px） |
 | `gzwpc-top.png` | 顶视图（1800 px） |
@@ -83,7 +84,7 @@ npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
 ```
 
 - 输出使用 `EXT_meshopt_compression` + `KHR_mesh_quantization`；只跑 `meshopt` 一步，不 join/instance/flatten/palette，节点与网格名称、场景图保持原样。
-- 体积：`gzwpc.glb` 4181 KB（4.08 MiB）→ `gzwpc.compressed.glb` 1451 KB（1.42 MiB），约 **35%**；页面从 7.82 MiB 降到 **4.29 MiB**（硬上限 10 MB）。
+- 体积：`gzwpc.glb` 4312 KB（4,415,736 bytes）→ `gzwpc.compressed.glb` 1482 KB（1,517,972 bytes），约 **34.4%**；页面从 7.82 MiB 降到 **4.37 MiB**（硬上限 10 MB）。
 - 解码器：three.js r180 的 `MeshoptDecoder`（`meshopt_decoder.module.js`，约 24 KB，wasm 以 base64 内联）打包进 `assets/campus-viewer.bundle.js`（+22 KB）；页面不请求 CDN 或外部 decoder，`file://` 下可直接加载。
 - 重新生成只压缩 GLB：`python3 scripts/compress-glb.py`；`rebuild.py` 会重新生成它并纳入 `--check` 逐字节对比。编码器对固定输入/版本是确定性的。
 
@@ -99,12 +100,13 @@ npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
 
 静态图集：
 
-- sculta 0.4.6 的 `render` 是固定 studio，只有 `--view`/`--size`，没有光位、色温或曝光参数。因此 `scripts/grade-renders.py` 对 6 张正式渲染（主 ISO/顶视、北门、图书馆、教学近景/顶视）统一套用一条确定性调色（曝光 1.0、对比 1.025、暖白平衡 1.025/1.0/0.945），再由 `prepare-images.py` 裁切为 5 张 WebP。
-- 限制：静态光位无法真正移动到与查看器一致，只统一了曝光与色温；这是 sculta 渲染器的能力边界，不是有意省略。`rebuild.py` 会先重出渲染、再调色、再生成图集，`--check` 可逐字节复现。
+- sculta 0.4.6 的 `render` 是固定 studio，只有 `--view`/`--size`，没有光位、色温或曝光参数。因此 `scripts/grade-renders.py` 对 **7 张正式渲染**（主 ISO/顶视/四视图、北门、图书馆、教学近景/顶视）统一套用一条确定性调色（曝光 1.0、对比 1.025、暖白平衡 1.025/1.0/0.945），再由 `prepare-images.py` 裁切为 5 张 WebP。四视图 `gzwpc-quad.png` 只作为正式渲染同步调色，不进入图集。
+- 限制：sculta 0.4.6 的静态渲染无法移动光位，只统一了曝光与色温；这是渲染器的能力边界，不是有意省略。`rebuild.py` 会先重出渲染、再调色、再生成图集，`--check` 可逐字节复现 5 张图集与 quad。
+- Before/after：`docs/lighting-before-after.png` 用同一份全校 C 模型的图书馆视图对比光影前后（前：`c222840^` 固定棚拍光 + 旧图集调色；后：当前查看器光影 + 统一调色），查看器参数见上一节。
 
 图集文字使用 CJK 字体：`prepare-images.py` 会自动查找 DroidSansFallback、Noto CJK、文泉驿等常见路径，也可用 `--font PATH` 或 `SHOWCASE_FONT` 指定。
 
-`teach-closeup.sculta` 是独立近景场景，复制了主场景的 C 级细节构件与教学组团切片（sculta 没有跨场景 include）；修改教学组团构件时需同步该文件，这是为独立渲染特写而保留的固有重复，不是遗漏。
+`gate.sculta`、`library.sculta` 与 `teach-closeup.sculta` 都是独立近景场景，各自复制了主场景的一部分 C 级构件（sculta 没有跨场景 include）：`gate.sculta` 复制北门/圆形展厅套件，`library.sculta` 复制图书馆/培训中心套件，`teach-closeup.sculta` 复制教学组团/连廊切片。修改主场景对应构件时需同步这些文件，这是为独立渲染特写而保留的固有重复，不是遗漏。
 
 查看器源码在 `scripts/campus-viewer.js`（three.js + OrbitControls + GLTFLoader + MeshoptDecoder），构建依赖在 `/root/viewer-build`（因 `/mnt/sdcard` 不能放可执行依赖树）。打包：
 
@@ -125,13 +127,13 @@ python3 scripts/verify.py
 一条命令依次检查两侧：
 
 - **模型缝**：`sculta lint` 与 strict `eval` 退出码为 0、无错误；导出 GLB 并解析（GLB 结构、节点包围盒、校园尺度、无失控部件、地标命名部件），重出 ISO 与顶视图，重出北门、图书馆与 C 教学切片特写；报告部件数/实例数。
-- **光影/图集缝**：查看器源码与打包产物都带 ACES + PCFSoft + 命名的主/辅/半球光 + 接触阴影 + 地平线标记；5 张 WebP 从当前正式渲染重新生成并逐字节比对，另检查统一暖纸底色。
+- **光影/图集缝**：查看器源码检查真实渲染器/灯光属性（ACES/曝光 1.0/PCFSoft 2048²/命名主辅半球光/接触阴影/背景与雾），并断言没有测试专用 scene 标记；打包产物检查这些属性名确实随页面发布；`grade-renders.py` 的 7 个正式渲染目标必须覆盖仓库全部正式 PNG（含 quad）；5 张 WebP 从当前正式渲染重新生成并逐字节比对，另检查统一暖纸底色与尺寸。
 - **页面缝**：从当前源码重新构建单文件页到 `.verify/`，用 Playwright（headless Chromium）以 `file://` 打开，共 61 项页面检查：
-  - **桌面 1440×900**：零页面报错、7 个热点、5 张图集、舞台地平线渐变、热点/图例/灯箱/显隐/重置交互、全校 C + 光影文案（标题/meta/H1/aria/关于/页脚）、统计与关于（640/1904、源 4181 KB、压缩 1451 KB、页面 4.32 MiB）、压缩 GLB 扩展与内嵌 decoder、无外部请求。
+  - **桌面 1440×900**：零页面报错、7 个热点、5 张图集、舞台 CSS 地平线渐变（与查看器 canvas 背景分开断言）、热点/图例/灯箱/显隐/重置交互、全校 C + 光影文案（标题/meta/H1/aria/关于/页脚）、统计与关于（654/1904、源 4312 KB、压缩 1482 KB、页面 4.37 MiB）、压缩 GLB 扩展与内嵌 decoder、无外部请求。
   - **手机 390×844（touch）**：单栏、导航可见、无横向滚动、26 个可见交互控件均 ≥44 px、7 个热点不出查看器边框、触控交互、图集/关于可读。
   - **无 WebGL**：注入禁用 WebGL 后，查看器显示明确失败提示并禁用 3D 控件，5 张图集/灯箱仍可用，无未捕获页面错误。
 - 桌面/手机/回退截图写入 `.verify/screenshots/`；截图前隐藏 3D canvas（无头 SwiftShader 不可靠），仅用于检查布局，不把像素当 3D 验收。
-- 无头 SwiftShader 在接触阴影多一个材质时会打印 2 条 `VALIDATE_STATUS false` shader 日志（canvas 本身也无法合成），页面缝仍全部通过；这是无头软件 GL 的已知边界，3D 观感以 08 真机为准。
+- 无头 SwiftShader 在接触阴影多一个材质时**可能**打印 `VALIDATE_STATUS false` shader 日志（ticket 03 一次记录 3 条，最终复验为 2 条 `wall_white` / `MeshBasicMaterial`；条数随运行变化）。它们不是页面错误（`page-errors` 仍为 0），页面缝仍全部通过；这是无头软件 GL 的已知边界，3D 观感以 08 真机为准。
 - 验证产物全部写入 `.verify/`（已 gitignore），不覆盖仓库中的正式产物；完整运行共 102 项检查（模型 35 + 光影 5 + 页面 61 + 产物 1），失败时以非零码退出。
 - `python3 scripts/verify.py --skip-model` 只跑页面缝；`--page <文件>` 可对指定页面副本跑页面缝（用于故障注入验证）。
 
@@ -139,7 +141,7 @@ Playwright 默认从 `/root/pw/node_modules` 加载，可用 `PLAYWRIGHT_PATH` �
 
 ### 真实浏览器走查（ticket 08）
 
-最终页面：`/mnt/sdcard/Download/sculta-demo/gzwpc-showcase.html`（4.32 MiB 全校 C 版；合并后即仓库根目录的 `gzwpc-showcase.html`）。双击用桌面浏览器打开，另把同一文件发到手机浏览器走查；逐项清单见 [`docs/gzwpc-walkthrough-08.md`](docs/gzwpc-walkthrough-08.md)。该清单是 ticket 08 的输入，不代表 ticket 08 已完成。
+最终页面：`/mnt/sdcard/Download/sculta-demo/gzwpc-showcase.html`（4.37 MiB 全校 C 版；合并后即仓库根目录的 `gzwpc-showcase.html`）。双击用桌面浏览器打开，另把同一文件发到手机浏览器走查；逐项清单见 [`docs/gzwpc-walkthrough-08.md`](docs/gzwpc-walkthrough-08.md)。该清单是 ticket 08 的输入，不代表 ticket 08 已完成。
 
 ## 运行环境
 
@@ -151,12 +153,12 @@ Playwright 默认从 `/root/pw/node_modules` 加载，可用 `PLAYWRIGHT_PATH` �
 
 - 沙盘是示意布局，不承诺真实朝向、间距与比例；不能作为测绘总平面使用。
 - 白色半身像为低模示意：第三方配文称其为宋庆龄，但身份与位置均未获一手确认；吹笛铜像与水景牌坊的位置亦为示意，不代表测绘位置。
-- 体育馆已加 C 级幕墙/百叶/檐口桁架/屋面肋细节，但泳池与操场仍为 P0 级近似（池岸、看台与跑道细节未按实测细化）；食堂外观没有近景照片，仍按总平面与室内推断做示意；东/西校门形式未核实，只做门墙压顶与板缝，不虚构门房/道闸/题字。
+- 体育馆已加 C 级幕墙/百叶/檐口桁架/屋面肋细节；泳池与操场保留 P0 体量（48×28 m 池区、90×60 m 椭圆跑道/球场），但池岸已补溢水沟、终点触板、出发台仰泳扶手、池边扶梯与泳道砖，跑道/看台已补起终点线、六道起点标记、内圈路缘、球门网、三级看台座椅/前栏杆/两侧台阶与四角旗。仍不声称实测池岸、道次或看台结构；食堂外观没有近景照片，仍按总平面与室内推断做示意。东/西校门形式未核实，只做门墙压顶/板缝与门墩面板、梁底、地脚、壁柱、门灯等**示意性**词汇，不虚构门房/道闸/题字/匾额。
 - C 切片沿用低模体量：教学楼按 60×15 m、行政楼按 34×14 m / rot15 做近景细节（调研估算分别约 90×12 m、80×20 m）。34×14 m 是低模 ticket 03 的体量，不是从基础模型继承；高模 ticket 03 曾把行政楼南移 10 m 以缩短连廊，本轮已恢复到 P0 位置 (-78,38)。调研的 1 号连廊「先东 20–25 m、转折、再东南 15–20 m（总长 35–45 m）」在 P0 楼距下无法到达第三教学楼：行政楼到第三教学楼北缘约 42 m，且调研的 20–25 m 东段会让南段穿过第二教学楼（P0 体量下约 14.6 m 就会贴到其西角）；实际采用 8 m 东 + 41.6 m 南（总长 49.6 m，6×6 m 转折平台）的最接近诚实路线，偏差记录于 ADR 0003。连廊 2 号段受三栋楼现有错位影响约 26.5 m（平面图约 15–20 m），其余四段与图面长度接近。教学组团图集为同一 C 切片的三联图（东南侧近景/顶视/楼梯端墙细节），顶视小图用于读清五段连廊与行政楼 L 形折线。
 - 连廊通行标高与开敞度没有地面照片可核实，按单层地面开敞廊建模（调研首选方案），并保留「示意」表述。
-- 展示页在本轮 all-C 压缩与光影调校后为 4.32 MiB（4,529,951 bytes；未压缩 GLB 4181 KB → 页面内嵌压缩 GLB 1451 KB），低于 10 MB 硬上限，也低于 7–8.5 MB 目标（压缩效率高于预估，未删减 C 细节或填充内容）。
+- 展示页在本轮 all-C 压缩与光影调校后为 4.37 MiB（4,578,784 bytes；未压缩 GLB 4312 KB → 页面内嵌压缩 GLB 1482 KB），低于 10 MB 硬上限，也低于 7–8.5 MB 目标（压缩效率高于预估，未删减 C 细节或填充内容）。
 - 人物与车辆仅作点缀，比例偏大，不用于判断真实尺度。
 - 模型内中文无法直接刻字（text3d 仅支持 ASCII），校门用英文校名 + 红色字符块示意。
 - 静态渲染（sculta）使用固定棚拍光；查看器使用固定光位的 ACES + 柔和阴影，二者均无昼夜与天气变化。
-- 无头 Chromium/SwiftShader 在截图时会丢 WebGL 上下文，自动化只能验证布局、交互与回退；3D 默认视角、热点贴合度、阴影观感与帧率须按 ticket 08 清单在真实桌面/手机浏览器走查。手机端的 2048² PCFSoft shadow map 与 1451 KB Meshopt 解码是主要性能成本，尚未真机验收。
+- 无头 Chromium/SwiftShader 在截图时会丢 WebGL 上下文，自动化只能验证布局、交互与回退；3D 默认视角、热点贴合度、阴影观感与帧率须按 ticket 08 清单在真实桌面/手机浏览器走查。手机端的 2048² PCFSoft shadow map 与 1482 KB Meshopt 解码是主要性能成本，尚未真机验收。
 - 调研参考图仅作建模参考，不随展示页分发；展示页只用自渲染图与自建模型。
