@@ -13,6 +13,69 @@ const HOTSPOTS = [
   { key: 'track', label: '操场', pos: [-125, 0.6, 95] }
 ];
 
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// A soft drop shadow under the plinth grounds the model against the paper
+// stage. It is a single 256px canvas texture on one plane -- no SSAO, no
+// postprocessing, no extra draw calls per frame beyond the plane itself.
+function makeContactShadow() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+  for (let i = 0; i < 48; i += 1) {
+    const t = i / 47;
+    const inset = 8 + t * 44;
+    const alpha = 0.016 * (1 - t) ** 1.4;
+    ctx.fillStyle = `rgba(54, 41, 27, ${alpha})`;
+    roundRect(ctx, inset, inset, size - inset * 2, size - inset * 2, 26 + t * 22);
+    ctx.fill();
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+// Vertical paper-to-horizon gradient with a warm glow where the key light
+// sits. Matching the CSS stage keeps the canvas and no-WebGL fallback in one
+// visual family.
+function makeStageBackdrop() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, '#fcf9f2');
+  grad.addColorStop(0.48, '#f4ecdf');
+  grad.addColorStop(0.72, '#ecdfca');
+  grad.addColorStop(1, '#e2d4bd');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  const glow = ctx.createRadialGradient(190, 26, 0, 190, 26, 190);
+  glow.addColorStop(0, 'rgba(255, 251, 239, 0.62)');
+  glow.addColorStop(1, 'rgba(255, 251, 239, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 256, 256);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.name = 'stage-backdrop';
+  return texture;
+}
+
 function init({ container, glbBase64, onSelect, onReady, onError }) {
   const width = () => container.clientWidth || 1;
   const height = () => container.clientHeight || 1;
@@ -22,7 +85,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   renderer.setSize(width(), height());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.style.display = 'block';
@@ -31,27 +94,33 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
+  scene.background = makeStageBackdrop();
+  scene.fog = new THREE.Fog(0xf0e6d6, 800, 2800);
+  scene.userData.lighting = 'lighting-rig-v2-aces-pcfsoft-key-fill-hemi-contact';
   const camera = new THREE.PerspectiveCamera(35, width() / height(), 1, 6000);
 
-  const hemi = new THREE.HemisphereLight(0xfff6e6, 0x7d6a54, 1.35);
+  const hemi = new THREE.HemisphereLight(0xe7eff7, 0x8a7458, 1.12);
+  hemi.name = 'lighting-hemisphere';
   scene.add(hemi);
 
-  const key = new THREE.DirectionalLight(0xfff0d2, 2.5);
-  key.position.set(260, 420, -180);
+  const key = new THREE.DirectionalLight(0xfff1d6, 2.65);
+  key.name = 'lighting-key';
+  key.position.set(280, 520, -240);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
-  key.shadow.camera.left = -320;
-  key.shadow.camera.right = 320;
-  key.shadow.camera.top = 320;
-  key.shadow.camera.bottom = -320;
+  key.shadow.camera.left = -360;
+  key.shadow.camera.right = 360;
+  key.shadow.camera.top = 360;
+  key.shadow.camera.bottom = -360;
   key.shadow.camera.near = 1;
-  key.shadow.camera.far = 1200;
-  key.shadow.bias = -0.0004;
-  key.shadow.normalBias = 0.03;
+  key.shadow.camera.far = 1500;
+  key.shadow.bias = -0.0005;
+  key.shadow.normalBias = 0.05;
   scene.add(key);
 
-  const fill = new THREE.DirectionalLight(0xdfe8ee, 0.55);
-  fill.position.set(-300, 220, 260);
+  const fill = new THREE.DirectionalLight(0xd9e6f2, 0.72);
+  fill.name = 'lighting-fill';
+  fill.position.set(-300, 210, 300);
   scene.add(fill);
 
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -113,6 +182,23 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
+
+    const contact = new THREE.Mesh(
+      new THREE.PlaneGeometry(size.x * 1.24, size.z * 1.24),
+      new THREE.MeshBasicMaterial({
+        map: makeContactShadow(),
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    contact.name = 'contact-shadow';
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.set(center.x, box.min.y - 0.12, center.z);
+    contact.renderOrder = -1;
+    scene.add(contact);
+
     const maxDim = Math.max(size.x, size.z, size.y * 2.4);
     const vFov = (camera.fov * Math.PI) / 180;
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(camera.aspect, 0.01));

@@ -41,6 +41,13 @@ BUILD_SCRIPT = ROOT / "scripts" / "build-showcase.py"
 PAGE_SCRIPT = ROOT / "scripts" / "verify-page.js"
 META = ROOT / "scripts" / "showcase-meta.json"
 COMPRESSED_GLB = ROOT / "gzwpc.compressed.glb"
+VIEWER_SOURCE = ROOT / "scripts" / "campus-viewer.js"
+VIEWER_BUNDLE = ROOT / "assets" / "campus-viewer.bundle.js"
+PREPARE_IMAGES = ROOT / "scripts" / "prepare-images.py"
+GALLERY_DIR = ROOT / "assets" / "gallery"
+GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
+GALLERY_PAPER = (250, 249, 246)
+GALLERY_PAPER_TOLERANCE = 10
 SCULTA = ["npx", "-y", "sculta-3d"]
 MAX_PAGE_BYTES = 10 * 1024 * 1024
 # Meshopt wasm is embedded as a base64 string inside the viewer bundle; the
@@ -2205,6 +2212,142 @@ def verify_compression(report: Report, page_path: Path) -> None:
         )
 
 
+def verify_lighting(report: Report, metrics: dict) -> None:
+    """Viewer lighting config + reproducible, consistently-papered gallery.
+
+    The shipped viewer is checked through both its source and the minified
+    bundle: the source keeps the tuning readable, the bundle proves the page
+    actually carries it. Gallery images are regenerated from the tracked
+    renders into .verify/ and compared byte-for-byte, which is the same
+    canonical path ``rebuild.py`` uses.
+    """
+    try:
+        source = VIEWER_SOURCE.read_text(encoding="utf-8")
+        bundle = VIEWER_BUNDLE.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("lighting.viewer-source", False, str(exc))
+        report.add("lighting.viewer-bundle", False, str(exc))
+    else:
+        source_markers = {
+            "ACES tone mapping": "THREE.ACESFilmicToneMapping" in source,
+            "exposure 1.0": bool(
+                re.search(r"toneMappingExposure\s*=\s*1(?:\.0+)?\s*;", source)
+            ),
+            "PCF soft shadows": "THREE.PCFSoftShadowMap" in source,
+            "hemisphere light": "new THREE.HemisphereLight" in source,
+            "directional key/fill": source.count("new THREE.DirectionalLight") >= 2,
+            "named lights": all(
+                name in source
+                for name in ("lighting-key", "lighting-fill", "lighting-hemisphere")
+            ),
+            "contact shadow": "'contact-shadow'" in source,
+            "horizon backdrop": "'stage-backdrop'" in source and "new THREE.Fog(" in source,
+        }
+        missing = [label for label, ok in source_markers.items() if not ok]
+        report.add(
+            "lighting.viewer-source",
+            not missing,
+            "ACES + soft shadows + key/fill/hemi + contact shadow + horizon"
+            if not missing else "missing: " + ", ".join(missing),
+        )
+
+        bundle_markers = (
+            "ACESFilmicToneMapping",
+            "lighting-rig-v2",
+            "lighting-key",
+            "lighting-fill",
+            "lighting-hemisphere",
+            "contact-shadow",
+            "stage-backdrop",
+        )
+        missing = [marker for marker in bundle_markers if marker not in bundle]
+        report.add(
+            "lighting.viewer-bundle",
+            not missing,
+            "shipped bundle carries the tuned lighting scene"
+            if not missing else "missing from bundle: " + ", ".join(missing),
+        )
+
+    # Regenerate the five gallery images from the tracked (graded) renders.
+    gallery_dir = VERIFY / "gallery"
+    if gallery_dir.exists():
+        shutil.rmtree(gallery_dir)
+    gallery_build = run(
+        [sys.executable, str(PREPARE_IMAGES),
+         "--render-dir", str(ROOT), "--out-dir", str(gallery_dir)],
+        "gallery-rebuild",
+        timeout=300,
+    )
+    drift = []
+    for stem in GALLERY_STEMS:
+        fresh = gallery_dir / f"{stem}.webp"
+        tracked = GALLERY_DIR / f"{stem}.webp"
+        if not fresh.exists():
+            drift.append(f"{stem} (not regenerated)")
+        elif not tracked.exists():
+            drift.append(f"{stem} (missing)")
+        elif hashlib.sha256(fresh.read_bytes()).digest() != hashlib.sha256(tracked.read_bytes()).digest():
+            drift.append(stem)
+    report.add(
+        "gallery.rebuild",
+        gallery_build.returncode == 0 and not drift,
+        f"5 images regenerate byte-identically"
+        if not drift and gallery_build.returncode == 0
+        else "drift: " + ", ".join(drift)
+        + (f"; exit {gallery_build.returncode}" if gallery_build.returncode != 0 else ""),
+    )
+
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        report.add("gallery.files", False, f"Pillow unavailable: {exc}")
+        report.add("gallery.paper", False, f"Pillow unavailable: {exc}")
+    else:
+        present = sorted(path.name for path in GALLERY_DIR.glob("*.webp"))
+        expected = sorted(f"{stem}.webp" for stem in GALLERY_STEMS)
+        files_ok = present == expected
+        details = []
+        paper_ok = True
+        for stem in GALLERY_STEMS:
+            path = GALLERY_DIR / f"{stem}.webp"
+            try:
+                with Image.open(path) as image:
+                    image = image.convert("RGB")
+                    width, height = image.size
+                    samples = (
+                        image.getpixel((0, 0)),
+                        image.getpixel((width - 1, 0)),
+                        image.getpixel((0, height - 1)),
+                        image.getpixel((width - 1, height - 1)),
+                        image.getpixel((width // 2, 0)),
+                        image.getpixel((width // 2, height - 1)),
+                    )
+            except (OSError, ValueError) as exc:
+                files_ok = False
+                paper_ok = False
+                details.append(f"{stem}: {exc}")
+                continue
+            files_ok = files_ok and width >= 800 and height >= 600
+            worst = max(
+                max(abs(channel - target) for channel, target in zip(px, GALLERY_PAPER))
+                for px in samples
+            )
+            paper_ok = paper_ok and worst <= GALLERY_PAPER_TOLERANCE
+            details.append(f"{stem} {width}x{height} paper±{worst}")
+        metrics["gallery"] = details
+        report.add(
+            "gallery.files",
+            files_ok,
+            f"{len(expected)} WebP images" if files_ok else "; ".join(details),
+        )
+        report.add(
+            "gallery.paper",
+            paper_ok,
+            "shared warm paper background on all five images"
+            if paper_ok else "border paper mismatch: " + "; ".join(details),
+        )
+
+
 def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
     page_path = Path(page_arg).expanduser().resolve() if page_arg else VERIFY / "gzwpc-showcase.html"
 
@@ -2323,6 +2466,9 @@ def main() -> int:
     if not args.skip_model:
         print("\n[model seam]")
         verify_model(report, metrics)
+
+    print("\n[lighting seam]")
+    verify_lighting(report, metrics)
 
     print("\n[page seam]")
     verify_page(report, metrics, args.page)

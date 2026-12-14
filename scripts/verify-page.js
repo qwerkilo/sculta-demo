@@ -202,6 +202,23 @@ async function runDesktop(browser, metrics) {
   metrics.viewer_ready = viewerState;
   check('viewer-ready', viewerState === 'ready', viewerState);
 
+  const backdrop = await page.evaluate(() => {
+    const stage = document.getElementById('stage');
+    if (!stage) return null;
+    const style = getComputedStyle(stage);
+    return { image: style.backgroundImage || '', color: style.backgroundColor || '' };
+  });
+  const backdropOk = !!backdrop
+    && backdrop.image.includes('linear-gradient')
+    && backdrop.image.includes('radial-gradient');
+  check(
+    'stage-backdrop',
+    backdropOk,
+    backdropOk
+      ? 'horizon gradient + warm key glow on the stage'
+      : `stage background=${backdrop ? backdrop.image : 'missing'}`,
+  );
+
   await page.waitForTimeout(800);
 
   const hotspotCount = await page.locator('.hotspot').count();
