@@ -447,11 +447,14 @@ def texture_for_primitive(name: str, positions: list[tuple[float, float, float]]
         dz = max(maxz - minz, 1e-6)
         uvs = []
         for (x, y, z), (nx, ny, nz) in zip(positions, normals):
+            # Mirror u on faces viewed from the negative side of their axis so
+            # CJK text reads left-to-right/downwards from the outside face
+            # (north faces are -z, east faces are +x in the exported GLB).
             if abs(nz) >= abs(nx) and abs(nz) >= abs(ny):
-                u = (x - minx) / dx
+                u = ((maxx - x) / dx) if nz < 0 else ((x - minx) / dx)
                 v = 1.0 - (y - miny) / dy
             elif abs(nx) > abs(ny):
-                u = (z - minz) / dz
+                u = ((maxz - z) / dz) if nx > 0 else ((z - minz) / dz)
                 v = 1.0 - (y - miny) / dy
             else:
                 u = (x - minx) / dx
