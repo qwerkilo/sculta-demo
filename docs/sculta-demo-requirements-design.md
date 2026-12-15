@@ -2,7 +2,7 @@
 
 ## 摘要
 
-在现有校园沙盘（`gzwpc.sculta` / `gzwpc.glb`）上做一轮「展示层优先」的迭代：先把 ISO、顶视、校门特写、图书馆/广场四张图重新构图，再组装一个面向学校师生、完全离线的单文件 HTML 展示页，内含可旋转缩放的 GLB 查看器、7 个热点、图集灯箱、项目说明与显著的「示意沙盘 / 非测绘」声明；页面支持桌面与手机，中文、浅色暖调，原体积目标 ≤10 MB（ADR 0006 已放宽上限，当前 6.83 MiB 仍低于 10 MB）。展示页第一版完成后由用户走查，按暴露的问题列模型修改清单，再改模型并重建页面。视觉原型见 [`sculta-demo-requirements-visual.html`](./sculta-demo-requirements-visual.html)。高模升级（`gzwpc-hi-detail`）先把图书馆/圆形展厅与教学组团升到 C 级近景；全校 C 迭代（`gzwpc-all-c-lighting`）再把所有建筑统一到 C 级细节，并用 Meshopt 压缩 GLB、优化查看器与图集光影；官方总平面校正（`gzwpc-plan-correction`）按学校官方总平面图把布局改为**北向竖版约 300×480 m**，并按官方三维地图补回宿舍排西侧的独立培训中心（review 08）；研究照片建模精修（`gzwpc-research-photo-refinement`）再按 `research/` 照片证据完成第二轮逐楼体量/立面精修，并以确定性 GLB 后处理嵌入程序化位图贴图与中文标识。最终：**758 个命名部件 / 2262 个实例**、源 GLB **6557 KB**、压缩 GLB **3261 KB**、页面 **6.83 MiB**、7 个热点、5 张图集、15 张嵌入纹理/374 个带 UV primitive，`verify.py` **148 项 PASS** + `rebuild.py --check` MATCH；ticket 10 已完成 agent 侧真实 Chromium/Playwright 视觉复核（可复现脚本 `scripts/browser-review.js` 与证据 `docs/browser-evidence/`），review-fix 已完成材质因子/预烘焙标识/页面占位符/体育馆跨度/验证缝/热点校准等收口，ticket 08 的人工真机走查仍另行判定。
+在现有校园沙盘（`gzwpc.sculta` / `gzwpc.glb`）上做一轮「展示层优先」的迭代：先把 ISO、顶视、校门特写、图书馆/广场四张图重新构图，再组装一个面向学校师生、完全离线的单文件 HTML 展示页，内含可旋转缩放的 GLB 查看器、7 个热点、图集灯箱、项目说明与显著的「示意沙盘 / 非测绘」声明；页面支持桌面与手机，中文、浅色暖调，原体积目标 ≤10 MB（ADR 0006 已放宽上限，当前 6.84 MiB 仍低于 10 MB）。展示页第一版完成后由用户走查，按暴露的问题列模型修改清单，再改模型并重建页面。视觉原型见 [`sculta-demo-requirements-visual.html`](./sculta-demo-requirements-visual.html)。高模升级（`gzwpc-hi-detail`）先把图书馆/圆形展厅与教学组团升到 C 级近景；全校 C 迭代（`gzwpc-all-c-lighting`）再把所有建筑统一到 C 级细节，并用 Meshopt 压缩 GLB、优化查看器与图集光影；官方总平面校正（`gzwpc-plan-correction`）按学校官方总平面图把布局改为**北向竖版约 300×480 m**，并按官方三维地图补回宿舍排西侧的独立培训中心（review 08）；研究照片建模精修（`gzwpc-research-photo-refinement`）再按 `research/` 照片证据完成第二轮逐楼体量/立面精修，并以确定性 GLB 后处理嵌入程序化位图贴图与中文标识；本地 MCP/skills 优化轮（`local-mcp-skills-optimization` ticket 01–05）再完成按需渲染/静态阴影/上下文丢失恢复/自适应画质、可访问性与 48 项真实浏览器复核、固定图集字体与仓库内 viewer 构建/CI 门禁、文档与研究图片收口（ticket 06 远端发布待执行）。最终：**758 个命名部件 / 2262 个实例**、源 GLB **6557 KB**、压缩 GLB **3261 KB**、页面 **6.84 MiB（7,172,058 bytes）**、7 个热点、5 张图集、15 张嵌入纹理/374 个带 UV primitive、`verify.py` **160 项 PASS** + `rebuild.py --check` MATCH + `browser-review.js` **48 项通过**；ticket 10 已完成 agent 侧真实 Chromium/Playwright 视觉复核（可复现脚本 `scripts/browser-review.js` 与证据 `docs/browser-evidence/`），review-fix 已完成材质因子/预烘焙标识/页面占位符/体育馆跨度/验证缝/热点校准等收口，**ticket 08 的人工真机走查仍为 `ready-for-human`，自动化复核（含 48 项）不替代人工视觉/fps 判断，也不关闭该门禁**。
 
 ## 术语
 
@@ -37,7 +37,7 @@
 
 ### 交付形态：完全离线单文件
 
-决定：一个可双击打开、零外部请求的 HTML，内嵌 Meshopt 压缩 GLB（最终源 6557 KB → 压缩 3261 KB）、内联 decoder、五张图与查看器库；原约束体积 ≤10 MB（q11 A、q17 B），ADR 0006 放宽该硬上限，最终页面 6.83 MiB 仍低于 10 MB。
+决定：一个可双击打开、零外部请求的 HTML，内嵌 Meshopt 压缩 GLB（最终源 6557 KB → 压缩 3261 KB）、内联 decoder、五张图与查看器库；原约束体积 ≤10 MB（q11 A、q17 B），ADR 0006 放宽该硬上限，最终页面 6.84 MiB 仍低于 10 MB。
 
 - 否掉「单文件 + CDN」：体积小，但首次打开需联网，对师生不可靠。
 - 否掉「文件夹 + 本地静态服务」：更轻，但需要命令行，非技术读者门槛高。
@@ -69,7 +69,7 @@
 2. **3D 查看器**：默认从北门方向看，支持拖拽旋转、滚轮 / 双指缩放、触控；无自动旋转；加载时显示进度；提供「回到北门」与热点显隐；ACES 色调映射、PCFSoft 柔和阴影、主/辅/半球光与接触阴影；内联 MeshoptDecoder 离线加载压缩 GLB。
 3. **热点**：7 个可点击 / 轻触的标注点，点击更新地标说明面板；宿舍群说明列出蕙园 1/2、芷园 3/4、兰园 5/6、馨园 7、睿园 8。
 4. **图集**：5 张（总体、顶视、校门特写、图书馆特写、教学组团三联图），点击开灯箱，支持关闭按钮 / 背景 / Esc 关闭。
-5. **项目说明**：校园简介（官方总平面布局、轴线、分区、地标）、风格说明（低模体量 + 全校 C 高模细节 + 光影 + 程序化位图贴图/中文标识仅在 GLB/WebGL 可见）、sculta 0.4.6、758 个部件 / 2262 个实例、源 GLB 6557 KB / 压缩 GLB 3261 KB / 页面 6.83 MiB、`python3 scripts/rebuild.py` 一条命令重建、文件清单。
+5. **项目说明**：校园简介（官方总平面布局、轴线、分区、地标）、风格说明（低模体量 + 全校 C 高模细节 + 光影 + 程序化位图贴图/中文标识仅在 GLB/WebGL 可见）、sculta 0.4.6、758 个部件 / 2262 个实例、源 GLB 6557 KB / 压缩 GLB 3261 KB / 页面 6.84 MiB、`python scripts/rebuild.py` 一条命令重建、文件清单。
 6. **页脚**：模型为示意、非测绘；查看器库与图片来源的许可说明。
 
 ### 视觉
@@ -107,7 +107,7 @@
 
 ## 调研修正与实现状态（2026-12-13/14）
 
-校园资料调研（`research/gzwpc-campus.md`，28 张参考图，含官方总平面图）确认原沙盘的核心布局与真实校园不符。用户确认调整为**先修正 P0，再展示**。原「先展示后模型」的顺序被调研取代，此记录保留：初版先做展示页并暴露问题，调研确认 P0 布局错误后改为先修正 P0、再做 P1/P2 与页面 QA。
+校园资料调研（`research/gzwpc-campus.md`，原始清单 28 张参考图，含官方总平面图；后续轮次新增至 `research/gzwpc-photos/` 45 个跟踪文件，另有 `research/README.md` 记录的 17 张补充研究图片）确认原沙盘的核心布局与真实校园不符。用户确认调整为**先修正 P0，再展示**。原「先展示后模型」的顺序被调研取代，此记录保留：初版先做展示页并暴露问题，调研确认 P0 布局错误后改为先修正 P0、再做 P1/P2 与页面 QA。
 
 ### ticket 01–07、高模升级与全校 C 完成情况
 
@@ -171,11 +171,20 @@ all-C 基线页面（历史，已被官方总平面重排取代）：`gzwpc-show
 - **07 体育馆**：屋面减薄至 0.40 m、檐口 0.45×0.55 m、13 榀桁架 @5 m、斜梃 10+10、白色百叶/横带、红棕色端墙 40/36 m、绿色玻璃转角向东/南各外凸 2.0 m；review-fix 按 git 历史恢复原 66×80 m 屋面的 80 m 南北向跨度与 55×70 m 主体，东北 10.5×2 m 角部在培训中心前收分，东檐口/上弦 78 m，三维 AABB 无实体相交。
 - **08 入口地标**：圆展厅总高 11.93 m（中心不变）+ 檐下深色带形窗；图书馆实心屋顶塔改为 4 柱开敞白框架 + 顶梁 + 独立盖板；`gate.sculta`/`library.sculta` 镜像对应改动。
 - **09 公共小项**：广场中心环 (48,190) 与北门特写一致；侧门净宽 6.0 m 简化形式；学生活动中心竖排中文位图标识（体量/立面保持推断示意）；食堂标识与体量因无外观证据不变。
-- **10 收口验收**：完整 `verify.py` **148 项 PASS**、`rebuild.py --check` **MATCH**；真实 Chromium/Playwright 在 `file://`、WebGL 开启下复核桌面 1440×900 与手机 390×844（贴图/中文标识可见、无空白面板/明显穿插、热点交互正常、0 页面/控制台错误、0 外部请求）；复核脚本 `scripts/browser-review.js` 与证据 `docs/browser-evidence/`（18 项检查、桌面/手机截图与 report.json）已提交；复核发现并最小修复中文位图标识朝北/朝东面 UV 镜像与北门英文 3D 校名镜像（`gzwpc.sculta`/`gate.sculta` 同步）；文档/统计同步。**review-fix**：`glb_json.py` 共享 GLB 头/块读写、`texture-glb.py` 保留源材质因子并把标识 PNG 预烘焙到 `assets/signs/`（`--regen-signs --font` 可重烘）；页面统计/尺寸由 `showcase-meta.json` 占位符注入；热点按精修后模型校准（广场中心环/教学楼/宿舍）；验证缝改检查暂存 GLB 并加纹理/UV/材质因子/标识资产/UV 朝向/特写纹理/模板占位符守卫；`verify.py` 去重 `overlaps`/`rect_gap`/标识材质→纹理→UV 查询；`TILE_MATERIALS` 等改为成员集合；Chromium D3D11 参数仅在 Windows 默认启用并可经 `SHOWCASE_DISABLE_D3D11=1` / `SHOWCASE_CHROMIUM_GPU_ARGS` 控制。
+- **10 收口验收**：完整 `verify.py` **148 项 PASS**（当时基线；优化轮后最终为 **160 项 PASS**）、`rebuild.py --check` **MATCH**；真实 Chromium/Playwright 在 `file://`、WebGL 开启下复核桌面 1440×900 与手机 390×844（贴图/中文标识可见、无空白面板/明显穿插、热点交互正常、0 页面/控制台错误、0 外部请求）；复核脚本 `scripts/browser-review.js` 与证据 `docs/browser-evidence/`（ticket 10 时 18 项检查，优化轮扩展为 **48 项**、10 张截图与 `report.json`）已提交；复核发现并最小修复中文位图标识朝北/朝东面 UV 镜像与北门英文 3D 校名镜像（`gzwpc.sculta`/`gate.sculta` 同步）；文档/统计同步。**review-fix**：`glb_json.py` 共享 GLB 头/块读写、`texture-glb.py` 保留源材质因子并把标识 PNG 预烘焙到 `assets/signs/`（`--regen-signs --font` 可重烘）；页面统计/尺寸由 `showcase-meta.json` 占位符注入；热点按精修后模型校准（广场中心环/教学楼/宿舍）；验证缝改检查暂存 GLB 并加纹理/UV/材质因子/标识资产/UV 朝向/特写纹理/模板占位符守卫；`verify.py` 去重 `overlaps`/`rect_gap`/标识材质→纹理→UV 查询；`TILE_MATERIALS` 等改为成员集合；Chromium D3D11 参数仅在 Windows 默认启用并可经 `SHOWCASE_DISABLE_D3D11=1` / `SHOWCASE_CHROMIUM_GPU_ARGS` 控制。
 
-**最终模型**：**758 个命名部件 / 2262 个实例**；外包框 **300.0 × 32.4 × 480.0 m**；未压缩源 `gzwpc.glb` **6,714,528 bytes（6557 KB）**，压缩 `gzwpc.compressed.glb` **3,338,912 bytes（3261 KB，约 49.7%）**；主场景 GLB 嵌入 **15 张位图 / 374 个带 UV primitive**（8 张程序化平铺纹理 + 7 张 `assets/signs/` 预烘焙透明中文标识），北门/图书馆/教学切片特写 GLB 同步带纹理（10/52、7/41、6/60）。lint 0 错误、strict eval 0 warning。
+### 本地 MCP/skills 优化轮（`local-mcp-skills-optimization` ticket 01–05，2026-12-15）
 
-**最终页面**：`gzwpc-showcase.html` **6.83 MiB**（≤10 MB；`index.html` 逐字节相同，`.nojekyll` 存在），7 个热点、5 张图集、0 外部请求；程序化位图贴图与中文标识仅在 GLB/WebGL 中可见。`verify.py` **148 项 PASS**（模型/纹理/页面/图集/产物），`rebuild.py --check` **MATCH**。
+在模型几何、官方平面图楼位、静态图集证据链与离线单文件约束不变的前提下完成运行时/可访问性/工程可移植性/文档与研究证据优化（ticket 06 远端发布与 Pages 核对仍待执行；优化 spec/ticket 尚未标记完成）：
+
+- **运行时（ticket 03）**：查看器改为按需渲染（空闲不调度 rAF、不重绘），阴影贴图静态复用（`shadowMap.autoUpdate=false` + `refreshShadows`），在可见性恢复/resize/阻尼收敛时触发；WebGL 上下文丢失时暂停渲染并显示带 `role="alert"`/`aria-live="assertive"` 的提示与「重新载入页面」按钮，恢复后重建阴影并重绘；自适应画质桌面 high 2048² PCFSoft/DPR 上限 2，移动/受限 low 1024² PCF/DPR 上限 1.5，`CAMPUS_VIEWER_QUALITY=low` 可覆盖。
+- **可访问性与复核（ticket 04）**：`prefers-reduced-motion` 关闭/缩短非必要过渡并禁用阻尼但保留手动交互；查看器 region、画布 img 标签、热点按钮 `aria-pressed`、面板 `aria-live="polite"`、图集命名按钮与 `role="dialog"`/`aria-modal`/`aria-labelledby`；键盘 Enter/Space 打开图集、热点 Tab 顺序、灯箱焦点陷阱/Escape/焦点返回；触控拖动与双指缩放保留。`scripts/browser-review.js` 扩展为 **48 项**（保留原 18 项 + 加载耗时/FPS、触控、键盘、减弱动效、可访问性、上下文丢失等），阈值可配置默认记录型，证据 `docs/browser-evidence/report.json` 与 10 张截图刷新提交；本地 Windows Chromium 148/ANGLE D3D11 复核 48/48、6 上下文 0 错误；`verify.py` 新增运行时/无障碍/复核覆盖守卫。
+- **可移植性与构建/CI（tickets 01–02）**：`verify.py` 子进程输出按 UTF-8 字节捕获并 `errors="replace"` 解码，Windows 不再 GBK 崩溃；`prepare-images.py` 优先使用仓库固定字体子集 `scripts/fonts/DroidSansFallbackFull-subset.ttf`（14,596 B，75 字形，Droid Sans Fallback 1.00c 子集，Apache-2.0，附 README/LICENSE/glyphs.txt），Windows/Linux/CI 上 `teach.webp` 字节一致，保留 `--font`/`SHOWCASE_FONT` 覆盖；`package.json`/`package-lock.json` 固定 three 0.185.0、esbuild 0.25.10，`scripts/build-viewer.mjs` 提供 `npm run build:viewer`/`check:viewer`（`MATCH` 661105 bytes，sha256 `4f3c2f3f...`），`node_modules/` gitignore 且不进交付页；CI 增加 `npm ci`、`npm run check:viewer`、`rebuild.py --check`、`browser-review.js` 步骤。
+- **文档与研究证据（ticket 05）**：更新 `AGENTS.md`（Windows 检出/临时 worktree/无 hooks/无 exclude、HTTPS origin、CodeGraph 路径、新构建/验收/复核命令与固定字体说明）、README/需求/设计/ADR 0006 统计与证据；研究精修 spec 标记完成；`research/` 下 17 张补充研究图片原字节入库并在 `research/README.md` 记录建筑/证据映射与来源不可核实边界，未修改图片、未编造来源 URL；`research/gzwpc-campus.md` 参考图数量说明修正。ticket 08 人工真实浏览器走查保持 `ready-for-human`，自动化浏览器复核不等同于人工视觉/fps 结论，也不关闭该人工门禁；文档继续保留静态 sculta 渲染/图集仅几何与纯色、位图贴图与中文标识仅 GLB/WebGL 可见、证据等级 `[V]`/`[I]`/`[?]` 与延后项。
+
+**最终模型**：**758 个命名部件 / 2262 个实例**；外包框 **300.0 × 32.4 × 480.0 m**；未压缩源 `gzwpc.glb` **6,714,528 bytes（6557 KB）**，压缩 `gzwpc.compressed.glb` **3,338,912 bytes（3261 KB，约 49.7%）**；主场景 GLB 嵌入 **15 张位图 / 374 个带 UV primitive**（8 张程序化平铺纹理 + 7 张 `assets/signs/` 预烘焙透明中文标识），北门/图书馆/教学切片特写 GLB 同步带纹理（10/52、7/41、6/60）。lint 0 错误、strict eval 0 warning。优化轮未改几何/贴图/标识。
+
+**最终页面**：`gzwpc-showcase.html` **6.84 MiB（7,172,058 bytes）**（≤10 MB；`index.html` 逐字节相同，`.nojekyll` 存在），7 个热点、5 张图集、0 外部请求；程序化位图贴图与中文标识仅在 GLB/WebGL 中可见。`verify.py` **160 项 PASS**（模型/纹理/运行时/无障碍/字体/编码/构建/页面/图集/产物），`rebuild.py --check` **MATCH**，`browser-review.js` **48 项通过**。
 
 **第二轮后剩余已知限制**
 
@@ -189,7 +198,7 @@ all-C 基线页面（历史，已被官方总平面重排取代）：`gzwpc-show
 - 北门街面特写中圆厅被 24 m 月牙部分遮挡，属实际遮挡关系；总览/顶视可见。
 - 东/西校门只做门墙压顶/板缝与门墩面板、梁底、地脚、壁柱、门灯等示意性词汇；侧门简化为 6.0 m 净宽开口/墩梁压顶。
 - 人物与车辆仅作点缀，比例偏大，不用于判断真实尺度。sculta `text3d` 仅支持 ASCII，模型中文标识通过 GLB 程序化透明位图实现（仅 GLB/WebGL 可见）；几何层保留北门英文校名与红色字符块。
-- 无头 Chromium/SwiftShader 自动化只覆盖布局、交互与回退（截图隐藏 canvas）；ticket 10 真实 Chromium/Playwright 复核了 GLB/WebGL 贴图与标识可见性与交互（可用 `PLAYWRIGHT_PATH=... node scripts/browser-review.js gzwpc-showcase.html --shots=docs/browser-evidence` 复现，已提交 `docs/browser-evidence/`），人工真机帧率/观感仍须按 ticket 08 清单判断；手机端 2048² PCFSoft shadow map 与 3261 KB Meshopt 解码（含贴图）是主要性能成本。
+- 无头 Chromium/SwiftShader 自动化只覆盖布局、交互与回退（截图隐藏 canvas）；ticket 10 与优化轮真实 Chromium/Playwright 复核了 GLB/WebGL 贴图与标识可见性、交互、运行时/可访问性指标（可用 `PLAYWRIGHT_PATH=... node scripts/browser-review.js gzwpc-showcase.html --shots=docs/browser-evidence` 复现，已提交 `docs/browser-evidence/`，48 项检查、10 张截图、6 上下文 0 错误），但**人工真机帧率/观感仍须按 ticket 08 清单判断，ticket 08 保持 `ready-for-human`，自动化复核不关闭人工门禁**；桌面 high 为 2048² PCFSoft 静态阴影（加载后只渲染一次），移动 low 降为 1024² PCF、DPR 上限 1.5，真机帧率/发热仍待确认（移动端自动化证据是桌面 GPU Chromium 模拟而非真机）。
 
 
 ## 风险
@@ -198,10 +207,10 @@ all-C 基线页面（历史，已被官方总平面重排取代）：`gzwpc-show
 - **浅底对比**：低模模型在米白底上对比偏弱；three.js 查看器使用主/辅/半球光、PCFSoft 柔和阴影与 ACES 色调映射补足。
 - **构图能力**：重新构图依赖 sculta 的相机 / 裁切能力；若渲染器不能自定义相机，只能对现有视图裁切或加边距，效果受限。
 - **热点标定**：热点坐标与模型强耦合，模型一改就要重标；需要把坐标记录在构建脚本里。
-- **体积**：最终页面 6.83 MiB（源 GLB 6557 KB → Meshopt 压缩 3261 KB + 5 张图集约 736 KB + 查看器/内联 decoder 约 600 KB + 15 张位图与 UV 数据 + 模板/内嵌开销）；ADR 0006 已放宽原 10 MiB 硬上限，当前仍低于 10 MB。新增体积主要来自嵌入贴图，后续加贴图/内容仍需监控加载时间与内存。
-- **手机性能**：2048² PCFSoft shadow map 与 1548 KB Meshopt 解码是主要成本；无头环境不能验收帧率，中低端手机是否 ≥30 fps、是否发热须在 ticket 08 真机确认，必要时再降 shadow map 或简化几何。
+- **体积**：最终页面 6.84 MiB（7,172,058 bytes；源 GLB 6557 KB → Meshopt 压缩 3261 KB + 5 张图集约 736 KB + 查看器/内联 decoder 约 600 KB + 15 张位图与 UV 数据 + 模板/内嵌开销）；ADR 0006 已放宽原 10 MiB 硬上限，当前仍低于 10 MB。新增体积主要来自嵌入贴图，后续加贴图/内容仍需监控加载时间与内存。
+- **手机性能**：查看器已按需渲染、静态复用阴影并在移动/受限设备降为 1024² PCF + DPR 上限 1.5，降低空闲与手机 GPU 开销；3261 KB Meshopt 解码（含贴图）与交互帧仍是成本，无头环境不能验收真机帧率，中低端手机是否 ≥30 fps、是否发热须在 ticket 08 真机确认，必要时再调整画质/几何。
 - **真机走查**：本机是 Android 设备，桌面浏览器测试可能要在另一台机器完成；ticket 08 需记录实际设备与浏览器版本，若没有桌面设备需明确替代验收方式。
-- **版权**：调研收集的实景图只作建模参考，不随展示页分发；页面只用自渲染图和自建模型。
+- **版权**：调研收集的实景图（含 `research/README.md` 记录的 17 张补充图）只作建模参考，不随展示页分发、不作贴图裁切；页面只用自渲染图和自建模型及程序化生成贴图。补充图无可核实来源 URL/作者记录，未编造权利声明。
 - **布局非测绘**：建筑朝向与分区已按官方总平面图校正，但逐栋体量、间距仍是示意；展示页必须保留免责声明，避免观众当成真实总平面。
 
 ## 暂缓
@@ -223,4 +232,5 @@ all-C 基线页面（历史，已被官方总平面重排取代）：`gzwpc-show
 5. ~~全校 C + 压缩 + 光影 gzwpc-all-c-lighting：全楼 C 细节、Meshopt 压缩 GLB、柔和光影、5 张图集与页面 QA。~~（ticket 01–05 已完成；ticket 05 最终验证 102 项 PASS、`rebuild.py --check` MATCH；审查修正后 654 部件、页面 4.37 MiB）
 6. ~~官方总平面校正 gzwpc-plan-correction：北向竖版重排、分区/特写/图集/页面重建与最终验证。~~（ticket 01–05、review 06 与 review 08 已完成；`verify.py` 126 项 PASS、`rebuild.py --check` MATCH；706 部件、页面 4.48 MiB）
 7. ~~**官方图重排后的真实桌面/手机浏览器走查（ticket 08）**~~：ticket 10 已完成 agent 侧真实 Chromium/Playwright `file://` 视觉复核（桌面 1440×900、手机 390×844，WebGL 开启，0 错误/0 外部请求，截图存仓库外）；人工真机观感/帧率仍按 [`gzwpc-walkthrough-08.md`](./gzwpc-walkthrough-08.md) 清单判断。
-8. ~~**研究照片建模精修 gzwpc-research-photo-refinement（ticket 01–10 + review-fix）**~~：逐楼精修、确定性位图贴图/中文标识后处理、页面/守卫更新、真实浏览器复核与文档统计同步全部完成；最终 758 部件 / 2262 实例、源 GLB 6557 KB、压缩 GLB 3261 KB、页面 6.83 MiB、15 纹理/374 UV、7 热点 / 5 图 / 0 外部请求、`verify.py` 148 项 PASS、`rebuild.py --check` MATCH、真实浏览器证据 `docs/browser-evidence/`。
+8. ~~**研究照片建模精修 gzwpc-research-photo-refinement（ticket 01–10 + review-fix）**~~：逐楼精修、确定性位图贴图/中文标识后处理、页面/守卫更新、真实浏览器复核与文档统计同步全部完成；研究精修 spec 已标记完成；优化轮后最终 758 部件 / 2262 实例、源 GLB 6557 KB、压缩 GLB 3261 KB、页面 6.84 MiB（7,172,058 bytes）、15 纹理/374 UV、7 热点 / 5 图 / 0 外部请求、`verify.py` 160 项 PASS、`rebuild.py --check` MATCH、`browser-review.js` 48 项通过、真实浏览器证据 `docs/browser-evidence/`。
+9. **本地 MCP/skills 优化轮（local-mcp-skills-optimization）**：ticket 01–05 已实现并复验（运行时按需渲染/静态阴影/上下文丢失恢复/自适应画质；可访问性与 48 项浏览器复核；Windows UTF-8/固定字体；仓库内 viewer 构建与 CI 漂移/浏览器复核；AGENTS/文档/研究图片入库）；ticket 06 远端发布与 Pages 字节/sha 核对待执行，优化 spec/ticket 尚未标记完成。

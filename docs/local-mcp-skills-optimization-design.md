@@ -53,7 +53,7 @@ See `GLOSSARY.md`（本仓库使用根词汇表，没有 `CONTEXT.md`）。
 - **Q15 远端发布 → A**：实现与验收通过后，将集成分支快进/合并到 `main`，推送 integration 分支、`integration/gzwpc-showcase-delivery` 与 `main`，并核对 GitHub Pages 新页面字节大小/sha 是否与本地 `index.html` 一致；之前 push 失败是网络原因，需重试。
 - **Q16 静态图集与模型边界 → A**：保持静态图集与模型证据边界；不新增模型改造、不用浏览器 WebGL 截图替换 sculta 图集；图集继续不展示贴图与标识，限制在文档中保持说明。
 
-## Verified facts
+## Verified facts（设计时基线，实现前）
 
 - 当前分支 `integration/gzwpc-research-photo-refinement`，HEAD `d233a73`；本地 `main`、`origin/main`、`origin/integration/gzwpc-showcase-delivery` 均为 `d67befa`；集成领先 34 个提交；之前推送因 `github.com:443` 连接失败未完成；事实排查时 `git ls-remote` 可达。
 - 工作树 0 个已跟踪修改；17 个未跟踪研究图片（约 3.57 MB）；173 个已跟踪文件；无 `package.json`、无 hooks 配置；`gzwpc.svg` 约 23.3 MB。
@@ -64,6 +64,16 @@ See `GLOSSARY.md`（本仓库使用根词汇表，没有 `CONTEXT.md`）。
 - 流水线：CI `.github/workflows/verify.yml` 只跑 `verify.py`；Playwright/Pillow 仅在 workflow 里固定；`verify.py` 约 5,236 行 / 235 KB；`prepare-images.py` 依赖本机 CJK 字体导致 `teach.webp` 跨 OS 字节不可复现；viewer bundle 构建目录在当前机器上为临时目录，AGENTS 写 `/root/viewer-build`。
 - 文档漂移：`AGENTS.md` 的 `/mnt/sdcard/Download/sculta-demo`、`/root`、SSH origin、hooks/exclude 描述与本机 Windows 不符；`.scratch/gzwpc-research-photo-refinement/spec.md` 仍为 `ready-for-agent`；`.scratch/gzwpc-showcase-delivery/issues/08-real-browser-walkthrough.md` 仍为 `ready-for-human`；`research/gzwpc-campus.md` 声称 28 张参考图而 `research/` 有 66 个文件（含 17 个未跟踪）；tracked `flange.glb/flange-cli.glb/flange.png/flange.svg` 未在 README 文件表说明。
 - 本地工具适配：MCP 相关且适合本项目的是 `sculta`（固定 0.4.6，唯一模型/渲染引擎）、`codegraph`（脚本导航）、`browse` / Playwright（真实浏览器验证）、`argus`（进程/CPU/GPU/内存度量）、`context7`（three/Playwright/gltf-transform 文档）、`memory`（跨会话事实）；`rea`、`dbx`、`gpui`、`remotion-mcp` 不适用。`jolteon`、`hullyeah`、`bonedry`、`rootcaust` 可做外部查看/验证参考，但不得替代 sculta 产出权威渲染或改动确定性模型产物；不引入外部图片/视频生成。skills 侧适配 `threejs-shadow-systems`、`threejs-visual-validation`、`threejs-interaction`、`threejs-textures`、`threejs-loaders`、`ui-ux-pro-max`、`design-taste-frontend`、`modern-web-guidance`、`diagnosing-bugs`、`python-performance-optimization`、`code-review`/`rascal-review`、`answer-me-with-html`、`domain-modeling`；不适用 `baoyu-*` 外部素材、`reverse-engineer-anything`/`rea`、`mmx-cli`、`find-skills`/`darwin-skill` 等。
+
+## Implementation status（2026-12-15，ticket 05 文档收口）
+
+tickets 01–04 已合入 `integration/local-mcp-skills-optimization`（集成 tip `82545c3`），ticket 05 完成文档/研究图片收口；ticket 06 远端发布与 GitHub Pages 核对仍待执行，因此本优化 spec 与 ticket 状态**尚未**标记完成（ticket markdown 保持原状）。上述「Verified facts」保留为设计时基线；实现后的已验证结果：
+
+- **模型与产物**：几何/贴图/标识未改；**758 部件 / 2262 实例**；源 `gzwpc.glb` **6,714,528 B（6557 KB）**、压缩 `gzwpc.compressed.glb` **3,338,912 B（3261 KB，49.7%）**；单文件页面 `gzwpc-showcase.html` = `index.html` **7,172,058 B（6.84 MiB）**；**7 热点 / 5 图集 / 15 纹理 / 374 UV primitive / 0 外部请求**。
+- **运行时与可访问性**：查看器按需渲染（空闲 +0 rAF/帧）、静态阴影 `autoUpdate=false` + `refreshShadows`、上下文丢失提示/恢复重绘、自适应画质（桌面 high DPR≤2 / 2048² PCFSoft，移动 low DPR≤1.5 / 1024² PCF，`CAMPUS_VIEWER_QUALITY=low` 覆盖）；页面 `prefers-reduced-motion` 关过渡/阻尼、region/canvas/热点分组 ARIA、`aria-live` 面板、键盘热点/图集、灯箱焦点陷阱/Escape/返回；触控拖动与双指缩放保留。
+- **工程可移植性与 CI**：`verify.py` 子进程 UTF-8 字节捕获/replace 解码；固定图集字体 `scripts/fonts/DroidSansFallbackFull-subset.ttf`（14,596 B，75 字形，Droid Sans Fallback 1.00c 子集，Apache-2.0，附 README/LICENSE/glyphs.txt），`--font`/`SHOWCASE_FONT` 覆盖保留，`teach.webp` 跨 OS 字节一致；`package.json`/`package-lock.json` 固定 three 0.185.0、esbuild 0.25.10，`scripts/build-viewer.mjs` 提供 `npm run build:viewer`/`check:viewer`（`MATCH` 661,105 B sha256 `4f3c2f3feb2514220fa0b1e8128c5f4acabbf0c435be939c08dd809170f61a3f`）；`node_modules/` gitignore 不进页面；CI `.github/workflows/verify.yml` 增加 `npm ci`、`check:viewer`、`rebuild.py --check` 与 `browser-review.js`。
+- **验收证据**：`python scripts/verify.py` **PASS 160 checks**；`python scripts/rebuild.py --check` **MATCH**；`npm run check:viewer` **MATCH**；`node scripts/browser-review.js gzwpc-showcase.html --shots=docs/browser-evidence` **48/48 通过**（Chromium 148 / ANGLE D3D11，桌面 1440×900 + 移动 390×844 + DPR 上限 + low 画质覆盖 + 上下文丢失 + 可访问性/减弱动效，6 上下文 0 page/console/external/failed 错误，10 张截图与 `report.json`；load 1756 ms、viewer ready 4223 ms、idle FPS 0、interaction FPS 33.05、触控 drag delta 459.227、pinch 906.568→686.418；阈值为记录型/可配置，移动端为模拟非真机）。
+- **文档与研究证据**：`AGENTS.md` 更新为当前 Windows 检出（`F:\sculta-demo`、临时 worktree 路径、HTTPS origin、无 hooks、无 exclude、bundle tracked、CodeGraph `projectPath: F:\sculta-demo`、新命令与固定字体）；README/需求/建模精修设计/ADR 0006 统计与证据同步；`.scratch/gzwpc-research-photo-refinement/spec.md` 标记 completed；17 张补充研究图片原字节提交在 `research/` 并在 `research/README.md` 记录建筑/证据映射与“无可核实来源 URL 不编造”边界；`research/gzwpc-campus.md` 参考图数量说明修正；`.scratch/gzwpc-showcase-delivery/issues/08-real-browser-walkthrough.md` 保持 `ready-for-human`，自动化 48 项复核不关闭人工视觉/fps 门禁。legacy `flange.*` 未改动。
 
 ## Risks
 
