@@ -23,3 +23,19 @@
 - GitHub Pages: https://qwerkilo.github.io/sculta-demo/index.html returned HTTP 200, 7,172,058 bytes, sha256 `216df67c47fe74f40599ea949169dbeecd49ec383190cec46972457fe1fd49cd`, `last-modified: Tue, 15 Dec 2026 09:32:48 GMT` (cache-busted query), byte-identical to local tracked `index.html` (`match=true`); no deployment lag observed.
 - Verification (delivered tree): `verify.py` PASS 160 checks; `rebuild.py --check` MATCH; `npm run check:viewer` MATCH (661105 B, sha256 `4f3c2f3f...`); `browser-review.js` 48/48 ok (6 contexts, 0 errors, 10 screenshots).
 - Remaining: tracker-only comment commit pushed to the same three branches (fast-forward; local `main` updated); Pages page bytes/sha re-checked and unchanged. 08 human walkthrough remains `ready-for-human`.
+
+## Code review fixes
+
+- Merge: `merge: code review fixes for local MCP skills optimization`, merge commit `96acddd74d99119a7e17990bacf59ae469738431` (`--no-ff`) on `integration/local-mcp-skills-optimization`, merging source `ticket/review-fixes-optimization` at `8e5f5431546bd918e22a4a19eb0372738e7c3e80`; no conflicts, worktree clean.
+- Fixed findings:
+  - `verify.py` requires meta images/hotspots with no hardcoded fallback.
+  - Replaced brittle source-grep checks with committed browser-report/public DOM/CSS contract checks plus `review.evidence` stable-path/screenshot guards.
+  - Reverted `parse_eval_json` scope creep and removed the eval-json check.
+  - Simplified the font override test.
+  - `browser-review.js`: repo-relative report paths, shared setup, idle helper, unified touch locator, single-source hotspot keys.
+  - `campus-viewer.js`: centralized quality preset; viewer bundle rebuilt.
+  - `package.json`: `three` moved to `devDependencies` with empty `dependencies`.
+  - Docs: spec Status completed, README/AGENTS/requirements/design/ADR 0006/Pages delivery accurate, removed false Linux CI claim, fixed quality override wording.
+  - Refreshed browser evidence with no absolute temp paths.
+- Checks (merge tree): `python scripts/verify.py` PASS 160; `python scripts/rebuild.py --check` MATCH; `npm run check:viewer` MATCH 661067 bytes sha256 `b8ee64e9...`; `node scripts/browser-review.js gzwpc-showcase.html --shots=docs/browser-evidence` 48/48 ok; page/index refreshed to 7,172,020 bytes.
+- Remaining: merge not yet pushed to `origin`; remote delivery still needs push, and 08 human walkthrough remains `ready-for-human`.
