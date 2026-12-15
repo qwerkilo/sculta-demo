@@ -1,6 +1,6 @@
 {
-  "page": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-wt-review\\gzwpc-showcase.html",
-  "outDir": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-wt-review\\docs\\browser-evidence",
+  "page": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-opt-wt-03\\gzwpc-showcase.html",
+  "outDir": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-opt-wt-03\\docs\\browser-evidence",
   "browserVersion": "148.0.7778.96",
   "embedded": {
     "ok": true,
@@ -43,9 +43,59 @@
       "detail": "5/5 gallery images"
     },
     {
+      "name": "desktop-on-demand-idle",
+      "ok": true,
+      "detail": "idle 800 ms: rAF scheduled +0, fired +0"
+    },
+    {
+      "name": "desktop-adaptive-quality",
+      "ok": true,
+      "detail": "mode=high, dpr=1/2, shadow=2048, canvas=1178x594"
+    },
+    {
       "name": "desktop-render-nonblank",
       "ok": true,
-      "detail": "stage screenshot 294986 bytes"
+      "detail": "stage screenshot 295005 bytes"
+    },
+    {
+      "name": "desktop-interaction-renders",
+      "ok": true,
+      "detail": "orbit drag scheduled +146 rAF, fired +146 rAF callbacks"
+    },
+    {
+      "name": "desktop-interaction-settles-idle",
+      "ok": true,
+      "detail": "post-damping idle 800 ms (settled in 146 frames): rAF scheduled +0, fired +0"
+    },
+    {
+      "name": "desktop-interaction-visual",
+      "ok": true,
+      "detail": "orbit screenshot 363441 bytes, differs from default 295005 bytes"
+    },
+    {
+      "name": "desktop-static-shadows",
+      "ok": true,
+      "detail": "initial shadow pass = 3 offscreen framebuffer binds; orbit/idle delta +0"
+    },
+    {
+      "name": "desktop-static-shadows-settled",
+      "ok": true,
+      "detail": "post-interaction idle shadow binds +0"
+    },
+    {
+      "name": "desktop-shadow-refresh",
+      "ok": true,
+      "detail": "refreshShadows: +2 rAF callbacks, +1 offscreen shadow binds"
+    },
+    {
+      "name": "desktop-visibility-resume",
+      "ok": true,
+      "detail": "visibilitychange resume fired +2 rAF callbacks"
+    },
+    {
+      "name": "desktop-resize-renders",
+      "ok": true,
+      "detail": "1280x800 resize fired +2 rAF callbacks; canvas 1178x594 -> 1178x528"
     },
     {
       "name": "desktop-hotspots",
@@ -78,9 +128,19 @@
       "detail": "360x473; renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)"
     },
     {
+      "name": "mobile-on-demand-idle",
+      "ok": true,
+      "detail": "idle 800 ms: rAF scheduled +0, fired +0"
+    },
+    {
+      "name": "mobile-adaptive-quality",
+      "ok": true,
+      "detail": "mode=low, dpr=1/1.5, shadow=1024"
+    },
+    {
       "name": "mobile-render-nonblank",
       "ok": true,
-      "detail": "stage screenshot 124670 bytes"
+      "detail": "stage screenshot 128528 bytes"
     },
     {
       "name": "mobile-hotspots-inside-stage",
@@ -106,6 +166,56 @@
       "name": "mobile-no-console-errors",
       "ok": true,
       "detail": "0 console errors"
+    },
+    {
+      "name": "mobile-dpr-cap",
+      "ok": true,
+      "detail": "devicePixelRatio 3 capped to 1.5 (limit 1.5); canvas=540x709 vs client=360x473"
+    },
+    {
+      "name": "mobile-dpr-no-page-errors",
+      "ok": true,
+      "detail": "0 page/console errors"
+    },
+    {
+      "name": "quality-override-low",
+      "ok": true,
+      "detail": "CAMPUS_VIEWER_QUALITY=low: dpr=1.5/1.5, shadow=1024, canvas=1767x891"
+    },
+    {
+      "name": "quality-override-render-nonblank",
+      "ok": true,
+      "detail": "stage screenshot 949422 bytes"
+    },
+    {
+      "name": "quality-override-no-page-errors",
+      "ok": true,
+      "detail": "0 page/console errors"
+    },
+    {
+      "name": "context-loss-notice",
+      "ok": true,
+      "detail": "state=lost, role=alert/assertive, button=\"重新载入页面\", notice=3D 查看器上下文已丢失，正在尝试自动恢复。下方图集仍可查看。重新载入页面"
+    },
+    {
+      "name": "context-loss-pauses-frames",
+      "ok": true,
+      "detail": "lost 500 ms: rAF scheduled +0, fired +0"
+    },
+    {
+      "name": "context-loss-notice-visible",
+      "ok": true,
+      "detail": "stage screenshot 27068 bytes"
+    },
+    {
+      "name": "context-loss-restores",
+      "ok": true,
+      "detail": "state=active, restores=1, frames 1->2, restored shot 295045 B vs baseline 295045 B, offscreen binds +3"
+    },
+    {
+      "name": "context-loss-no-page-errors",
+      "ok": true,
+      "detail": "0 page errors, 0 unexpected console errors, 0 external requests (console context-loss notes: 0)"
     }
   ],
   "desktop": {
@@ -196,6 +306,56 @@
       "console_errors": [],
       "external_requests": [],
       "failed_requests": []
+    },
+    "runtime": {
+      "idle": {
+        "scheduled": 0,
+        "fired": 0
+      },
+      "orbit": {
+        "scheduled": 146,
+        "fired": 146,
+        "shadow_delta": 0,
+        "settled_scheduled": 0,
+        "settled_fired": 0
+      },
+      "visibility": {
+        "fired": 2
+      },
+      "resize": {
+        "fired": 2,
+        "canvas": {
+          "width": 1178,
+          "height": 528,
+          "clientWidth": 1178,
+          "clientHeight": 528
+        }
+      },
+      "refresh": {
+        "shadow_delta": 1,
+        "frame_delta": 2
+      },
+      "stats": {
+        "quality": {
+          "mode": "high",
+          "maxPixelRatio": 2,
+          "shadowMapSize": 2048,
+          "shadowType": "PCFSoft"
+        },
+        "pixelRatio": 1,
+        "shadowAutoUpdate": false,
+        "contextLost": false,
+        "contextRestores": 0,
+        "framesRendered": 151,
+        "shadowInvalidations": 2
+      },
+      "dataset": {
+        "viewerQuality": "high",
+        "viewerDprCap": "2",
+        "viewerShadowSize": "2048",
+        "viewerDpr": "1",
+        "contextState": "active"
+      }
     }
   },
   "mobile": {
@@ -233,20 +393,144 @@
       "console_errors": [],
       "external_requests": [],
       "failed_requests": []
+    },
+    "runtime": {
+      "idle": {
+        "scheduled": 0,
+        "fired": 0
+      },
+      "stats": {
+        "quality": {
+          "mode": "low",
+          "maxPixelRatio": 1.5,
+          "shadowMapSize": 1024,
+          "shadowType": "PCF"
+        },
+        "pixelRatio": 1,
+        "shadowAutoUpdate": false,
+        "contextLost": false,
+        "contextRestores": 0,
+        "framesRendered": 1,
+        "shadowInvalidations": 1
+      },
+      "dataset": {
+        "viewerQuality": "low",
+        "viewerDprCap": "1.5",
+        "viewerShadowSize": "1024",
+        "viewerDpr": "1",
+        "contextState": "active"
+      }
     }
+  },
+  "mobileDprCap": {
+    "stats": {
+      "quality": {
+        "mode": "low",
+        "maxPixelRatio": 1.5,
+        "shadowMapSize": 1024,
+        "shadowType": "PCF"
+      },
+      "pixelRatio": 1.5,
+      "shadowAutoUpdate": false,
+      "contextLost": false,
+      "contextRestores": 0,
+      "framesRendered": 1,
+      "shadowInvalidations": 1
+    },
+    "canvas": {
+      "width": 540,
+      "height": 709,
+      "clientWidth": 360,
+      "clientHeight": 473
+    },
+    "bucket": {
+      "page_errors": [],
+      "console_errors": [],
+      "external_requests": [],
+      "failed_requests": []
+    }
+  },
+  "qualityOverride": {
+    "stats": {
+      "quality": {
+        "mode": "low",
+        "maxPixelRatio": 1.5,
+        "shadowMapSize": 1024,
+        "shadowType": "PCF"
+      },
+      "pixelRatio": 1.5,
+      "shadowAutoUpdate": false,
+      "contextLost": false,
+      "contextRestores": 0,
+      "framesRendered": 1,
+      "shadowInvalidations": 1
+    },
+    "canvas": {
+      "width": 1767,
+      "height": 891,
+      "clientWidth": 1178,
+      "clientHeight": 594
+    },
+    "bucket": {
+      "page_errors": [],
+      "console_errors": [],
+      "external_requests": [],
+      "failed_requests": []
+    }
+  },
+  "contextLoss": {
+    "lostState": {
+      "state": "lost",
+      "noticeVisible": true,
+      "role": "alert",
+      "live": "assertive",
+      "text": "3D 查看器上下文已丢失，正在尝试自动恢复。下方图集仍可查看。重新载入页面",
+      "button": {
+        "text": "重新载入页面",
+        "type": "button",
+        "disabled": false
+      }
+    },
+    "restoredState": {
+      "state": "active",
+      "noticeHidden": true
+    },
+    "bucket": {
+      "page_errors": [],
+      "console_errors": [],
+      "external_requests": [],
+      "failed_requests": []
+    },
+    "lostBytes": 27068
   },
   "screenshots": [
     {
       "name": "desktop-stage-default.png",
-      "bytes": 294986
+      "bytes": 295005
     },
     {
       "name": "desktop-1440x900-full.png",
-      "bytes": 2070296
+      "bytes": 2069904
+    },
+    {
+      "name": "desktop-stage-orbit.png",
+      "bytes": 363441
     },
     {
       "name": "mobile-stage-default.png",
-      "bytes": 124670
+      "bytes": 128528
+    },
+    {
+      "name": "desktop-quality-override-low.png",
+      "bytes": 949422
+    },
+    {
+      "name": "desktop-context-lost.png",
+      "bytes": 27068
+    },
+    {
+      "name": "desktop-context-restored.png",
+      "bytes": 295045
     }
   ],
   "ok": true
