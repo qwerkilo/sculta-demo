@@ -54,11 +54,6 @@ jobs:
             echo "::error title=verify failed::$(grep -E 'FAIL |Error|Traceback' "$RUNNER_TEMP/verify.log" | tail -n 14 | tr '\n' ' ' | cut -c1-2400)"
           fi
           exit $rc
-      - name: Real-browser review (file:// WebGL, desktop + mobile)
-        env:
-          PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
-        run: |
-          node scripts/browser-review.js gzwpc-showcase.html --shots="$RUNNER_TEMP/browser-evidence"
 
   rebuild-drift:
     # Pillow's PNG/zlib compression differs between Windows and Linux for the
@@ -77,13 +72,57 @@ jobs:
       - name: Python deps
         run: python -m pip install 'pillow==12.3.0'
       - name: Canonical rebuild drift check (Windows canonical artifacts)
-        shell: bash
+        shell: pwsh
         run: |
-          set +e
-          python scripts/rebuild.py --check > rebuild-check.log 2>&1
-          rc=$?
-          cat rebuild-check.log
-          if [ $rc -ne 0 ]; then
-            echo "::error title=rebuild drift::$(grep -E 'RESULT:|^  - |failed|Error|Traceback' rebuild-check.log | tail -n 30 | tr '\n' ' ' | cut -c1-2400)"
-          fi
+          python scripts/rebuild.py --check *> rebuild-check.log
+          $rc = $LASTEXITCODE
+          Get-Content rebuild-check.log
+          if ($rc -ne 0) {
+            $lines = Select-String -Path rebuild-check.log -Pattern 'RESULT:|^\s+- |failed|Error|Traceback' | Select-Object -Last 30 | ForEach-Object { $_.Line.Trim() }
+            $msg = ($lines -join ' ')
+            if ($msg.Length -gt 2400) { $msg = $msg.Substring(0, 2400) }
+            Write-Output "::error title=rebuild drift::$msg"
+          }
+          exit $rc
+
+  browser-review:
+    # Headless Linux SwiftShader loses the WebGL context of this page, so the
+    # real-browser review runs on the Windows toolchain (ANGLE/D3D11) used for
+    # docs/browser-evidence. Automated evidence is not the human 08 signoff.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Playwright npm package
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'pw'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Set-Location $dir
+          npm init -y | Out-Null
+          npm install --no-audit --no-fund playwright@1.58.0
+      - name: Playwright Chromium browser
+        shell: pwsh
+        run: |
+          Set-Location (Join-Path $env:RUNNER_TEMP 'pw')
+          npx playwright install chromium
+      - name: Real-browser review (file:// WebGL, desktop + mobile)
+        shell: pwsh
+        env:
+          PLAYWRIGHT_PATH: ${{ runner.temp }}\pw\node_modules\playwright
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP 'browser-review.log'
+          $shots = Join-Path $env:RUNNER_TEMP 'browser-evidence'
+          node scripts/browser-review.js gzwpc-showcase.html --shots="$shots" *> $log
+          $rc = $LASTEXITCODE
+          Get-Content $log
+          if ($rc -ne 0) {
+            $lines = Select-String -Path $log -Pattern '"ok": false|"name":|"detail":|Error' | Select-Object -Last 30 | ForEach-Object { $_.Line.Trim() }
+            $msg = ($lines -join ' ')
+            if ($msg.Length -gt 2400) { $msg = $msg.Substring(0, 2400) }
+            Write-Output "::error title=browser review failed::$msg"
+          }
           exit $rc
