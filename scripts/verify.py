@@ -163,6 +163,8 @@ MAIN_REQUIRED_PARTS = [
     "art_windows", "art_windows_s", "art_end_white",
     "shixun_end_w", "shixun_end_e", "shixun_court_louvers",
     "shixun_court_lawn", "shixun_bridge", "shixun_bridge_col",
+    "shixun_louver_back", "shixun_court_louver_back",
+    "shixun_court_louver_mullion", "shixun_brick_corner",
     # west gate + parking (ticket 03)
     "west_wall_n", "west_wall_s", "west_drive", "parking", "park_lines",
     "park_hedge",
@@ -233,7 +235,7 @@ MAIN_REQUIRED_PARTS = [
     "art_parapet", "art_coping", "art_roof_ac", "art_tower_glass", "art_tower_band",
     "shixun_louver_slats", "shixun_louver_mullion",
     "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
-    "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_pipe",
+    "shixun_roof_pergola", "shixun_roof_ac",
     "activity_center_sign", "activity_center_sign_chars",
     "activity_center_small_win_0", "activity_center_canopy",
     "activity_center_door", "activity_center_steps",
@@ -415,6 +417,14 @@ C_SPORTS_PARTS = [
     "track_c_goal_net_n", "track_c_goal_net_s",
     "track_c_stand_seat", "track_c_stand_rail", "track_c_stand_stair",
     "track_c_corner_flag",
+]
+
+SHIXUN_COURTYARD_PARTS = [
+    "shixun_bridge", "shixun_bridge_col",
+    "shixun_c_bridge_deck", "shixun_c_bridge_rail",
+    "shixun_c_bridge_col_cap",
+    "shixun_louver_back", "shixun_court_louver_back",
+    "shixun_court_louver_mullion", "shixun_brick_corner",
 ]
 
 C_WEST_PARTS = [
@@ -709,6 +719,8 @@ def inspect_glb(path: Path) -> dict:
     names: list[str] = []
     node_bounds: dict[str, tuple[list[float], list[float]]] = {}
     node_vertices: dict[str, int] = {}
+    node_materials: dict[str, set[str]] = {}
+    material_names = [str(mat.get("name") or "") for mat in (doc.get("materials") or [])]
     global_low = [math.inf, math.inf, math.inf]
     global_high = [-math.inf, -math.inf, -math.inf]
     visited: set[int] = set()
@@ -729,6 +741,7 @@ def inspect_glb(path: Path) -> dict:
         names.append(name)
         low = [math.inf, math.inf, math.inf]
         high = [-math.inf, -math.inf, -math.inf]
+        node_mats: set[str] = set()
 
         if "mesh" in node:
             mesh_index = node["mesh"]
@@ -736,6 +749,9 @@ def inspect_glb(path: Path) -> dict:
                 raise GlbError(f"{path.name}: mesh index {mesh_index} out of range")
             vertex_total = 0
             for primitive in meshes[mesh_index].get("primitives", []):
+                material_index = primitive.get("material")
+                if isinstance(material_index, int) and 0 <= material_index < len(material_names):
+                    node_mats.add(material_names[material_index])
                 position_index = (primitive.get("attributes") or {}).get("POSITION")
                 if position_index is None or position_index >= len(accessors):
                     raise GlbError(f"{path.name}: mesh without a valid POSITION accessor")
@@ -754,6 +770,7 @@ def inspect_glb(path: Path) -> dict:
         if low[0] != math.inf:
             node_bounds[name] = (low, high)
             node_vertices[name] = vertex_total
+            node_materials[name] = node_mats
             global_low = [min(global_low[i], low[i]) for i in range(3)]
             global_high = [max(global_high[i], high[i]) for i in range(3)]
 
@@ -781,6 +798,7 @@ def inspect_glb(path: Path) -> dict:
         "bbox": (global_low, global_high),
         "node_bounds": node_bounds,
         "node_vertices": node_vertices,
+        "node_materials": node_materials,
     }
 
 
@@ -1963,7 +1981,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
         "art_parapet", "art_coping", "art_roof_ac", "art_tower_glass", "art_tower_band",
         "shixun_louver_slats", "shixun_louver_mullion",
         "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
-        "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_pipe",
+        "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_col",
         "activity_center_sign", "activity_center_sign_chars",
         "activity_center_small_win_0", "activity_center_canopy",
         "activity_center_door", "activity_center_steps",
@@ -1990,8 +2008,8 @@ def verify_a_west(report: Report, glb: dict) -> None:
             and 21.8 <= part_top(bounds, "shixun_louver_slats") <= 22.8
             and 22.6 <= part_top(bounds, "shixun_cornice") <= 23.3
             and part_top(bounds, "shixun_roof_pergola") <= 26.5
-            and 0.5 <= part_bottom(bounds, "shixun_bridge_pipe") <= 0.8
-            and part_top(bounds, "shixun_bridge_pipe") <= 10.7
+            and 0.5 <= part_bottom(bounds, "shixun_bridge_col") <= 0.8
+            and 22.0 <= part_top(bounds, "shixun_bridge_col") <= 22.4
             and 7.5 <= part_bottom(bounds, "activity_center_sign") <= 9.0
             and 15.0 <= part_top(bounds, "activity_center_sign_chars") <= 17.0
             and part_bottom(bounds, "activity_center_canopy") <= 4.5
@@ -2005,10 +2023,99 @@ def verify_a_west(report: Report, glb: dict) -> None:
             f"art {art_w:.0f}x{art_d:.0f} m, glass strips z {part_bottom(bounds, 'art_glass_strip_e'):.1f}-"
             f"{part_top(bounds, 'art_glass_strip_e'):.1f}, parapet {part_top(bounds, 'art_parapet'):.1f}; "
             f"shixun {shixun_w:.0f}x{shixun_d:.0f} m, slats top {part_top(bounds, 'shixun_louver_slats'):.1f}, "
-            f"bridge pipes {part_size(bounds, 'shixun_bridge_pipe')[0]:.1f} m; training {training_w:.0f}x"
+            f"bridge columns {part_size(bounds, 'shixun_bridge_col')[0]:.1f} m across; training {training_w:.0f}x"
             f"{training_d:.0f} m, {training_win_n} windows, sign top "
             f"{part_top(bounds, 'activity_center_sign_chars'):.1f}, tank top {part_top(bounds, 'activity_center_roof_tank'):.1f}",
         )
+
+
+def verify_shixun_courtyard(report: Report, glb: dict) -> None:
+    """Ticket 04: stacked open bridges, round cream columns, readable louvers."""
+    bounds = glb["node_bounds"]
+    verts = glb["node_vertices"]
+    mats = glb.get("node_materials", {})
+    missing = missing_parts(bounds, SHIXUN_COURTYARD_PARTS)
+    if missing:
+        report.add("model.shixun_courtyard", False, "missing: " + ", ".join(missing))
+        return
+
+    body_rect = model_xy_range(glb, "shixun")
+    body_ok = (
+        abs(body_rect[0] + 103.0) <= 0.2 and abs(body_rect[1] + 73.0) <= 0.2
+        and abs(body_rect[2] + 6.0) <= 0.2 and abs(body_rect[3] - 16.0) <= 0.2
+    )
+    structure_names = (
+        "shixun_bridge", "shixun_bridge_col", "shixun_c_bridge_deck",
+        "shixun_c_bridge_rail", "shixun_c_bridge_col_cap",
+    )
+    facade_names = ("shixun_louver_back", "shixun_court_louver_back")
+    inside = all(
+        rect[0] >= body_rect[0] - 0.05 and rect[1] <= body_rect[1] + 0.05
+        and rect[2] >= body_rect[2] - 0.05 and rect[3] <= body_rect[3] + 0.05
+        for rect in (model_xy_range(glb, name) for name in structure_names)
+    ) and all(
+        rect[0] >= body_rect[0] - 0.25 and rect[1] <= body_rect[1] + 0.25
+        and rect[2] >= body_rect[2] - 0.25 and rect[3] <= body_rect[3] + 0.25
+        for rect in (model_xy_range(glb, name) for name in facade_names)
+    )
+
+    deck_boxes = verts.get("shixun_bridge", 0) / 24.0
+    deck_bottom = part_bottom(bounds, "shixun_bridge")
+    deck_top = part_top(bounds, "shixun_bridge")
+    rail_bottom = part_bottom(bounds, "shixun_c_bridge_rail")
+    rail_top = part_top(bounds, "shixun_c_bridge_rail")
+    rail_size = part_size(bounds, "shixun_c_bridge_rail")
+    cap_bottom = part_bottom(bounds, "shixun_c_bridge_col_cap")
+    cap_top = part_top(bounds, "shixun_c_bridge_col_cap")
+    stack_ok = (
+        5.5 <= deck_boxes <= 6.5
+        and 3.3 <= deck_bottom <= 3.7
+        and 21.1 <= deck_top <= 21.5
+        and 22.0 <= rail_top <= 22.45
+        and 3.7 <= rail_bottom <= 4.0
+        and 1.8 <= rail_size[2] <= 2.1
+        and verts.get("shixun_c_bridge_rail", 0) >= 6 * 8 * 24
+        and 3.3 <= cap_bottom <= 3.5
+        and 21.0 <= cap_top <= 21.2
+    )
+
+    col_size = part_size(bounds, "shixun_bridge_col")
+    col_mats = mats.get("shixun_bridge_col", set())
+    col_ok = (
+        10.8 <= col_size[0] <= 11.8
+        and 21.3 <= col_size[1] <= 21.8
+        and 0.25 <= col_size[2] <= 0.35
+        and 0.5 <= part_bottom(bounds, "shixun_bridge_col") <= 0.7
+        and 22.0 <= part_top(bounds, "shixun_bridge_col") <= 22.4
+        and verts.get("shixun_bridge_col", 0) >= 3 * 64
+        and "cream" in col_mats
+    )
+
+    louver_back = bounds["shixun_louver_back"]
+    slats = bounds["shixun_louver_slats"]
+    court_back = bounds["shixun_court_louver_back"]
+    court_slats = bounds["shixun_court_louvers"]
+    louver_ok = (
+        "glass" in mats.get("shixun_louver_back", set())
+        and -73.0 <= louver_back[0][0] <= -72.9
+        and louver_back[1][0] < slats[0][0]
+        and "glass" in mats.get("shixun_court_louver_back", set())
+        and -4.0 <= court_back[0][2] <= -3.9
+        and court_back[0][2] < court_slats[1][2]
+        and part_top(bounds, "shixun_court_louvers") >= 20.2
+    )
+    ok = body_ok and inside and stack_ok and col_ok and louver_ok
+    report.add(
+        "model.shixun_courtyard",
+        ok,
+        f"body {body_rect[1] - body_rect[0]:.0f}x{body_rect[3] - body_rect[2]:.0f} m "
+        f"fixed={body_ok}, new parts inside={inside}; "
+        f"{deck_boxes:.0f} stacked bridges z {deck_bottom:.1f}-{deck_top:.1f}, "
+        f"rails z {rail_bottom:.1f}-{rail_top:.1f}; round cream columns "
+        f"{col_size[0]:.1f} m span x {col_size[2]:.2f} m deep z "
+        f"{part_bottom(bounds, 'shixun_bridge_col'):.1f}-{part_top(bounds, 'shixun_bridge_col'):.1f} "
+        f"mats={sorted(col_mats)}; louvers backed={louver_ok}",
+    )
 
 
 def verify_a_gates(report: Report, glb: dict) -> None:
@@ -2241,7 +2348,8 @@ def verify_all_c(report: Report, glb: dict) -> None:
             and part_top(bounds, "shixun_c_wall_lamp") >= 5
             and 1.8 <= part_bottom(bounds, "art_c_strip_mullion_e") <= 2.3
             and 21.6 <= part_top(bounds, "activity_c_rib_cap") <= 22.0
-            and 10.4 <= part_bottom(bounds, "shixun_c_bridge_col_cap") <= 10.6
+            and 3.3 <= part_bottom(bounds, "shixun_c_bridge_col_cap") <= 3.5
+            and 21.0 <= part_top(bounds, "shixun_c_bridge_col_cap") <= 21.2
         )
     zone(
         "model.c_west", C_WEST_PARTS, west_geom,
@@ -2970,6 +3078,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_a_landscape(report, glb)
             verify_c_slice(report, glb)
             verify_all_c(report, glb)
+            verify_shixun_courtyard(report, glb)
             verify_training_center(report, glb)
             verify_roof_ac(report, glb)
         except (GlbError, ValueError) as exc:
@@ -2984,7 +3093,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.c_detail", "model.corridors", "model.roof_ac",
                           "model.c_dorm", "model.c_canteen", "model.c_gym",
                           "model.c_west", "model.c_gates", "model.c_landscape",
-                          "model.c_library_hall"):
+                          "model.c_library_hall", "model.shixun_courtyard"):
                 report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------

@@ -2179,11 +2179,23 @@ shixun_end_e = box(1.6, 10, 22)
   | move(-127.3, 98.98, 0)
   | mat("brick_red", color=(0.58, 0.30, 0.24), roughness=0.9) | move(69, -100, 0) | move(-22, 0, 0)
 
-# white horizontal louver wall at the back of the courtyard
-shixun_court_louvers = box(13, 0.3, 0.5)
+# white horizontal louver wall at the back of the courtyard, backed by dark
+# glazing so the slats read as a louver screen (ticket 04).
+shixun_court_louvers = box(13, 0.18, 0.5)
   | align_z0(2)
-  | move(-135, 103.85, 0)
-  | array(10, (0, 0, 1.8))
+  | move(-135, 103.78, 0)
+  | array(12, (0, 0, 1.65))
+  | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6) | move(69, -100, 0) | move(-22, 0, 0)
+
+shixun_court_louver_back = box(12.8, 0.06, 18.2)
+  | align_z0(2.1)
+  | move(-135, 103.94, 0)
+  | mat("glass", color=(0.20, 0.28, 0.31), metallic=0.2, roughness=0.4) | move(69, -100, 0) | move(-22, 0, 0)
+
+shixun_court_louver_mullion = box(0.18, 0.16, 18.1)
+  | align_z0(2.15)
+  | move(-141, 103.58, 0)
+  | array(9, (1.5, 0, 0))
   | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6) | move(69, -100, 0) | move(-22, 0, 0)
 
 shixun_court_lawn = box(13.4, 9.4, 0.08)
@@ -2191,16 +2203,20 @@ shixun_court_lawn = box(13.4, 9.4, 0.08)
   | move(-135, 99, 0)
   | mat("lawn", color=(0.52, 0.64, 0.44), roughness=0.95) | move(69, -100, 0) | move(-22, 0, 0)
 
-shixun_bridge = box(16, 2, 1.6)
-  | align_z0(10.5)
+# Six stacked open bridge decks across the courtyard (ticket 04); the three
+# circular cream columns run full height and pierce the deck stack.
+shixun_bridge = box(16, 2, 0.34)
+  | align_z0(3.5)
   | move(-135, 99, 0)
+  | array(6, (0, 0, 3.5))
   | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6) | move(69, -100, 0) | move(-22, 0, 0)
 
-shixun_bridge_col = box(0.5, 0.5, 9.9)
+shixun_bridge_col = cyl(0.15, 21.6, segs=20)
   | align_z0(0.6)
   | move(-140.5, 99, 0)
-  | array(2, (11, 0, 0))
-  | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6) | move(69, -100, 0) | move(-22, 0, 0)
+  | add(cyl(0.15, 21.6, segs=20) | align_z0(0.6) | move(-135, 99, 0), at=(0, 0, 0))
+  | add(cyl(0.15, 21.6, segs=20) | align_z0(0.6) | move(-129.5, 99, 0), at=(0, 0, 0))
+  | mat("cream", color=(0.88, 0.84, 0.72), roughness=0.7) | move(69, -100, 0) | move(-22, 0, 0)
 
 activity_center = box(20, 18, 22)
   | align_z0(0.5)
@@ -2314,6 +2330,12 @@ shixun_louver_mullion = box(0.16, 0.16, 20.0)
   | array(14, (0, 1.5, 0))
   | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6) | move(69, -100, 0) | move(-22, 0, 0)
 
+# dark glazing behind the east louver screen so the white slats read clearly
+shixun_louver_back = box(0.06, 21.2, 19.6)
+  | align_z0(2.2)
+  | move(-119.88, 105, 0)
+  | mat("glass", color=(0.20, 0.28, 0.31), metallic=0.2, roughness=0.4) | move(69, -100, 0) | move(-22, 0, 0)
+
 shixun_brick_band_w = box(1.7, 10.3, 0.4)
   | align_z0(3.6)
   | move(-142.7, 98.98, 0)
@@ -2362,11 +2384,12 @@ shixun_roof_ac = a_roof_ac()
   | add(a_roof_ac() | move(-124, 111, 23.1), at=(0, 0, 0))
   | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(69, -100, 0) | move(-22, 0, 0)
 
-shixun_bridge_pipe = cyl(0.20, 9.9, segs=16)
-  | align_z0(0.6)
-  | move(-140.5, 99, 0)
-  | add(cyl(0.20, 9.9, segs=16) | align_z0(0.6) | move(-129.5, 99, 0), at=(0, 0, 0))
-  | mat("cream", color=(0.88, 0.84, 0.72), roughness=0.7) | move(69, -100, 0) | move(-22, 0, 0)
+# white vertical corner trims frame the red-brick courtyard end walls
+shixun_brick_corner = box(0.16, 0.16, 22)
+  | align_z0(0.5)
+  | move(-141.82, 94.06, 0)
+  | add(box(0.16, 0.16, 22) | align_z0(0.5) | move(-128.18, 94.06, 0), at=(0, 0, 0))
+  | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6) | move(69, -100, 0) | move(-22, 0, 0)
 
 # Student activity centre (2010/wide photos): white wall + orange-red floor
 # bands and vertical ribs, vertical gold sign, small square windows, recessed
@@ -2799,30 +2822,35 @@ art_c_wall_lamp = box(0.26, 0.42, 0.22)
   | add(box(0.26, 0.42, 0.22) | align_z0(4.6) | move(-120, 51.25, 0), at=(0, 0, 0))
   | mat("lamp", color=(0.96, 0.93, 0.78), roughness=0.4) | move(69, -7, 0) | move(-22, 2, 0)
 
-# Shixun: three-bar bridge railings + deck edge, bridge column caps, louver
-# transoms, slot-window frames, courtyard planters, roof rail, downpipes, lamps.
-shixun_c_bridge_rail = box(16, 0.05, 0.05)
-  | align_z0(10.80)
-  | move(-143, 98.05, 0)
-  | add(box(16, 0.05, 0.05) | align_z0(11.15) | move(-143, 98.05, 0), at=(0, 0, 0))
-  | add(box(16, 0.05, 0.05) | align_z0(11.50) | move(-143, 98.05, 0), at=(0, 0, 0))
-  | add(box(16, 0.05, 0.05) | align_z0(10.80) | move(-143, 99.95, 0), at=(0, 0, 0))
-  | add(box(16, 0.05, 0.05) | align_z0(11.15) | move(-143, 99.95, 0), at=(0, 0, 0))
-  | add(box(16, 0.05, 0.05) | align_z0(11.50) | move(-143, 99.95, 0), at=(0, 0, 0))
-  | add(box(0.05, 0.05, 1.0) | align_z0(10.5) | move(-142.5, 98.05, 0) | array(8, (2, 0, 0)), at=(0, 0, 0))
-  | add(box(0.05, 0.05, 1.0) | align_z0(10.5) | move(-142.5, 99.95, 0) | array(8, (2, 0, 0)), at=(0, 0, 0))
+# Shixun: six stacked three-bar bridge railings + deck edges, round cream
+# column collars, louver transoms, slot-window frames, courtyard planters,
+# roof rail, downpipes, lamps (ticket 04).
+shixun_c_bridge_rail = box(16, 0.06, 0.06)
+  | align_z0(4.04)
+  | array(6, (0, 0, 3.5))
+  | move(-135, 98.05, 0)
+  | add(box(16, 0.06, 0.06) | align_z0(4.40) | array(6, (0, 0, 3.5)) | move(-135, 98.05, 0), at=(0, 0, 0))
+  | add(box(16, 0.06, 0.06) | align_z0(4.76) | array(6, (0, 0, 3.5)) | move(-135, 98.05, 0), at=(0, 0, 0))
+  | add(box(16, 0.06, 0.06) | align_z0(4.04) | array(6, (0, 0, 3.5)) | move(-135, 99.95, 0), at=(0, 0, 0))
+  | add(box(16, 0.06, 0.06) | align_z0(4.40) | array(6, (0, 0, 3.5)) | move(-135, 99.95, 0), at=(0, 0, 0))
+  | add(box(16, 0.06, 0.06) | align_z0(4.76) | array(6, (0, 0, 3.5)) | move(-135, 99.95, 0), at=(0, 0, 0))
+  | add(box(0.06, 0.06, 18.5) | align_z0(3.84) | move(-142.5, 98.05, 0) | array(8, (2, 0, 0)), at=(0, 0, 0))
+  | add(box(0.06, 0.06, 18.5) | align_z0(3.84) | move(-142.5, 99.95, 0) | array(8, (2, 0, 0)), at=(0, 0, 0))
   | mat("rail", color=(0.80, 0.82, 0.83), roughness=0.35, metallic=0.6) | move(69, -100, 0) | move(-22, 0, 0)
 
-shixun_c_bridge_deck = box(16.2, 2.2, 0.14)
-  | align_z0(10.36)
+shixun_c_bridge_deck = box(16.4, 2.24, 0.16)
+  | align_z0(3.34)
   | move(-135, 99, 0)
+  | array(6, (0, 0, 3.5))
   | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85) | move(69, -100, 0) | move(-22, 0, 0)
 
-shixun_c_bridge_col_cap = box(0.82, 0.82, 0.25)
-  | align_z0(10.50)
+shixun_c_bridge_col_cap = cyl(0.24, 0.20, segs=16)
+  | align_z0(3.40)
   | move(-140.5, 99, 0)
-  | add(box(0.82, 0.82, 0.25) | align_z0(10.50) | move(-129.5, 99, 0), at=(0, 0, 0))
-  | mat("white", color=WHITE, roughness=WHITE_ROUGHNESS) | move(69, -100, 0) | move(-22, 0, 0)
+  | add(cyl(0.24, 0.20, segs=16) | align_z0(3.40) | move(-135, 99, 0), at=(0, 0, 0))
+  | add(cyl(0.24, 0.20, segs=16) | align_z0(3.40) | move(-129.5, 99, 0), at=(0, 0, 0))
+  | array(6, (0, 0, 3.5))
+  | mat("cream", color=(0.88, 0.84, 0.72), roughness=0.7) | move(69, -100, 0) | move(-22, 0, 0)
 
 shixun_c_louver_transom = box(0.18, 21.6, 0.30)
   | align_z0(7.2)
