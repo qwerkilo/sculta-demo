@@ -20,8 +20,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: CJK font (gallery text)
-        run: sudo apt-get update && sudo apt-get install -y fonts-droid-fallback
       - name: Python deps
         run: python3 -m pip install 'pillow==12.3.0'
       - name: Viewer build deps (pinned package-lock.json)
@@ -47,7 +45,6 @@ jobs:
       - name: Verify (model + light/gallery + page)
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
-          SHOWCASE_FONT: /usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf
         run: |
           set +e
           python3 scripts/verify.py > "$RUNNER_TEMP/verify.log" 2>&1
@@ -58,8 +55,6 @@ jobs:
           fi
           exit $rc
       - name: Canonical rebuild drift check
-        env:
-          SHOWCASE_FONT: /usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf
         run: |
           set +e
           python3 scripts/rebuild.py --check > "$RUNNER_TEMP/rebuild-check.log" 2>&1
@@ -72,6 +67,5 @@ jobs:
       - name: Real-browser review (file:// WebGL, desktop + mobile)
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
-          SHOWCASE_FONT: /usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf
         run: |
           node scripts/browser-review.js gzwpc-showcase.html --shots="$RUNNER_TEMP/browser-evidence"
