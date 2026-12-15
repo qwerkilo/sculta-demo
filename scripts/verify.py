@@ -514,13 +514,13 @@ CORRIDOR_SPECS = {
         "touch_start": "cor_1_platform", "touch_end": "teach_3",
     },
     "cor_2": {
-        "start": (11.2, 58.3), "end": (32.3, 78.0),
-        "length": 28.9, "width": 5.0, "angle": 43.0,
+        "start": (11.16, 58.339), "end": (2.174, 72.177),
+        "length": 16.5, "width": 5.0, "angle": 123.0,
         "touch_start": "teach_3_stair", "touch_end": "teach_2",
     },
     "cor_3": {
-        "start": (28.2, 84.3), "end": (49.3, 104.0),
-        "length": 28.9, "width": 5.0, "angle": 43.0,
+        "start": (21.922, 93.945), "end": (12.936, 107.783),
+        "length": 16.5, "width": 5.0, "angle": 123.0,
         "touch_start": "teach_2", "touch_end": "teach_1",
     },
     "cor_4": {
@@ -529,8 +529,8 @@ CORRIDOR_SPECS = {
         "touch_start": "teach_3_stair", "touch_end": "step_3",
     },
     "cor_5": {
-        "start": (45.2, 110.3), "end": (58.0, 110.0),
-        "length": 12.8, "width": 5.0, "angle": -1.3,
+        "start": (32.684, 129.55), "end": (43.419, 136.522),
+        "length": 12.8, "width": 5.0, "angle": 33.0,
         "touch_start": "teach_1_stair", "touch_end": "step_first",
     },
 }
@@ -2514,8 +2514,10 @@ def verify_training_center(report: Report, glb: dict) -> None:
 
 ROOF_AC_SPECS = {
     # Ticket 02: bars rotated to ~33 deg; admin E-W south-west of teach_3.
-    "teach_1": {"centre": (20.0, 94.0), "size": (60.0, 15.0), "angle": 33.0},
-    "teach_2": {"centre": (3.0, 68.0), "size": (60.0, 15.0), "angle": 33.0},
+    # Gap fix: 24 m centre-to-centre (9 m clear between the 15 m bars) so the
+    # three bars no longer overlap; normal pitch is perpendicular to 33 deg.
+    "teach_1": {"centre": (7.524, 113.211), "size": (60.0, 15.0), "angle": 33.0},
+    "teach_2": {"centre": (-3.238, 77.606), "size": (60.0, 15.0), "angle": 33.0},
     "teach_3": {"centre": (-14.0, 42.0), "size": (60.0, 15.0), "angle": 33.0},
     "admin": {"centre": (-30.0, -10.0), "size": (34.0, 14.0), "angle": 0.0},
 }

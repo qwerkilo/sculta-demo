@@ -1129,7 +1129,10 @@ async function main() {
   try {
     browser = await chromium.launch({
       headless: true,
-      args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-unsafe-swiftshader'],
+      args: [
+        '--no-sandbox', '--disable-dev-shm-usage', '--enable-unsafe-swiftshader',
+        ...(process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : []),
+      ],
     });
 
     const desktop = await runDesktop(browser, metrics);

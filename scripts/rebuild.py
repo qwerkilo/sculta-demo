@@ -122,15 +122,7 @@ if not counts:
     raise SystemExit("main eval did not report parts=... insts=...")
 parts, insts = int(counts.group(1)), int(counts.group(2))
 
-# 2. Compressed page artifact (uncompressed gzwpc.glb stays the scene source).
-run(
-    [sys.executable, "scripts/compress-glb.py",
-     "--input", STAGE / "gzwpc.glb",
-     "--output", STAGE / "gzwpc.compressed.glb"],
-    "compress",
-)
-
-# 3. Close-ups: gate, library, C teaching slice (iso + top).
+# 2. Close-ups: gate, library, C teaching slice (iso + top).
 for scene in ("gate", "library", "teach-closeup"):
     run(
         [
@@ -145,6 +137,24 @@ run(
     [*SCULTA, "render", "--scene", "--size", "2000", "--view", "top",
      "--out", STAGE / "teach-closeup-top.png", "teach-closeup.sculta"],
     "teach-closeup-top",
+)
+
+# 2b. Deterministic material layer (procedural textures + UVs, ADR 0006).
+# sculta stays the sole geometry source; this adds TEXCOORD_0 / embedded PNGs
+# to the exported GLBs before the page artifact is compressed.
+for scene in ("gzwpc", "gate", "library", "teach-closeup"):
+    run(
+        [sys.executable, "scripts/texture-glb.py",
+         "--input", STAGE / f"{scene}.glb"],
+        f"{scene}-texture",
+    )
+
+# 2c. Compressed page artifact (uncompressed gzwpc.glb stays the scene source).
+run(
+    [sys.executable, "scripts/compress-glb.py",
+     "--input", STAGE / "gzwpc.glb",
+     "--output", STAGE / "gzwpc.compressed.glb"],
+    "compress",
 )
 
 # 3b. Shared gallery light grade (sculta's studio light is fixed; document the
