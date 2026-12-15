@@ -44,4 +44,12 @@ jobs:
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
           SHOWCASE_FONT: /usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf
-        run: python3 scripts/verify.py
+        run: |
+          set +e
+          python3 scripts/verify.py > "$RUNNER_TEMP/verify.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/verify.log"
+          if [ $rc -ne 0 ]; then
+            echo "::error title=verify failed::$(grep -E 'FAIL |Error|Traceback' "$RUNNER_TEMP/verify.log" | tail -n 14 | tr '\n' ' ' | cut -c1-2400)"
+          fi
+          exit $rc

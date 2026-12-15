@@ -8,7 +8,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // rendered keys/labels/order against the legend and clicks every hotspot.
 const HOTSPOTS = [
   { key: 'gate', label: '北门', pos: [22, 3, -220] },
-  { key: 'plaza', label: '扇形广场', pos: [48, 1, -190] },
+  { key: 'plaza', label: '扇形广场', pos: [60, 1, -178] },
   { key: 'library', label: '图书馆', pos: [102, 10, -114] },
   { key: 'teaching', label: '教学楼群', pos: [3, 10, -68] },
   { key: 'dorms', label: '宿舍群', pos: [93, 12, 100] },
@@ -136,6 +136,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   controls.minPolarAngle = 0.12;
   controls.maxPolarAngle = Math.PI * 0.485;
   controls.screenSpacePanning = false;
+  controls.addEventListener('start', () => { interacted = true; });
 
   const layer = document.createElement('div');
   layer.className = 'hotspot-layer';
@@ -161,6 +162,10 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   let homeTarget = null;
   let ready = false;
   let hotspotsVisible = true;
+  let interacted = false;
+  let modelBox = null;
+  const HOME_ELEVATION = THREE.MathUtils.degToRad(38);
+  const HOME_MARGIN = 1.10;
 
   const loader = new GLTFLoader();
   // The page embeds a Meshopt-compressed GLB; the decoder (with its wasm
@@ -201,26 +206,59 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     contact.renderOrder = -1;
     scene.add(contact);
 
-    const maxDim = Math.max(size.x, size.z, size.y * 2.4);
-    const vFov = (camera.fov * Math.PI) / 180;
-    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(camera.aspect, 0.01));
-    // Fit both axes: a narrow phone stage crops a distance chosen only from
-    // vertical FOV, so widen the default view until the campus width fits.
-    const fitHeight = maxDim / (2 * Math.tan(vFov / 2)) * 1.12;
-    const fitWidth = Math.max(size.x, size.z) / (2 * Math.tan(hFov / 2)) * 1.16;
-    const dist = Math.max(fitHeight, fitWidth);
-
-    homeTarget = new THREE.Vector3(center.x, center.y * 0.45, center.z);
-    homePos = new THREE.Vector3(center.x, center.y + dist * 0.42, center.z - dist * 0.9);
-    camera.position.copy(homePos);
-    controls.target.copy(homeTarget);
-    controls.update();
+    modelBox = box;
+    applyHome();
 
     ready = true;
     if (onReady) onReady();
   }, (err) => {
     if (onError) onError(err);
   });
+
+  // Fit the 8 bounding-box corners of the 300 x 480 m portrait campus against
+  // the live camera frustum at a 38 degree north-side elevation. The old fit
+  // used the 480 m long axis on both screen axes and ignored foreshortening,
+  // which left the model tiny in wide stages and clipped on tall phones.
+  function computeHome() {
+    const center = modelBox.getCenter(new THREE.Vector3());
+    const dir = new THREE.Vector3(0, Math.sin(HOME_ELEVATION), -Math.cos(HOME_ELEVATION));
+    const forward = dir.clone().negate();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+    const tanV = Math.tan((camera.fov * Math.PI) / 360);
+    const tanH = tanV * Math.max(camera.aspect, 0.01);
+    const corner = new THREE.Vector3();
+    let dist = 0;
+    for (let ix = 0; ix < 2; ix += 1) {
+      for (let iy = 0; iy < 2; iy += 1) {
+        for (let iz = 0; iz < 2; iz += 1) {
+          corner.set(
+            ix ? modelBox.max.x : modelBox.min.x,
+            iy ? modelBox.max.y : modelBox.min.y,
+            iz ? modelBox.max.z : modelBox.min.z,
+          ).sub(center);
+          const along = corner.dot(dir);
+          dist = Math.max(
+            dist,
+            along + Math.abs(corner.dot(right)) / tanH,
+            along + Math.abs(corner.dot(up)) / tanV,
+          );
+        }
+      }
+    }
+    dist = THREE.MathUtils.clamp(dist * HOME_MARGIN, controls.minDistance, controls.maxDistance);
+    return { target: center, pos: center.clone().addScaledVector(dir, dist) };
+  }
+
+  function applyHome() {
+    if (!modelBox) return;
+    const home = computeHome();
+    homePos = home.pos;
+    homeTarget = home.target;
+    camera.position.copy(homePos);
+    controls.target.copy(homeTarget);
+    controls.update();
+  }
 
   function project() {
     if (!ready) return;
@@ -251,14 +289,14 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    if (ready && !interacted) applyHome();
   });
   ro.observe(container);
 
   function resetView() {
     if (!ready) return;
-    camera.position.copy(homePos);
-    controls.target.copy(homeTarget);
-    controls.update();
+    interacted = false;
+    applyHome();
   }
 
   function setHotspotsVisible(v) {
