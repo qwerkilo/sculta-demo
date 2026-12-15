@@ -29,7 +29,7 @@ Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Model and tooling
 
-- `npx -y sculta-3d` is only the Node launcher; eval/export/render run in the sculta-3d 0.4.6 Rust/WASM engine (or the equivalent sculta MCP tools). Never reimplement the DSL, eval, export or render in JS/Python.
+- `npx -y sculta-3d@0.4.6` is pinned (0.4.7 changed GLB bytes/determinism); it is only the Node launcher, and eval/export/render run in the sculta-3d 0.4.6 Rust/WASM engine (or the equivalent sculta MCP tools). Never reimplement the DSL, eval, export or render in JS/Python.
 - `gzwpc.sculta` is the campus scene. `gate.sculta`, `library.sculta` and `teach-closeup.sculta` are independent close-ups; sculta has no include, so shared C-kit changes must be mirrored in every scene that copies them.
 - `scripts/showcase-meta.json` is the single source for parts/instances/GLB/page/hotspot/gallery stats; read it instead of hardcoding counts.
 - Never hand-edit generated artifacts: `gzwpc.glb`, `gzwpc.compressed.glb`, `gzwpc-*.png`, `gzwpc.svg`, close-up GLB/PNG files, `assets/gallery/*.webp`, `gzwpc-showcase.html`, `index.html`.

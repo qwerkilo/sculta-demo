@@ -56,7 +56,7 @@ GALLERY_PAPER_TOLERANCE = 10
 # sculta-3d 0.4.6's Rust/WASM engine; all eval/export/render work happens in
 # that engine (or the equivalent sculta MCP tools).  This harness never
 # reimplements or parses the DSL.
-SCULTA = ["npx", "-y", "sculta-3d"]
+SCULTA = ["npx", "-y", "sculta-3d@0.4.6"]
 MAX_PAGE_BYTES = 10 * 1024 * 1024
 # Meshopt wasm is embedded as a base64 string inside the viewer bundle; the
 # prefix is stable across meshoptimizer builds and proves the decoder shipped.
