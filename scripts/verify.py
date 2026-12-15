@@ -49,6 +49,8 @@ COMPRESSED_GLB = ROOT / "gzwpc.compressed.glb"
 VIEWER_SOURCE = ROOT / "scripts" / "campus-viewer.js"
 VIEWER_BUNDLE = ROOT / "assets" / "campus-viewer.bundle.js"
 PREPARE_IMAGES = ROOT / "scripts" / "prepare-images.py"
+TEMPLATE_SOURCE = ROOT / "scripts" / "showcase-template.html"
+BROWSER_REVIEW = ROOT / "scripts" / "browser-review.js"
 GALLERY_DIR = ROOT / "assets" / "gallery"
 GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
@@ -4884,6 +4886,233 @@ def check_viewer_runtime_bundle(report: Report) -> None:
     )
 
 
+def _tag_with_id(html: str, tag_id: str) -> str:
+    match = re.search(rf"<[^>]*\bid=\"{re.escape(tag_id)}\"[^>]*>", html)
+    return match.group(0) if match else ""
+
+
+def _reduced_motion_css_block(template: str) -> str:
+    match = re.search(r"@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{", template)
+    if not match:
+        return ""
+    start = template.find("{", match.start())
+    depth = 0
+    for index in range(start, len(template)):
+        char = template[index]
+        if char == "{":
+            depth += 1
+        elif char == "}":
+            depth -= 1
+            if depth == 0:
+                return template[start:index + 1]
+    return template[start:]
+
+
+def check_accessibility_reduced_motion(report: Report) -> None:
+    """Ticket 04: reduced-motion CSS disables transitions/animations; viewer damping follows it."""
+    try:
+        template = TEMPLATE_SOURCE.read_text(encoding="utf-8")
+        source = VIEWER_SOURCE.read_text(encoding="utf-8")
+        bundle = VIEWER_BUNDLE.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("a11y.reduced-motion", False, str(exc))
+        return
+
+    block = _reduced_motion_css_block(template)
+    compact = re.sub(r"\s+", "", block)
+    markers = {
+        "template @media prefers-reduced-motion": bool(block),
+        "CSS scroll-behavior auto": "scroll-behavior:auto" in compact,
+        "CSS transitions disabled": "transition:none" in compact,
+        "CSS animations disabled": "animation:none" in compact,
+        "CSS gallery hover transform off": ".shot:hoverimg{transform:none}" in compact,
+        "viewer matches reduced motion": "prefers-reduced-motion: reduce" in source
+        and "matchMedia" in source,
+        "damping disabled for reduced motion": bool(
+            re.search(r"controls\.enableDamping\s*=\s*!reducedMotion", source)
+        ),
+        "live preference listener": "onMotionPreferenceChange" in source
+        and "removeEventListener('change', onMotionPreferenceChange)" in source,
+        "viewer reduced-motion dataset": "dataset.reducedMotion" in source,
+        "viewer reduced-motion diagnostics": "reducedMotion: reducedMotion" in source,
+        "bundle reduced-motion match": "prefers-reduced-motion" in bundle
+        and "reducedMotion" in bundle,
+    }
+    missing = [label for label, ok in markers.items() if not ok]
+    report.add(
+        "a11y.reduced-motion",
+        not missing,
+        "CSS media query disables transitions/animations; viewer disables damping "
+        "and exposes reducedMotion diagnostics; bundle carries the contract"
+        if not missing else "missing: " + ", ".join(missing),
+    )
+
+
+def check_accessibility_semantics(report: Report) -> None:
+    """Ticket 04: viewer region/canvas labels, hotspot states, live panel, gallery/dialog naming."""
+    try:
+        template = TEMPLATE_SOURCE.read_text(encoding="utf-8")
+        source = VIEWER_SOURCE.read_text(encoding="utf-8")
+        bundle = VIEWER_BUNDLE.read_text(encoding="utf-8")
+        meta = json.loads(META.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        report.add("a11y.semantics", False, str(exc))
+        return
+
+    viewer_tag = _tag_with_id(template, "viewer3d")
+    landmark_tag = _tag_with_id(template, "landmark-copy")
+    lightbox_tag = _tag_with_id(template, "lightbox")
+    toggle_tag = _tag_with_id(template, "toggle-hotspots")
+    shot_tags = re.findall(r"<figure class=\"shot\"[^>]*>", template)
+    expected_shots = int(meta.get("images", 5))
+    shot_ok = len(shot_tags) == expected_shots and all(
+        'role="button"' in tag
+        and 'tabindex="0"' in tag
+        and 'aria-haspopup="dialog"' in tag
+        and 'aria-label="放大查看' in tag
+        for tag in shot_tags
+    )
+    legend_pressed = len(re.findall(r'class="lm-btn[^"]*"[^>]*aria-pressed="(?:true|false)"', template))
+    legend_total = len(re.findall(r'class="lm-btn', template))
+    markers = {
+        "viewer container is labeled region, not role=img": bool(viewer_tag)
+        and 'role="region"' in viewer_tag
+        and 'role="img"' not in viewer_tag
+        and 'aria-label="' in viewer_tag
+        and "全校 C" in viewer_tag,
+        "landmark panel aria-live": bool(landmark_tag)
+        and 'aria-live="polite"' in landmark_tag
+        and 'aria-atomic="true"' in landmark_tag,
+        "hotspot toggle controls viewer": bool(toggle_tag) and 'aria-controls="viewer3d"' in toggle_tag,
+        "legend buttons pressed state": legend_total > 0 and legend_pressed == legend_total,
+        "gallery figures keyboard/button naming": shot_ok,
+        "lightbox dialog naming": bool(lightbox_tag)
+        and 'role="dialog"' in lightbox_tag
+        and 'aria-modal="true"' in lightbox_tag
+        and 'aria-labelledby="lightbox-cap"' in lightbox_tag
+        and 'tabindex="-1"' in lightbox_tag,
+        "viewer canvas role/label": "domElement.setAttribute('role', 'img')" in source
+        and "domElement.setAttribute('aria-label'" in source,
+        "hotspot layer group label": "layer.setAttribute('role', 'group')" in source
+        and "layer.setAttribute('aria-label'" in source,
+        "hotspot pressed state source": "setAttribute('aria-pressed'" in source,
+        "template render pressed state": "setAttribute('aria-pressed'" in template,
+        "bundle pressed state + hotspot layer": "aria-pressed" in bundle
+        and "hotspot-layer" in bundle,
+    }
+    missing = [label for label, ok in markers.items() if not ok]
+    report.add(
+        "a11y.semantics",
+        not missing,
+        "region/canvas labels + aria-live panel + hotspot pressed states + "
+        "named gallery figures/dialog; source and bundle carry the contract"
+        if not missing else "missing: " + ", ".join(missing),
+    )
+
+
+def check_accessibility_lightbox_focus(report: Report) -> None:
+    """Ticket 04: keyboard gallery activation, dialog focus trap, Escape and focus return."""
+    try:
+        template = TEMPLATE_SOURCE.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("a11y.lightbox-focus", False, str(exc))
+        return
+
+    markers = {
+        "gallery figures handle Enter/Space": ".shot" in template
+        and "e.key === 'Enter'" in template
+        and "e.key === ' '" in template,
+        "open moves focus into dialog": "function openLightbox" in template
+        and "lightboxClose.focus();" in template,
+        "opener stored and restored": "lightboxOpener = opener" in template
+        and "lightboxOpener.focus();" in template,
+        "Tab/Shift+Tab trap": "lightbox.addEventListener('keydown'" in template
+        and "e.key !== 'Tab'" in template
+        and "e.shiftKey" in template
+        and "focusables" in template,
+        "Escape only while open": "e.key === 'Escape'" in template
+        and "lightbox.classList.contains('open')" in template
+        and "closeLightbox()" in template,
+        "backdrop close keeps restore path": "e.target === lightbox" in template,
+    }
+    missing = [label for label, ok in markers.items() if not ok]
+    report.add(
+        "a11y.lightbox-focus",
+        not missing,
+        "keyboard opens gallery; focus enters/traps in dialog, Escape closes, "
+        "focus returns to opener"
+        if not missing else "missing: " + ", ".join(missing),
+    )
+
+
+def check_review_metrics_coverage(report: Report) -> None:
+    """Ticket 04: browser-review records load timing, idle/interaction FPS, touch gestures, thresholds."""
+    try:
+        source = BROWSER_REVIEW.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("review.metrics-coverage", False, str(exc))
+        return
+
+    markers = {
+        "load timing": all(token in source for token in (
+            "load_timing", "domContentLoadedEventEnd", "loadEventEnd", "viewer_ready_ms",
+        )),
+        "idle FPS": "idle_fps" in source and "framesRendered" in source,
+        "interaction FPS": "interaction_fps" in source and "interaction_ms" in source,
+        "touch drag": "dispatchTouchEvent" in source and "touch-drag" in source,
+        "touch pinch": "touch-pinch" in source and "pinch" in source,
+        "configurable recorded thresholds": all(token in source for token in (
+            "thresholds", "SHOWCASE_REVIEW_MAX_LOAD_MS", "SHOWCASE_REVIEW_MIN_INTERACTION_FPS",
+            "threshold_results",
+        )),
+    }
+    missing = [label for label, ok in markers.items() if not ok]
+    report.add(
+        "review.metrics-coverage",
+        not missing,
+        "browser review records load timing, idle/interaction FPS, touch drag/pinch "
+        "and configurable thresholds"
+        if not missing else "missing: " + ", ".join(missing),
+    )
+
+
+def check_review_accessibility_coverage(report: Report) -> None:
+    """Ticket 04: browser-review checks keyboard path, reduced motion, ARIA, focus trap/return."""
+    try:
+        source = BROWSER_REVIEW.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("review.a11y-coverage", False, str(exc))
+        return
+
+    markers = {
+        "ARIA roles/labels/live": all(token in source for token in (
+            "desktop-a11y-semantics", "aria-live", "aria-pressed", "role",
+        )),
+        "keyboard navigation check": "desktop-keyboard-hotspots" in source
+        and "Shift+Tab" in source,
+        "lightbox focus trap/return check": "desktop-lightbox-focus" in source
+        and "focusReturned" in source,
+        "reduced-motion emulation check": "desktop-reduced-motion" in source
+        and "reducedMotion: 'reduce'" in source,
+    }
+    missing = [label for label, ok in markers.items() if not ok]
+    report.add(
+        "review.a11y-coverage",
+        not missing,
+        "browser review checks ARIA semantics/live region, keyboard navigation, "
+        "lightbox focus trap/return and reduced-motion emulation"
+        if not missing else "missing: " + ", ".join(missing),
+    )
+
+
+def verify_accessibility(report: Report) -> None:
+    check_accessibility_reduced_motion(report)
+    check_accessibility_semantics(report)
+    check_accessibility_lightbox_focus(report)
+    check_review_metrics_coverage(report)
+    check_review_accessibility_coverage(report)
+
+
 def check_gallery_font(report: Report) -> None:
     """The gallery text font is a tracked, pinned development fixture."""
     rel = PINNED_FONT.relative_to(ROOT).as_posix()
@@ -5445,6 +5674,9 @@ def main() -> int:
 
     print("\n[lighting seam]")
     verify_lighting(report, metrics)
+
+    print("\n[accessibility seam]")
+    verify_accessibility(report)
 
     print("\n[portability seam]")
     verify_portability(report)
