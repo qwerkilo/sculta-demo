@@ -34,7 +34,11 @@ def data_uri(path: Path, mime: str) -> str:
 
 def load_meta(path: Path) -> dict:
     meta = json.loads(path.read_text(encoding="utf-8"))
-    for key in ("parts", "insts", "glb_kb", "glb_compressed_kb", "hotspots", "images"):
+    for key in (
+        "parts", "insts", "glb_kb", "glb_compressed_kb", "glb_ratio_pct",
+        "textures", "uv_primitives", "tile_textures", "sign_textures",
+        "hall_height_m", "side_gate_width_m", "hotspots", "images",
+    ):
         if key not in meta:
             raise SystemExit(f"{path}: missing '{key}'")
     return meta
@@ -101,6 +105,13 @@ html = html.replace("__PART_COUNT__", str(meta["parts"]))
 html = html.replace("__INST_COUNT__", str(meta["insts"]))
 html = html.replace("__GLB_COMPRESSED_KB__", str(glb_kb))
 html = html.replace("__GLB_SOURCE_KB__", str(meta["glb_kb"]))
+html = html.replace("__GLB_RATIO_PCT__", f"{float(meta['glb_ratio_pct']):.1f}")
+html = html.replace("__TEXTURE_COUNT__", str(meta["textures"]))
+html = html.replace("__UV_PRIMITIVE_COUNT__", str(meta["uv_primitives"]))
+html = html.replace("__TILE_TEXTURE_COUNT__", str(meta["tile_textures"]))
+html = html.replace("__SIGN_TEXTURE_COUNT__", str(meta["sign_textures"]))
+html = html.replace("__HALL_HEIGHT__", f"{float(meta['hall_height_m']):.2f}")
+html = html.replace("__SIDE_GATE_WIDTH__", f"{float(meta['side_gate_width_m']):.1f}")
 html = html.replace("__DATE__", meta.get("date") or datetime.date.today().isoformat())
 # Two-pass page size: __PAGE_MB__ is the only replacement target, so unrelated
 # "0.00 MiB" copy can never be rewritten. Probe with a same-width value, measure

@@ -26,6 +26,7 @@
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
+const { chromiumLaunchArgs } = require('./chromium-launch.js');
 
 const metaPath = path.join(__dirname, 'showcase-meta.json');
 let meta = {};
@@ -606,6 +607,18 @@ async function runDesktop(browser, metrics) {
     `source ${expectSourceKb} KB / page ${expectGlbKb} KB; `
       + `meshopt=${/Meshopt/i.test(copy.modelPanel)}`,
   );
+  const ratioPct = Number(meta.glb_ratio_pct).toFixed(1);
+  const hallHeight = Number(meta.hall_height_m).toFixed(2);
+  const sideGateWidth = Number(meta.side_gate_width_m).toFixed(1);
+  const texturePhrase = `${meta.textures} 张/${meta.uv_primitives} 个带 UV primitive`;
+  check(
+    'content-meta-stats',
+    copy.pageText.includes(texturePhrase)
+      && copy.pageText.includes(`约 ${ratioPct}%`)
+      && copy.pageText.includes(hallHeight)
+      && copy.pageText.includes(`${sideGateWidth} m`),
+    `textures="${texturePhrase}", ratio=${ratioPct}%, hall=${hallHeight}, side gate=${sideGateWidth}`,
+  );
   check(
     'content-page-size',
     copy.pageText.includes(`${pageMb} MiB`),
@@ -1146,10 +1159,7 @@ async function main() {
   try {
     browser = await chromium.launch({
       headless: true,
-      args: [
-        '--no-sandbox', '--disable-dev-shm-usage', '--enable-unsafe-swiftshader',
-        ...(process.platform === 'win32' ? ['--use-angle=d3d11', '--ignore-gpu-blocklist'] : []),
-      ],
+      args: chromiumLaunchArgs(),
     });
 
     const desktop = await runDesktop(browser, metrics);

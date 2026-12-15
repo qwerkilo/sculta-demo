@@ -152,7 +152,7 @@ tower_cap = box(4.6, 4.6, 0.4)
 gate_zh = box(26, 0.14, 1.8)
   | align_z0(2.75)
   | move(26, -0.58, 0)
-  | mat("sign_gate_cn", color=(0.94, 0.93, 0.90), roughness=0.7)
+  | mat("sign_gate_cn", color=(1.0, 1.0, 1.0), roughness=0.7)
 
 gate_en = text3d("GUANGDONG WOMENS POLYTECHNIC", height=0.55, depth=0.15)
   | scale(1.6, 1, 1)
@@ -300,14 +300,14 @@ inst(_zong_pier, at=[(0, 10, 0) for i in range(12)],
 _zong_sign_l = box(15.0, 0.20, 2.4)
   | align_z0(25.3)
   | move(0, 38.6, 0)
-  | mat("sign_zong_left_cn", color=(0.94, 0.93, 0.90), roughness=0.7)
+  | mat("sign_zong_left_cn", color=(1.0, 1.0, 1.0), roughness=0.7)
 
 inst(_zong_sign_l, at=[(0, 10, 0)], rot=[(0, 0, 32)])
 
 _zong_sign_r = box(15.0, 0.20, 2.4)
   | align_z0(25.3)
   | move(0, 38.6, 0)
-  | mat("sign_zong_right_cn", color=(0.94, 0.93, 0.90), roughness=0.7)
+  | mat("sign_zong_right_cn", color=(1.0, 1.0, 1.0), roughness=0.7)
 
 inst(_zong_sign_r, at=[(0, 10, 0)], rot=[(0, 0, -32)])
 

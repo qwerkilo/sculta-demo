@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Read the JSON chunk of a binary glTF (.glb) container.
+"""Read and write the JSON/BIN chunks of a binary glTF (.glb) container.
 
-``compress-glb.py`` and ``verify.py`` both need the same header/chunk rules.
-Keeping the magic numbers and validation here stops the two readers drifting
-apart.  ``verify-page.js`` keeps a deliberately short browser-side reader: it
-runs inside the page, only needs the JSON chunk, and is documented at its use
-site instead of importing Python.
+``texture-glb.py``, ``compress-glb.py`` and ``verify.py`` all need the same
+header/chunk rules. Keeping the magic numbers and validation here stops the
+readers/writers drifting apart.  ``verify-page.js`` keeps a deliberately short
+browser-side reader: it runs inside the page, only needs the JSON chunk, and is
+documented at its use site instead of importing Python.
 """
 from __future__ import annotations
 
@@ -26,11 +26,12 @@ class GlbFormatError(ValueError):
     """The file is not a glTF 2.0 GLB with a readable JSON chunk."""
 
 
-def read_glb_json(path: Path) -> dict:
-    """Return the parsed JSON document from *path* without walking the scene.
+def read_glb(path: Path) -> tuple[dict, bytes]:
+    """Return ``(json_document, bin_chunk)`` from *path*.
 
     The full chunk table is validated here (JSON first, an optional BIN second)
-    so callers never re-implement the magic/chunk walk.
+    so callers never re-implement the magic/chunk walk.  A file without a BIN
+    chunk returns ``b""``.
     """
     data = path.read_bytes()
     if len(data) < _JSON_OFFSET:
@@ -61,9 +62,34 @@ def read_glb_json(path: Path) -> dict:
         raise GlbFormatError(f"{path.name}: missing JSON chunk")
     if len(chunks) > 1 and chunks[1][0] != GLB_BIN_CHUNK:
         raise GlbFormatError(f"{path.name}: unexpected second chunk type")
+    if len(chunks) > 2:
+        raise GlbFormatError(f"{path.name}: unexpected extra chunk")
 
     _, json_start, json_end = chunks[0]
     try:
-        return json.loads(data[json_start:json_end].decode("utf-8"))
+        doc = json.loads(data[json_start:json_end].decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise GlbFormatError(f"{path.name}: invalid JSON chunk ({exc})") from exc
+    blob = b""
+    if len(chunks) == 2:
+        _, bin_start, bin_end = chunks[1]
+        blob = data[bin_start:bin_end]
+    return doc, blob
+
+
+def read_glb_json(path: Path) -> dict:
+    """Return the parsed JSON document from *path* without walking the scene."""
+    return read_glb(path)[0]
+
+
+def write_glb(path: Path, doc: dict, blob: bytes = b"") -> None:
+    """Write a deterministic glTF 2.0 GLB with a JSON chunk and optional BIN."""
+    json_bytes = json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    json_bytes += b" " * ((-len(json_bytes)) % 4)
+    bin_padded = blob + b"\0" * ((-len(blob)) % 4)
+    total = 12 + 8 + len(json_bytes) + (8 + len(bin_padded) if bin_padded else 0)
+    out = _HEADER.pack(GLB_MAGIC, 2, total)
+    out += _CHUNK_HEADER.pack(len(json_bytes), GLB_JSON_CHUNK) + json_bytes
+    if bin_padded:
+        out += _CHUNK_HEADER.pack(len(bin_padded), GLB_BIN_CHUNK) + bin_padded
+    path.write_bytes(out)
