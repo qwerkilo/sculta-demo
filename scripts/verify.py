@@ -233,6 +233,9 @@ MAIN_REQUIRED_PARTS = [
     "gym_eave_frame_s", "gym_roof_ribs", "gym_corner_glass", "gym_corner_band",
     "art_glass_strip_e", "art_glass_strip_s", "art_slot_window",
     "art_parapet", "art_coping", "art_roof_ac", "art_tower_glass", "art_tower_band",
+    # ticket 05: projecting white circulation tower + deeper orange facade ribs
+    "art_tower_core", "art_tower_cap", "art_tower_band_side", "art_tower_side_glass",
+    "art_c_panel_rib_s", "art_c_panel_rib_e", "art_c_orange_seam_e",
     "shixun_louver_slats", "shixun_louver_mullion",
     "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
     "shixun_roof_pergola", "shixun_roof_ac",
@@ -2029,6 +2032,107 @@ def verify_a_west(report: Report, glb: dict) -> None:
         )
 
 
+def verify_art_tower(report: Report, glb: dict) -> None:
+    """Ticket 05: projecting white art circulation tower + deeper orange facade.
+
+    The separate white annex and 2-3F glazed truss bridge are deferred because
+    the only photo-supported side (east of the orange main volume) has a 9.0 m
+    strip between the art facade trim (x=-65.0) and road_ns (west edge x=-56.0),
+    closed to the north by the tree-canopy row at y 77..83 and flanked by road
+    lamps at (-59,40) and (-59,80).  The tower stays inside that envelope.
+    """
+    bounds = glb["node_bounds"]
+    mats = glb.get("node_materials", {})
+    parts = (
+        "art_tower_core", "art_tower_cap", "art_tower_glass", "art_tower_band",
+        "art_tower_band_side", "art_tower_side_glass",
+        "art_c_panel_rib_s", "art_c_panel_rib_e", "art_c_orange_seam_e",
+    )
+    missing = missing_parts(bounds, parts)
+    if missing:
+        report.add("model.art_tower", False, "missing: " + ", ".join(missing))
+        return
+
+    art_rect = model_xy_range(glb, "art")
+    tower_rect = model_xy_range(glb, "art_tower_core")
+    core_top = part_top(bounds, "art_tower_core")
+    cap_top = part_top(bounds, "art_tower_cap")
+    coping_top = part_top(bounds, "art_coping")
+    tower_w = tower_rect[1] - tower_rect[0]
+    tower_d = tower_rect[3] - tower_rect[2]
+    tower_ok = (
+        0.4 <= part_bottom(bounds, "art_tower_core") <= 0.7
+        and 26.8 <= core_top <= 29.0
+        and cap_top > core_top
+        and cap_top - coping_top >= 2.0
+        and 3.5 <= tower_w <= 5.0
+        and 2.5 <= tower_d <= 4.0
+        and tower_rect[2] < art_rect[2] - 2.0
+        and art_rect[2] - 0.2 <= tower_rect[3] <= art_rect[2] + 1.0
+        and art_rect[0] <= tower_rect[0] and tower_rect[1] <= art_rect[1] + 1.5
+        and bool(mats.get("art_tower_core", set()) & {"white", "wall_white"})
+        and "white" in mats.get("art_tower_cap", set())
+        and "glass" in mats.get("art_tower_glass", set())
+        and "glass" in mats.get("art_tower_side_glass", set())
+        and "white" in mats.get("art_tower_band", set())
+        and "white" in mats.get("art_tower_band_side", set())
+        and 1.0 <= part_bottom(bounds, "art_tower_glass") <= 2.2
+        and part_top(bounds, "art_tower_glass") >= 23.0
+        and part_top(bounds, "art_tower_band") >= 23.0
+        and "orange" in mats.get("art_c_panel_rib_s", set())
+        and "orange" in mats.get("art_c_panel_rib_e", set())
+        and "wall_seam" in mats.get("art_c_orange_seam_e", set())
+        and part_size(bounds, "art_c_panel_rib_s")[0] >= 20.0
+        and part_size(bounds, "art_c_panel_rib_e")[2] >= 18.0
+        and part_size(bounds, "art_c_orange_seam_e")[2] >= 20.0
+    )
+
+    # New volumes may touch the art body/trim, never roads, neighbours,
+    # trees, lamps, cars or the west gate.  Pre-existing landscape nodes that
+    # already sit inside the art footprint are skipped rather than blamed on
+    # the new facade/tower geometry.
+    def overlaps(a, b) -> bool:
+        return a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
+
+    obstacles = {}
+    for name in (
+        "road_ns", "road_w", "west_drive", "shixun", "teach_3", "parking",
+        "west_beam", "west_pier_1", "west_pier_2", "hall_report",
+        "step_1", "step_2", "step_3", "admin",
+    ):
+        if name in bounds:
+            obstacles[name] = model_xy_range(glb, name)
+    for prefix in ("tree_round_", "tree_pine_", "palm_", "road_lamp_", "plaza_lamp_", "car_"):
+        for name in glb["names"]:
+            if name.startswith(prefix) and name in bounds:
+                obstacles[name] = model_xy_range(glb, name)
+    obstacles = {
+        name: rect for name, rect in obstacles.items()
+        if not overlaps(rect, art_rect)
+    }
+
+    hits = []
+    for part in parts:
+        rect = model_xy_range(glb, part)
+        for obs_name, obs in obstacles.items():
+            if overlaps(rect, obs):
+                hits.append(f"{part}x{obs_name}")
+                break
+    clear_ok = not hits
+    report.add(
+        "model.art_tower",
+        tower_ok and clear_ok,
+        f"tower {tower_w:.1f}x{tower_d:.1f} m projecting south, z "
+        f"{part_bottom(bounds, 'art_tower_core'):.1f}-{cap_top:.1f} "
+        f"(+{cap_top - coping_top:.1f} m above coping); glass to "
+        f"{part_top(bounds, 'art_tower_glass'):.1f}; orange ribs S/E "
+        f"({part_size(bounds, 'art_c_panel_rib_s')[0]:.0f}/"
+        f"{part_size(bounds, 'art_c_panel_rib_e')[2]:.0f} m span) + east floor seam; "
+        f"clear of roads/trees/lamps/cars/neighbours={clear_ok}"
+        + (f" hits: {', '.join(hits[:4])}" if hits else ""),
+    )
+
+
 def verify_shixun_courtyard(report: Report, glb: dict) -> None:
     """Ticket 04: stacked open bridges, round cream columns, readable louvers."""
     bounds = glb["node_bounds"]
@@ -3074,6 +3178,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_a_canteen(report, glb)
             verify_a_gym(report, glb)
             verify_a_west(report, glb)
+            verify_art_tower(report, glb)
             verify_a_gates(report, glb)
             verify_a_landscape(report, glb)
             verify_c_slice(report, glb)
@@ -3089,7 +3194,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.title_compass", "model.a_detail",
                           "model.a_dorm", "model.dorm_corridor",
                           "model.a_canteen", "model.a_gym",
-                          "model.a_west", "model.a_gates", "model.a_landscape",
+                          "model.a_west", "model.art_tower", "model.a_gates", "model.a_landscape",
                           "model.c_detail", "model.corridors", "model.roof_ac",
                           "model.c_dorm", "model.c_canteen", "model.c_gym",
                           "model.c_west", "model.c_gates", "model.c_landscape",
