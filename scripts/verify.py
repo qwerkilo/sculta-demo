@@ -145,7 +145,9 @@ MAIN_REQUIRED_PARTS = [
     "training_center", "training_center_roof", "training_center_bands",
     "training_center_parapet", "training_center_coping",
     "training_center_canopy", "training_center_steps",
-    "training_center_sign", "training_center_sign_chars",
+    "training_center_sign", "training_center_sign_wall",
+    "training_center_rib_w_0", "training_center_bands_n",
+    "training_center_pair_frame_w_0", "training_center_pair_glass_w_0",
     "training_center_roof_tank", "training_center_stair",
     "training_center_win_frame_e_0_0", "training_center_win_frame_w_0_0",
     "training_center_downpipe_0", "training_center_roof_ac_0",
@@ -444,7 +446,9 @@ TRAINING_REQUIRED_PARTS = [
     "training_center_parapet", "training_center_coping",
     "training_center_canopy", "training_center_canopy_glass",
     "training_center_door", "training_center_steps",
-    "training_center_sign", "training_center_sign_chars",
+    "training_center_sign", "training_center_sign_wall",
+    "training_center_rib_w_0", "training_center_bands_n",
+    "training_center_pair_frame_w_0", "training_center_pair_glass_w_0",
     "training_center_roof_tank", "training_center_stair",
     "training_center_win_frame_e_0_0", "training_center_win_frame_w_0_0",
     "training_center_win_glass_e_0_0", "training_center_win_glass_w_0_0",
@@ -2415,6 +2419,8 @@ def verify_training_center(report: Report, glb: dict) -> None:
                    "missing: " + ", ".join(missing[:10]))
         report.add("model.training_center_detail", False,
                    "missing: " + ", ".join(missing[:10]))
+        report.add("model.training_center_signature", False,
+                   "missing: " + ", ".join(missing[:10]))
         return
 
     rect = model_xy_range(glb, "training_center")
@@ -2489,8 +2495,8 @@ def verify_training_center(report: Report, glb: dict) -> None:
         and 3.7 <= part_bottom(bounds, "training_center_canopy") <= 4.3
         and part_top(bounds, "training_center_steps") <= 1.2
         and 2.8 <= part_top(bounds, "training_center_door") <= 3.6
-        and 14.5 <= part_top(bounds, "training_center_sign") <= 15.0
-        and 14.0 <= part_top(bounds, "training_center_sign_chars") <= 14.8
+        and 8.0 <= part_bottom(bounds, "training_center_sign") <= 8.9
+        and 16.0 <= part_top(bounds, "training_center_sign") <= 17.2
         and 25.1 <= part_top(bounds, "training_center_roof_tank") <= 25.8
         and 25.2 <= part_top(bounds, "training_center_stair") <= 26.0
     )
@@ -2506,9 +2512,153 @@ def verify_training_center(report: Report, glb: dict) -> None:
         f"{part_bottom(bounds, 'training_center_canopy'):.1f}/"
         f"{part_top(bounds, 'training_center_steps'):.1f}/"
         f"{part_top(bounds, 'training_center_door'):.1f}, sign "
-        f"{part_top(bounds, 'training_center_sign_chars'):.1f}, tank/stair "
+        f"{part_bottom(bounds, 'training_center_sign'):.1f}.."
+        f"{part_top(bounds, 'training_center_sign'):.1f}, tank/stair "
         f"{part_top(bounds, 'training_center_roof_tank'):.1f}/"
         f"{part_top(bounds, 'training_center_stair'):.1f}",
+    )
+
+    # Ticket 02 signature facade: west long face split into a ribbed south
+    # half, a central blank white sign pier carrying the vertical gold bitmap
+    # sign, and a north half with orange horizontal bands + paired square
+    # windows.  Also verify the canonical GLB embeds the sign texture/material.
+    rib_names = sorted(
+        name for name in glb["names"] if name.startswith("training_center_rib_w_")
+    )
+    rib_ok = len(rib_names) >= 10
+    rib_y0, rib_y1 = math.inf, -math.inf
+    for name in rib_names:
+        rx0, rx1, ry0, ry1 = model_xy_range(glb, name)
+        dims = part_size(bounds, name)
+        rib_y0, rib_y1 = min(rib_y0, ry0), max(rib_y1, ry1)
+        if not (
+            44.2 <= rx0 <= 44.55 and 44.45 <= rx1 <= 45.05
+            and 0.45 <= dims[0] <= 0.75
+            and dims[1] >= 20.0
+            and 0.28 <= dims[2] <= 0.52
+        ):
+            rib_ok = False
+    if not (rib_y0 <= -66.0 and rib_y1 >= -44.0 and rib_y1 <= -42.0):
+        rib_ok = False
+
+    wall_size = part_size(bounds, "training_center_sign_wall")
+    sign_size = part_size(bounds, "training_center_sign")
+    wall_x0, wall_x1, wall_y0, wall_y1 = model_xy_range(
+        glb, "training_center_sign_wall"
+    )
+    sign_x0, sign_x1, sign_y0, sign_y1 = model_xy_range(glb, "training_center_sign")
+    wall_cx = (wall_y0 + wall_y1) / 2
+    sign_cx = (sign_y0 + sign_y1) / 2
+    bay_ok = (
+        0.3 <= wall_size[0] <= 0.8
+        and 20.5 <= wall_size[1] <= 23.0
+        and 3.8 <= wall_size[2] <= 4.8
+        and 44.3 <= wall_x0 <= 44.65
+        and 44.85 <= wall_x1 <= 45.1
+        and abs(wall_cx + 40.0) <= 0.3
+        and 22.2 <= part_top(bounds, "training_center_sign_wall") <= 23.1
+        and 0.08 <= sign_size[0] <= 0.25
+        and 1.4 <= sign_size[2] <= 2.2
+        and 7.5 <= sign_size[1] <= 9.0
+        and sign_x0 <= wall_x0 - 0.05
+        and wall_x0 - 0.15 <= sign_x1 <= wall_x0 + 0.05
+        and abs(sign_cx - wall_cx) <= 0.2
+    )
+
+    bn_x0, bn_x1, bn_y0, bn_y1 = model_xy_range(glb, "training_center_bands_n")
+    bands_n_ok = (
+        3.4 <= part_bottom(bounds, "training_center_bands_n") <= 4.2
+        and part_top(bounds, "training_center_bands_n") >= 18.0
+        and 44.2 <= bn_x0 <= 44.55
+        and bn_x0 < bn_x1 <= 44.75
+        and bn_y0 >= -40.0 and bn_y1 <= -11.5
+        and (bn_y1 - bn_y0) >= 24.0
+    )
+
+    pair_frame = instance_count(glb, "training_center_pair_frame_w")
+    pair_glass = instance_count(glb, "training_center_pair_glass_w")
+    pair_ok = pair_frame >= 12 and pair_glass == pair_frame
+    pair_y_centres = set()
+    for name in glb["names"]:
+        if not name.startswith("training_center_pair_frame_w_"):
+            continue
+        px0, px1, py0, py1 = model_xy_range(glb, name)
+        cy = (py0 + py1) / 2
+        pair_y_centres.add(round(cy, 1))
+        if not (
+            44.6 <= px0 <= 44.85 and px1 <= 45.1 and px1 > 44.9
+            and -38.0 <= cy <= -12.0
+        ):
+            pair_ok = False
+    if len(pair_y_centres) < 4:
+        pair_ok = False
+
+    sign_tex_ok = False
+    sign_tex_detail = "canonical gzwpc.glb missing"
+    try:
+        doc = read_glb_document(ROOT / "gzwpc.glb")
+    except (OSError, GlbError) as exc:
+        sign_tex_detail = str(exc)
+    else:
+        mats = doc.get("materials") or []
+        mat_idx = next(
+            (i for i, material in enumerate(mats)
+             if material.get("name") == "sign_training_vertical"),
+            None,
+        )
+        rib_mat = any(material.get("name") == "rib_orange" for material in mats)
+        tex_name = None
+        alpha_blend = False
+        uv_ok = False
+        if mat_idx is not None:
+            material = mats[mat_idx]
+            alpha_blend = material.get("alphaMode") == "BLEND"
+            pbr = material.get("pbrMetallicRoughness") or {}
+            tex_ref = pbr.get("baseColorTexture") or {}
+            texs = doc.get("textures") or []
+            imgs = doc.get("images") or []
+            ti = tex_ref.get("index")
+            if isinstance(ti, int) and 0 <= ti < len(texs):
+                src = texs[ti].get("source")
+                if isinstance(src, int) and 0 <= src < len(imgs):
+                    tex_name = imgs[src].get("name")
+            nodes = doc.get("nodes") or []
+            meshes = doc.get("meshes") or []
+            for node in nodes:
+                if node.get("name") != "training_center_sign" or "mesh" not in node:
+                    continue
+                mi = node.get("mesh")
+                mesh = meshes[mi] if isinstance(mi, int) and mi < len(meshes) else {}
+                for prim in mesh.get("primitives", []):
+                    if (
+                        prim.get("material") == mat_idx
+                        and "TEXCOORD_0" in (prim.get("attributes") or {})
+                    ):
+                        uv_ok = True
+        sign_tex_ok = (
+            mat_idx is not None
+            and rib_mat
+            and alpha_blend
+            and uv_ok
+            and tex_name == "tex_sign_training_vertical"
+        )
+        sign_tex_detail = (
+            f"sign material={'yes' if mat_idx is not None else 'no'}, "
+            f"rib_orange={'yes' if rib_mat else 'no'}, texture={tex_name}, "
+            f"alpha={'BLEND' if alpha_blend else 'no'}, sign UV={uv_ok}"
+        )
+
+    report.add(
+        "model.training_center_signature",
+        rib_ok and bay_ok and bands_n_ok and pair_ok and sign_tex_ok,
+        f"{len(rib_names)} orange ribs (y {rib_y0:.1f}..{rib_y1:.1f}) on south "
+        f"half; sign pier x {wall_x0:.2f}..{wall_x1:.2f} ({wall_size[2]:.1f} m wide, top "
+        f"{part_top(bounds, 'training_center_sign_wall'):.1f}), sign y center "
+        f"{sign_cx:.1f} z {part_bottom(bounds, 'training_center_sign'):.1f}.."
+        f"{part_top(bounds, 'training_center_sign'):.2f}; north bands y "
+        f"{bn_y0:.1f}..{bn_y1:.1f} top {part_top(bounds, 'training_center_bands_n'):.1f}; "
+        f"{pair_frame}+{pair_glass} paired square window frame/glass at "
+        f"{len(pair_y_centres)} y centres; {sign_tex_detail}",
     )
 
 
