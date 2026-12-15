@@ -4,7 +4,7 @@
 
 **Blocked by:** 01: 验收基线：本地贴图 URL 与第一轮对账
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] 八栋宿舍的位置、U 形组合与朝东庭院不变，保持既有体量高度规则与红带收窄成果。
 - [ ] 长立面出现清晰的外廊投影/阴影线与白色栏板，远看能读出层间外廊节奏。
@@ -12,3 +12,12 @@
 - [ ] 新构件不与庭院树、道路、车辆、路灯或相邻宿舍碰撞。
 - [ ] 外廊与红带节奏有验收守卫；全部生成制品、图集与元数据重建并保持一致。
 - [ ] 完整验收与重建漂移检查通过，真实浏览器中点检宿舍区外观。
+
+## Comments
+
+- Merged `ticket/03-dorms` at `f52ec6d` into `integration/gzwpc-research-photo-refinement` via `--no-ff` merge `795b52d` (no conflicts).
+- Eight dorm long facades: white parapet panels, dark recessed shadow gap/coping, windows densified 7→11 bays at 3.6 m pitch; sills clear parapets. Positions, heights, U-shaped courtyards and red bands untouched; roofs untouched.
+- `python3 scripts/verify.py`: PASS (128 checks).
+- `python3 scripts/rebuild.py --check`: MATCH.
+- Rebuilt stats: 736 parts / 2262 insts / 6068 KB GLB / 6.59 MiB page.
+- Deferred: corridor kit stays on one existing long face per body; no WebGL screenshot separately captured.
