@@ -374,9 +374,9 @@ C_DORM_PARTS = [
     f"dorm_c_{key}_{i}"
     for i in range(8)
     for key in (
-        "stair_tower", "stair_win", "corridor_rail", "band_seam",
-        "wall_seam", "ac", "downpipe", "entry_canopy", "entry_step",
-        "parapet_coping",
+        "stair_tower", "stair_win", "corridor_rail", "corridor_shadow",
+        "corridor_coping", "band_seam", "wall_seam", "ac", "downpipe",
+        "entry_canopy", "entry_step", "parapet_coping",
     )
 ]
 
@@ -708,6 +708,7 @@ def inspect_glb(path: Path) -> dict:
 
     names: list[str] = []
     node_bounds: dict[str, tuple[list[float], list[float]]] = {}
+    node_vertices: dict[str, int] = {}
     global_low = [math.inf, math.inf, math.inf]
     global_high = [-math.inf, -math.inf, -math.inf]
     visited: set[int] = set()
@@ -733,6 +734,7 @@ def inspect_glb(path: Path) -> dict:
             mesh_index = node["mesh"]
             if mesh_index < 0 or mesh_index >= len(meshes):
                 raise GlbError(f"{path.name}: mesh index {mesh_index} out of range")
+            vertex_total = 0
             for primitive in meshes[mesh_index].get("primitives", []):
                 position_index = (primitive.get("attributes") or {}).get("POSITION")
                 if position_index is None or position_index >= len(accessors):
@@ -747,9 +749,11 @@ def inspect_glb(path: Path) -> dict:
                 part_low, part_high = transform_aabb(world, amin, amax)
                 low = [min(low[i], part_low[i]) for i in range(3)]
                 high = [max(high[i], part_high[i]) for i in range(3)]
+                vertex_total += int(accessor.get("count", 0))
 
         if low[0] != math.inf:
             node_bounds[name] = (low, high)
+            node_vertices[name] = vertex_total
             global_low = [min(global_low[i], low[i]) for i in range(3)]
             global_high = [max(global_high[i], high[i]) for i in range(3)]
 
@@ -776,6 +780,7 @@ def inspect_glb(path: Path) -> dict:
         "names": set(names),
         "bbox": (global_low, global_high),
         "node_bounds": node_bounds,
+        "node_vertices": node_vertices,
     }
 
 
@@ -1769,6 +1774,112 @@ def verify_a_dorm(report: Report, glb: dict) -> None:
         )
 
 
+def verify_dorm_facade(report: Report, glb: dict) -> None:
+    """Ticket 03: external-corridor shadow/parapet lines + denser window bays.
+
+    Each of the 8 bodies keeps its plan slot and red-band projection, gains a
+    white external-corridor parapet with a deep dark shadow gap below it and a
+    dark handrail cap, and carries 11 window bays per floor and long face at
+    the 3.6 m floor rhythm.  Raised window sills clear the parapet + cap on
+    every floor, so no window passes through a corridor parapet.  The new
+    corridor parts stay inside the existing red-band projection, so they add
+    no collision with courtyard trees, roads, cars, lamps or neighbouring
+    blocks.
+    """
+    bounds = glb["node_bounds"]
+    vertex_counts = glb.get("node_vertices") or {}
+    required = [
+        f"dorm_c_corridor_{key}_{i}"
+        for i in range(8)
+        for key in ("rail", "shadow", "coping")
+    ]
+    missing = missing_parts(bounds, required)
+    if missing:
+        report.add("model.dorm_corridor", False, "missing: " + ", ".join(missing[:10]))
+        return
+
+    problems: list[str] = []
+    for i in range(8):
+        bx0, bx1, by0, by1 = model_xy_range(glb, f"dorm_body_{i}")
+        rail = bounds[f"dorm_c_corridor_rail_{i}"]
+        shadow = bounds[f"dorm_c_corridor_shadow_{i}"]
+        coping = bounds[f"dorm_c_corridor_coping_{i}"]
+        # White parapet: ground plinth + six 0.90 m panels (old bounds guard kept).
+        rail_bottom = part_bottom(bounds, f"dorm_c_corridor_rail_{i}")
+        rail_top = part_top(bounds, f"dorm_c_corridor_rail_{i}")
+        if not (0.44 <= rail_bottom <= 0.6 and rail_top >= 19.4):
+            problems.append(f"body{i} rail z {rail_bottom:.2f}..{rail_top:.2f}")
+        # Deep dark shadow gap under each white panel, dark cap/handrail above.
+        shadow_bottom = part_bottom(bounds, f"dorm_c_corridor_shadow_{i}")
+        shadow_top = part_top(bounds, f"dorm_c_corridor_shadow_{i}")
+        coping_bottom = part_bottom(bounds, f"dorm_c_corridor_coping_{i}")
+        coping_top = part_top(bounds, f"dorm_c_corridor_coping_{i}")
+        if not (0.55 <= shadow_bottom <= 0.7 and 18.5 <= shadow_top <= 19.0):
+            problems.append(f"body{i} shadow z {shadow_bottom:.2f}..{shadow_top:.2f}")
+        if not (1.6 <= coping_bottom <= 1.72 and 19.55 <= coping_top <= 19.9):
+            problems.append(f"body{i} coping z {coping_bottom:.2f}..{coping_top:.2f}")
+        if not (1.0 <= coping_bottom - shadow_bottom <= 1.1):
+            problems.append(f"body{i} parapet module {coping_bottom - shadow_bottom:.2f}")
+        # Corridor parts sit on the long facade, inside the red-band projection
+        # (body face +/-0.25 m), clear of courtyard trees/roads/neighbours.
+        for label, bounds_pair in (("rail", rail), ("shadow", shadow), ("coping", coping)):
+            low, high = bounds_pair
+            if not (
+                bx0 - 0.25 <= low[0] and high[0] <= bx1 + 0.25
+                and by0 - 0.25 <= -high[2] and -low[2] <= by1 + 0.25
+            ):
+                problems.append(f"body{i} {label} outside facade envelope")
+        rail_y = inner_centre(model_xy_range(glb, f"dorm_c_corridor_rail_{i}"))[1]
+        shadow_y = inner_centre(model_xy_range(glb, f"dorm_c_corridor_shadow_{i}"))[1]
+        coping_y = inner_centre(model_xy_range(glb, f"dorm_c_corridor_coping_{i}"))[1]
+        if abs(rail_y - shadow_y) > 0.1 or abs(rail_y - coping_y) > 0.1:
+            problems.append(f"body{i} corridor kit misaligned with rail")
+        if not (
+            part_size(bounds, f"dorm_c_corridor_rail_{i}")[0] >= 44.5
+            and part_size(bounds, f"dorm_c_corridor_shadow_{i}")[0] >= 44.5
+            and part_size(bounds, f"dorm_c_corridor_coping_{i}")[0] >= 44.5
+            and part_size(bounds, f"dorm_c_corridor_shadow_{i}")[2] <= 0.2
+            and part_size(bounds, f"dorm_c_corridor_coping_{i}")[2] <= 0.2
+        ):
+            problems.append(f"body{i} corridor kit span/depth")
+
+    bay_nodes = 0
+    for i in range(8):
+        for f in range(6):
+            frame = f"dorm_win_frame_{i}_{f}"
+            glass = f"dorm_win_glass_{i}_{f}"
+            if frame not in bounds or glass not in bounds:
+                problems.append(f"missing {frame}/{glass}")
+                continue
+            bay_nodes += 1
+            floor = 3.6 * f
+            # Sill/frame clears the 1.12 m corridor parapet + cap on floor f.
+            if part_bottom(bounds, frame) < 1.74 + floor + 0.02:
+                problems.append(f"{frame} cuts parapet")
+            # Frame top stays below the next 0.62 m red band (z=3.6+floor).
+            if part_top(bounds, frame) > 3.58 + floor:
+                problems.append(f"{frame} overruns band")
+            # 11 bays x 2 faces = 22 frame/glass instances per floor node
+            # (old 7-bay template had 14).  Vertices prove the extra bays;
+            # the node span guard alone cannot tell 7 wide bays from 11 dense ones.
+            if vertex_counts.get(frame, 0) < 22 * 160:
+                problems.append(f"{frame} vertices {vertex_counts.get(frame, 0)}")
+            if vertex_counts.get(glass, 0) < 22 * 20:
+                problems.append(f"{glass} vertices {vertex_counts.get(glass, 0)}")
+
+    width = part_size(bounds, "dorm_win_frame_0_0")[0]
+    if not (36.5 <= width <= 38.5):
+        problems.append(f"bay span {width:.1f} m")
+    ok = bay_nodes == 48 and not problems
+    report.add(
+        "model.dorm_corridor",
+        ok,
+        "8 bodies: white parapet + deep dark shadow gap + dark coping on long facade; "
+        f"11 bays/face/floor (3.6 m pitch) clear parapets; {bay_nodes}/48 floor nodes"
+        + ("; " + "; ".join(problems[:4]) if problems else ""),
+    )
+
+
 def verify_a_canteen(report: Report, glb: dict) -> None:
     """Ticket 02: canteen facade/roof kit (exterior inferred)."""
     bounds = glb["node_bounds"]
@@ -2028,9 +2139,9 @@ def verify_all_c(report: Report, glb: dict) -> None:
     dorm_counts = {
         key: instance_count(glb, f"dorm_c_{key}")
         for key in (
-            "stair_tower", "stair_win", "corridor_rail", "band_seam",
-            "wall_seam", "ac", "downpipe", "entry_canopy", "entry_step",
-            "parapet_coping",
+            "stair_tower", "stair_win", "corridor_rail", "corridor_shadow",
+            "corridor_coping", "band_seam", "wall_seam", "ac", "downpipe",
+            "entry_canopy", "entry_step", "parapet_coping",
         )
     }
     dorm_geom = False
@@ -2851,6 +2962,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)
             verify_a_dorm(report, glb)
+            verify_dorm_facade(report, glb)
             verify_a_canteen(report, glb)
             verify_a_gym(report, glb)
             verify_a_west(report, glb)
@@ -2866,7 +2978,8 @@ def verify_model(report: Report, metrics: dict) -> None:
             report.add("model.landmarks", False, "GLB could not be parsed")
             for check in ("model.greenery", "model.props", "model.landscape",
                           "model.title_compass", "model.a_detail",
-                          "model.a_dorm", "model.a_canteen", "model.a_gym",
+                          "model.a_dorm", "model.dorm_corridor",
+                          "model.a_canteen", "model.a_gym",
                           "model.a_west", "model.a_gates", "model.a_landscape",
                           "model.c_detail", "model.corridors", "model.roof_ac",
                           "model.c_dorm", "model.c_canteen", "model.c_gym",
