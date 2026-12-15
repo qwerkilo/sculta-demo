@@ -243,7 +243,7 @@ MAIN_REQUIRED_PARTS = [
     "shixun_louver_slats", "shixun_louver_mullion",
     "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
     "shixun_roof_pergola", "shixun_roof_ac",
-    "activity_center_sign", "activity_center_sign_chars",
+    "activity_center_sign",
     "activity_center_small_win_0", "activity_center_canopy",
     "activity_center_door", "activity_center_steps",
     "activity_center_parapet", "activity_center_coping",
@@ -2375,7 +2375,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
         "shixun_louver_slats", "shixun_louver_mullion",
         "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
         "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_col",
-        "activity_center_sign", "activity_center_sign_chars",
+        "activity_center_sign",
         "activity_center_small_win_0", "activity_center_canopy",
         "activity_center_door", "activity_center_steps",
         "activity_center_parapet", "activity_center_coping",
@@ -2404,7 +2404,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
             and 0.5 <= part_bottom(bounds, "shixun_bridge_col") <= 0.8
             and 22.0 <= part_top(bounds, "shixun_bridge_col") <= 22.4
             and 7.5 <= part_bottom(bounds, "activity_center_sign") <= 9.0
-            and 15.0 <= part_top(bounds, "activity_center_sign_chars") <= 17.0
+            and 15.0 <= part_top(bounds, "activity_center_sign") <= 16.5
             and part_bottom(bounds, "activity_center_canopy") <= 4.5
             and part_bottom(bounds, "activity_center_steps") <= 0.7
             and 23.7 <= part_top(bounds, "activity_center_parapet") <= 24.1
@@ -2418,7 +2418,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
             f"shixun {shixun_w:.0f}x{shixun_d:.0f} m, slats top {part_top(bounds, 'shixun_louver_slats'):.1f}, "
             f"bridge columns {part_size(bounds, 'shixun_bridge_col')[0]:.1f} m across; training {training_w:.0f}x"
             f"{training_d:.0f} m, {training_win_n} windows, sign top "
-            f"{part_top(bounds, 'activity_center_sign_chars'):.1f}, tank top {part_top(bounds, 'activity_center_roof_tank'):.1f}",
+            f"{part_top(bounds, 'activity_center_sign'):.1f}, tank top {part_top(bounds, 'activity_center_roof_tank'):.1f}",
         )
 
 
@@ -3512,6 +3512,277 @@ def verify_training_center(report: Report, glb: dict) -> None:
     )
 
 
+def verify_public_details(report: Report, glb: dict) -> None:
+    """Ticket 09: plaza ring consistency, restrained side gate and public signs.
+
+    Evidence: the fan plaza has a ~12-15 m central circle in front of the
+    crescent (research/gzwpc-campus-detail.md 3.3); gate.sculta is the same
+    plan rotated 180 deg about the gate (x' = 48 - x, y' = 220 - y), so a gate
+    local (0, 30) ring maps to main (48, 190). The NE side gate is a small
+    service/pedestrian opening from the 2D plan only; its form stays a
+    restrained opening (~6 m wide, ~4 m clear) without invented ornament.
+    The student activity centre is named on the 2D plan ("学生活动中心") and
+    gets a real transparent CJK bitmap sign; its facade/height stays inferred
+    schematic because there is no elevation photo.  Canteens have no exterior
+    sign evidence, so only clearance/massing is guarded.
+    """
+    bounds = glb["node_bounds"]
+    mats = glb.get("node_materials", {})
+
+    def overlaps(a, b):
+        return not (a[1] <= b[0] or b[1] <= a[0] or a[3] <= b[2] or b[3] <= a[2])
+
+    # --- plaza centre ring: main scene matches gate close-up + fan ----------
+    ring_required = ("plaza_center_ring", "plaza_fan", "gate_wall")
+    missing = missing_parts(bounds, ring_required)
+    if missing:
+        report.add("model.plaza_ring", False, "missing: " + ", ".join(missing))
+    else:
+        ring = model_xy_range(glb, "plaza_center_ring")
+        ring_mid = inner_centre(ring)
+        ring_w, _, ring_d = part_size(bounds, "plaza_center_ring")
+        fan = model_xy_range(glb, "plaza_fan")
+        # Same point as gate.sculta local (0, 30) under x'=48-x, y'=220-y.
+        centre_ok = abs(ring_mid[0] - 48.0) <= 0.75 and abs(ring_mid[1] - 190.0) <= 0.75
+        diam_ok = 11.8 <= ring_w <= 15.2 and 11.8 <= ring_d <= 15.2
+        height_ok = 0.69 <= part_bottom(bounds, "plaza_center_ring") <= 0.8
+        inside_fan = (
+            ring[0] >= fan[0] + 0.5 and ring[1] <= fan[1] - 0.5
+            and ring[2] >= fan[2] + 0.5 and ring[3] <= fan[3] - 0.5
+        )
+        hits = []
+        fixed_obstacles = (
+            "gate_wall", "gatehouse_l", "gatehouse_r", "tower_base",
+            "road_drive", "road_north", "road_side", "road_e", "road_w",
+            "road_ew", "road_ns", "road_s", "road_dorm", "road_west",
+        )
+        for name in fixed_obstacles:
+            if name in bounds and overlaps(ring, model_xy_range(glb, name)):
+                hits.append(name)
+        for name in instance_names(glb, ("person_a", "person_b", "car")):
+            if name in bounds and overlaps(ring, model_xy_range(glb, name)):
+                hits.append(name)
+        ok = centre_ok and diam_ok and height_ok and inside_fan and not hits
+        report.add(
+            "model.plaza_ring",
+            ok,
+            f"center ({ring_mid[0]:.1f},{ring_mid[1]:.1f}) "
+            f"(matches gate local (0,30) -> main (48,190)); "
+            f"{ring_w:.1f} m circle inside fan={inside_fan}; z "
+            f"{part_bottom(bounds, 'plaza_center_ring'):.2f}-"
+            f"{part_top(bounds, 'plaza_center_ring'):.2f}; "
+            + (f"overlaps: {', '.join(hits[:5])}" if hits else "clear of gate/roads/people/cars"),
+        )
+
+    # --- NE side gate: restrained service/pedestrian opening --------------
+    side_required = (
+        "side_gate_pier_w", "side_gate_pier_e", "side_gate_beam",
+        "side_gate_cap", "road_side", "north_wall_e", "north_wall_ne",
+        "ground",
+    )
+    missing = missing_parts(bounds, side_required)
+    if missing:
+        report.add("model.side_gate", False, "missing: " + ", ".join(missing))
+    else:
+        piers = sorted(
+            (model_xy_range(glb, "side_gate_pier_w"), model_xy_range(glb, "side_gate_pier_e")),
+            key=lambda rect: (rect[0] + rect[1]) / 2,
+        )
+        west, east = piers
+        opening = east[0] - west[1]
+        beam = model_xy_range(glb, "side_gate_beam")
+        wall_e = model_xy_range(glb, "north_wall_e")
+        wall_ne = model_xy_range(glb, "north_wall_ne")
+        road = model_xy_range(glb, "road_side")
+        clear_height = part_bottom(bounds, "side_gate_beam") - part_top(bounds, "ground")
+        cap_top = part_top(bounds, "side_gate_cap")
+        side_ok = (
+            5.0 <= opening <= 6.5
+            and 3.8 <= clear_height <= 4.6
+            and 5.5 <= cap_top <= 6.2
+            and beam[0] <= west[1] + 0.15
+            and beam[1] >= east[0] - 0.15
+            and abs((west[1] + east[0]) / 2 - 110.0) <= 0.75
+            and abs(west[0] - wall_e[1]) <= 0.4
+            and abs(east[1] - wall_ne[0]) <= 0.4
+            and road[0] >= west[1] - 0.3
+            and road[1] <= east[0] + 0.3
+            and abs((road[0] + road[1]) / 2 - 110.0) <= 0.5
+        )
+        report.add(
+            "model.side_gate",
+            side_ok,
+            f"opening {opening:.1f} m (x {west[1]:.1f}..{east[0]:.1f}), clear "
+            f"height {clear_height:.1f} m, cap top {cap_top:.1f}; piers fill wall "
+            f"gaps x {west[0]:.1f}..{east[1]:.1f}; road_side x "
+            f"{road[0]:.1f}..{road[1]:.1f}; beam spans opening="
+            f"{beam[0] <= west[1] + 0.15 and beam[1] >= east[0] - 0.15}",
+        )
+
+    # --- student activity centre CJK bitmap sign ---------------------------
+    sign_required = (
+        "activity_center", "activity_center_sign", "activity_center_sign_wall",
+    )
+    missing = missing_parts(bounds, sign_required)
+    if missing:
+        report.add("model.activity_sign", False, "missing: " + ", ".join(missing))
+    else:
+        body = model_xy_range(glb, "activity_center")
+        wall = model_xy_range(glb, "activity_center_sign_wall")
+        sign = model_xy_range(glb, "activity_center_sign")
+        sign_w, sign_h, _ = part_size(bounds, "activity_center_sign")
+        wall_mid = inner_centre(wall)
+        sign_mid = inner_centre(sign)
+        geom_ok = (
+            abs(sign_mid[0] - wall_mid[0]) <= 0.2
+            and abs(sign_mid[0] - inner_centre(body)[0]) <= 0.2
+            and 1.3 <= sign_w <= 2.0
+            and 7.0 <= sign_h <= 8.0
+            and 7.5 <= part_bottom(bounds, "activity_center_sign") <= 9.0
+            and 15.0 <= part_top(bounds, "activity_center_sign") <= 16.5
+            and sign[2] <= wall[2] - 0.04            # mounted on south face front
+            and wall[3] <= body[2] + 0.2             # sign wall on south facade
+            and "sign_activity_vertical" in mats.get("activity_center_sign", set())
+            and "activity_center_sign_chars" not in glb["names"]
+        )
+        sign_tex_ok = False
+        sign_tex_detail = "canonical gzwpc.glb missing"
+        try:
+            doc = read_glb_document(ROOT / "gzwpc.glb")
+        except (OSError, GlbError) as exc:
+            sign_tex_detail = str(exc)
+        else:
+            dmats = doc.get("materials") or []
+            mat_idx = next(
+                (i for i, material in enumerate(dmats)
+                 if material.get("name") == "sign_activity_vertical"),
+                None,
+            )
+            tex_name = None
+            alpha_blend = False
+            double_sided = False
+            uv_ok = False
+            if mat_idx is not None:
+                material = dmats[mat_idx]
+                alpha_blend = material.get("alphaMode") == "BLEND"
+                double_sided = bool(material.get("doubleSided"))
+                pbr = material.get("pbrMetallicRoughness") or {}
+                tex_ref = pbr.get("baseColorTexture") or {}
+                texs = doc.get("textures") or []
+                imgs = doc.get("images") or []
+                ti = tex_ref.get("index")
+                if isinstance(ti, int) and 0 <= ti < len(texs):
+                    src = texs[ti].get("source")
+                    if isinstance(src, int) and 0 <= src < len(imgs):
+                        tex_name = imgs[src].get("name")
+                for node in doc.get("nodes") or []:
+                    if node.get("name") != "activity_center_sign" or "mesh" not in node:
+                        continue
+                    meshes = doc.get("meshes") or []
+                    mi = node.get("mesh")
+                    mesh = meshes[mi] if isinstance(mi, int) and mi < len(meshes) else {}
+                    for prim in mesh.get("primitives", []):
+                        if (
+                            prim.get("material") == mat_idx
+                            and "TEXCOORD_0" in (prim.get("attributes") or {})
+                        ):
+                            uv_ok = True
+            sign_tex_ok = (
+                mat_idx is not None and alpha_blend and double_sided and uv_ok
+                and tex_name == "tex_sign_activity_vertical"
+            )
+            sign_tex_detail = (
+                f"material={'yes' if mat_idx is not None else 'no'}, "
+                f"texture={tex_name}, alpha={'BLEND' if alpha_blend else 'no'}, "
+                f"doubleSided={double_sided}, sign UV={uv_ok}"
+            )
+        report.add(
+            "model.activity_sign",
+            geom_ok and sign_tex_ok,
+            f"panel x {sign[0]:.2f}..{sign[1]:.2f} y {sign[2]:.2f}..{sign[3]:.2f} "
+            f"({sign_w:.1f}x{sign_h:.1f} m) z "
+            f"{part_bottom(bounds, 'activity_center_sign'):.1f}.."
+            f"{part_top(bounds, 'activity_center_sign'):.1f} on south face; "
+            f"{sign_tex_detail}",
+        )
+
+    # --- canteen / activity centre clearances (no over-invented massing) ----
+    clear_required = ("activity_center", "canteen", "canteen3", "canteen_wing", "library")
+    missing = missing_parts(bounds, clear_required)
+    if missing:
+        report.add("model.public_clearance", False, "missing: " + ", ".join(missing))
+    else:
+        act = model_xy_range(glb, "activity_center")
+        c_main = model_xy_range(glb, "canteen")
+        c_wing = model_xy_range(glb, "canteen_wing")
+        c3 = model_xy_range(glb, "canteen3")
+        lib = model_xy_range(glb, "library")
+        road_names = (
+            "road_drive", "road_ew", "road_w", "road_e", "road_ns",
+            "road_s", "road_dorm", "road_west", "road_north", "road_side",
+        )
+        road_rects = [(name, model_xy_range(glb, name)) for name in road_names if name in bounds]
+        tree_hits = []
+        for name in instance_names(glb, ("tree_round", "tree_pine", "dorm_court_tree", "palm")):
+            if name not in bounds:
+                continue
+            cx, cy = inner_centre(model_xy_range(glb, name))
+            for label, rect in (
+                ("activity", act), ("canteen", c_main), ("canteen_wing", c_wing),
+                ("canteen3", c3),
+            ):
+                if rect[0] <= cx <= rect[1] and rect[2] <= cy <= rect[3]:
+                    tree_hits.append(f"{name}@{label}")
+        road_hits = []
+        for label, rect in (
+            ("activity", act), ("canteen", c_main), ("canteen_wing", c_wing),
+            ("canteen3", c3),
+        ):
+            for rname, rrect in road_rects:
+                if overlaps(rect, rrect):
+                    road_hits.append(f"{label}x{rname}")
+
+        def gap(a, b):
+            dx = max(0.0, a[0] - b[1], b[0] - a[1])
+            dy = max(0.0, a[2] - b[3], b[2] - a[3])
+            return math.hypot(dx, dy)
+
+        gaps = {
+            "activity-canteen3": gap(act, c3),
+            "activity-library": gap(act, lib),
+            "activity-canteen": gap(act, c_main),
+            "canteen3-library": gap(c3, lib),
+        }
+        gap_ok = (
+            gaps["activity-canteen3"] >= 3.0
+            and gaps["activity-library"] >= 8.0
+            and gaps["activity-canteen"] >= 8.0
+            and gaps["canteen3-library"] >= 8.0
+        )
+        l_w = max(c_main[1], c_wing[1]) - min(c_main[0], c_wing[0])
+        l_d = max(c_main[3], c_wing[3]) - min(c_main[2], c_wing[2])
+        massing_ok = (
+            34.0 <= l_w <= 45.5
+            and 26.0 <= l_d <= 35.5
+            and 8.5 <= part_size(bounds, "canteen")[1] <= 10.0
+            and 19.5 <= part_size(bounds, "activity_center")[0] <= 20.5
+            and 17.5 <= part_size(bounds, "activity_center")[2] <= 18.5
+        )
+        ok = not tree_hits and not road_hits and gap_ok and massing_ok
+        report.add(
+            "model.public_clearance",
+            ok,
+            f"activity {act[0]:.0f}..{act[1]:.0f} x {act[2]:.0f}..{act[3]:.0f} m "
+            f"(schematic/inferred height), canteen L footprint {l_w:.0f}x{l_d:.0f} m "
+            f"2-storey; gaps "
+            + ", ".join(f"{k} {v:.1f}" for k, v in gaps.items())
+            + "; "
+            + (f"tree hits: {', '.join(tree_hits[:3])}" if tree_hits else "clear of trees")
+            + "; "
+            + (f"road hits: {', '.join(road_hits[:3])}" if road_hits else "clear of roads"),
+        )
+
+
 ROOF_AC_SPECS = {
     # Ticket 02: bars rotated to ~33 deg; admin E-W south-west of teach_3.
     # Gap fix: 24 m centre-to-centre (9 m clear between the 15 m bars) so the
@@ -3715,6 +3986,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_all_c(report, glb)
             verify_shixun_courtyard(report, glb)
             verify_training_center(report, glb)
+            verify_public_details(report, glb)
             verify_roof_ac(report, glb)
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
@@ -3730,7 +4002,9 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.c_dorm", "model.c_canteen", "model.c_gym",
                           "model.c_west", "model.c_gates", "model.c_landscape",
                           "model.c_library_hall", "model.shixun_courtyard",
-                          "model.teaching_roofs"):
+                          "model.teaching_roofs", "model.plaza_ring",
+                          "model.side_gate", "model.activity_sign",
+                          "model.public_clearance"):
                 report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------
@@ -3800,6 +4074,20 @@ def gate_closeup_layout(glb: dict) -> tuple[bool, str]:
     hall_mid = inner_centre(hall)
     glass_mid = inner_centre(glass)
     hall_ok, hall_detail = hall_entry_signature(glb, center=(-56.0, 16.0))
+    ring = model_xy_range(glb, "plaza_center_ring") if "plaza_center_ring" in glb["node_bounds"] else (0.0, 0.0, 0.0, 0.0)
+    ring_mid = inner_centre(ring)
+    ring_w, _, ring_d = (part_size(glb["node_bounds"], "plaza_center_ring")
+                         if "plaza_center_ring" in glb["node_bounds"] else (0.0, 0.0, 0.0))
+    # Ticket 09: local (0,30) maps to main (48,190) under x'=48-x, y'=220-y.
+    ring_ok = (
+        "plaza_center_ring" in glb["node_bounds"]
+        and abs(ring_mid[0] - 0.0) <= 0.5
+        and abs(ring_mid[1] - 30.0) <= 0.5
+        and 11.8 <= ring_w <= 15.2
+        and 11.8 <= ring_d <= 15.2
+        and ring[0] >= fan[0] + 0.5 and ring[1] <= fan[1] - 0.5
+        and ring[2] >= fan[2] + 0.5 and ring[3] <= fan[3] - 0.5
+    )
     ok = (
         7.0 <= gate[0] <= 9.0
         and 43.0 <= gate[1] <= 45.0
@@ -3811,12 +4099,16 @@ def gate_closeup_layout(glb: dict) -> tuple[bool, str]:
         and glass_mid[0] < hall_mid[0] + 10.0
         and glass_mid[1] < 20.0
         and hall_ok
+        and ring_ok
     )
     return ok, (
         f"gate wall x {gate[0]:.1f}..{gate[1]:.1f} y {gate_mid[1]:.1f}; "
         f"fan y {fan[2]:.1f}..{fan[3]:.1f}; hall "
         f"({hall_mid[0]:.1f},{hall_mid[1]:.1f}); zong glass "
-        f"({glass_mid[0]:.1f},{glass_mid[1]:.1f}); mirrored hall: {hall_detail}"
+        f"({glass_mid[0]:.1f},{glass_mid[1]:.1f}); ring "
+        f"({ring_mid[0]:.1f},{ring_mid[1]:.1f}) {ring_w:.1f} m -> main "
+        f"({48.0 - ring_mid[0]:.1f},{220.0 - ring_mid[1]:.1f}); "
+        f"mirrored hall: {hall_detail}"
     )
 
 

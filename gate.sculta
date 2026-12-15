@@ -45,6 +45,8 @@ plaza_ring = arc_tube(center=(0, 0, 0), rx=30, rz=30, start=0, end=180, r=0.28)
   | move(0, 8, 0.72)
   | mat("inlay", color=(0.66, 0.50, 0.36), roughness=0.85)
 
+# Ticket 09: same 12 m centre ring as gzwpc.sculta; local (0, 30) maps to
+# main (48, 190) under x'=48-x, y'=220-y.
 plaza_center_ring = cyl(6.0, 0.06, segs=48)
   | align_z0(0.70)
   | move(0, 30, 0)

@@ -112,7 +112,7 @@ road_north = box(252, 8, 0.2)
   | move(6, 214, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
 
-road_side = box(8, 14, 0.2)
+road_side = box(6, 14, 0.2)
   | align_z0(0.45)
   | move(110, 221, 0)
   | mat("road", color=(0.40, 0.40, 0.42), roughness=0.9)
@@ -155,31 +155,34 @@ south_wall = box(256, 0.6, 2.5)
   | move(6, -224, 0)
   | mat("wall_white", color=(1.0, 0.99, 0.96), roughness=0.7)
 
-# side gate (ticket 01): service/pedestrian opening in the NE north wall
-side_gate_pier_w = box(2, 2, 5)
+# side gate (ticket 01; narrowed ticket 09): service/pedestrian opening in
+# the NE north wall.  The 2D plan confirms only the small opening/arrow (no
+# photo), so the form stays a restrained 6 m clear opening (~4.3 m high,
+# simple piers/beam/cap) and the drive is trimmed to match.
+side_gate_pier_w = box(5, 2, 4.3)
   | align_z0(0.5)
-  | move(102, 228, 0)
+  | move(104.5, 228, 0)
   | mat("wall_white", color=(1.0, 0.99, 0.96), roughness=0.7)
 
-side_gate_pier_e = box(2, 2, 5)
+side_gate_pier_e = box(5, 2, 4.3)
   | align_z0(0.5)
-  | move(118, 228, 0)
+  | move(115.5, 228, 0)
   | mat("wall_white", color=(1.0, 0.99, 0.96), roughness=0.7)
 
-side_gate_beam = box(18, 2.2, 1.2)
-  | align_z0(5.0)
+side_gate_beam = box(8, 2.2, 0.9)
+  | align_z0(4.8)
   | move(110, 228, 0)
   | mat("wall_white", color=(1.0, 0.99, 0.96), roughness=0.7)
 
-side_gate_cap = box(18.6, 2.6, 0.3)
-  | align_z0(6.2)
+side_gate_cap = box(8.6, 2.6, 0.3)
+  | align_z0(5.7)
   | move(110, 228, 0)
   | mat("wall_white", color=(1.0, 0.99, 0.96), roughness=0.7)
 
-side_gate_lamp = box(0.3, 0.4, 0.4)
-  | align_z0(4.7)
-  | move(106, 226.6, 0)
-  | add(box(0.3, 0.4, 0.4) | align_z0(4.7) | move(114, 226.6, 0), at=(0, 0, 0))
+side_gate_lamp = box(0.3, 0.4, 0.3)
+  | align_z0(4.2)
+  | move(105.2, 226.8, 0)
+  | add(box(0.3, 0.4, 0.3) | align_z0(4.2) | move(114.8, 226.8, 0), at=(0, 0, 0))
   | mat("lamp", color=(0.96, 0.93, 0.78), roughness=0.4)
 
 # ---------- A-level facade detail kit ----------
@@ -2532,16 +2535,13 @@ activity_center_sign_wall = box(4.2, 0.20, 10.0)
   | move(108, 45.86, 0)
   | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6) | move(-24, 3, 0)
 
+# Ticket 09: the 2D plan labels this building 学生活动中心; the exterior and
+# height stay inferred schematic (no elevation photo).  The old abstract gold
+# blocks are replaced by a transparent vertical CJK bitmap panel (texture-glb).
 activity_center_sign = box(1.6, 0.15, 7.4)
   | align_z0(8.4)
   | move(108, 45.74, 0)
-  | mat("gold", color=(0.78, 0.62, 0.26), metallic=0.35, roughness=0.45) | move(-24, 3, 0)
-
-activity_center_sign_chars = box(1.3, 0.12, 1.3)
-  | align_z0(8.5)
-  | move(108, 45.64, 0)
-  | array(4, (0, 0, 1.9))
-  | mat("gold_dark", color=(0.66, 0.50, 0.20), metallic=0.4, roughness=0.4) | move(-24, 3, 0)
+  | mat("sign_activity_vertical", color=(0.94, 0.93, 0.90), roughness=0.7) | move(-24, 3, 0)
 
 activity_center_canopy = box(7, 3, 0.25)
   | align_z0(4.0)
@@ -5120,10 +5120,13 @@ inst(_plaza_bollard, at=[
 # Plan-supported plaza centre ring, tree grates, three benches, four bins,
 # bollard collars, drainage grates, pond coping, bust/flute plinth cornices and
 # the library planter kerb.  Nothing here claims unverified furniture layouts.
+# Ticket 09: centre the 12 m ring in the fan in front of the crescent at
+# (48, 190) - the same point as gate.sculta local (0, 30) under the
+# x'=48-x, y'=220-y mirror - clear of the gate wall, drive, people and cars.
 plaza_center_ring = cyl(6.0, 0.06, segs=48)
   | align_z0(0.70)
-  | move(0, 140, 0)
-  | mat("inlay", color=(0.66, 0.50, 0.36), roughness=0.85) | move(48, 72, 0)
+  | move(48, 190, 0)
+  | mat("inlay", color=(0.66, 0.50, 0.36), roughness=0.85)
 
 land_tree_grate = pipe(1.5, 1.41, 0.09)
   | align_z0(0.52)
@@ -5323,7 +5326,7 @@ _person_a = cyl(0.55, 3, segs=16)
   | mat("person_a", color=(0.62, 0.35, 0.42), roughness=0.9)
 
 inst(_person_a, at=[
-  (45, 185, 0.2), (50, 178, 0.2), (60, 185, 0.2), (70, 178, 0.2), (55, 165, 0.2), (65, 160, 0.2), (40, 170, 0.2), (75, 170, 0.2), (75, 125, 0.2), (80, 120, 0.2), (100, 120, 0.2), (110, 125, 0.2), (85, 78, 0.2), (52, 90, 0.2), (58, 89, 0.2), (43, 108, 0.2),
+  (39, 183, 0.2), (50, 178, 0.2), (60, 185, 0.2), (70, 178, 0.2), (55, 165, 0.2), (65, 160, 0.2), (40, 170, 0.2), (75, 170, 0.2), (75, 125, 0.2), (80, 120, 0.2), (100, 120, 0.2), (110, 125, 0.2), (85, 78, 0.2), (52, 90, 0.2), (58, 89, 0.2), (43, 108, 0.2),
 ])
 
 _person_b = cyl(0.55, 3, segs=16)
