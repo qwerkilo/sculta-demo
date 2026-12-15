@@ -22,3 +22,11 @@ Merged via `--no-ff` at merge commit `e6a983c02ba99448f1e8483f83cd9965c55c0d89` 
 - Fixes found during review: CJK sign UV mirroring corrected in `scripts/texture-glb.py`; mirrored English text on gate fixed in main scene `gzwpc.sculta` and `gate.sculta` close-up; generated artifacts rebuilt and committed.
 - Docs updated: README, GLOSSARY, requirements design, modeling-research-refinement design doc, ADR 0006, page template (`scripts/showcase-template.html`), and `scripts/showcase-meta.json`.
 - Static sculta render limitation recorded (only geometry + flat-colour materials; bitmap textures and CJK signs visible only in GLB/WebGL); deferred items (e.g. art-building annex land constraint, evidence gaps kept `[V]`/`[I]`/`[?]`) recorded in spec/docs.
+
+
+## Code review
+
+Merged via `--no-ff` at merge commit `b682560618411627a9004cd228e1350175a71a75` (source commit `79ff2a54f584bad84a6f0a74eb3854ab094b839e` -> `79ff2a5` "fix(review): harden texture pipeline, restore gym span and sync docs").
+
+- All Standards/Spec review findings fixed: meta-driven template stats/dims; shared GLB reader/writer; preserved sign material factors; 7 pre-baked sign PNGs in `assets/signs/` (no rebuild font dependency); gym roof/body footprint restored to original 80 m span with corner clearance; staged-GLB texture seam guards and orientation checks for main/close-ups; recalibrated hotspot anchors; committed browser-review script + `docs/browser-evidence/` screenshots/report (18 checks); per-feature evidence-grade table; Windows-only D3D11 flags via `scripts/chromium-launch.js`; `verify.py` dedupe/helpers and membership sets.
+- Final stats: `verify.py` PASS 148 checks; `rebuild.py --check` MATCH; 758 parts / 2262 insts / 6557 KB GLB / 3261 KB compressed / 6.83 MiB page / 7 hotspots / 5 images / 15 textures / 374 UV primitives.
