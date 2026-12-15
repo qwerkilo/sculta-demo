@@ -8,10 +8,10 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // rendered keys/labels/order against the legend and clicks every hotspot.
 const HOTSPOTS = [
   { key: 'gate', label: '北门', pos: [22, 3, -220] },
-  { key: 'plaza', label: '扇形广场', pos: [60, 1, -178] },
+  { key: 'plaza', label: '扇形广场', pos: [48, 1.5, -190] },
   { key: 'library', label: '图书馆', pos: [102, 10, -114] },
-  { key: 'teaching', label: '教学楼群', pos: [3, 10, -68] },
-  { key: 'dorms', label: '宿舍群', pos: [93, 12, 100] },
+  { key: 'teaching', label: '教学楼群', pos: [-3, 10, -78] },
+  { key: 'dorms', label: '宿舍群', pos: [93, 12, 86] },
   { key: 'gym', label: '体育馆 / 泳池', pos: [21, 9, 106] },
   { key: 'track', label: '田径场', pos: [-69, 0.8, 130] }
 ];

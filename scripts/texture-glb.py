@@ -9,19 +9,23 @@ adds the material layer promised by ADR 0006:
   crops, no external material library);
 * every primitive whose material has a pattern gets a box-projected
   TEXCOORD_0 accessor (metres -> UV, scale per material);
-* CJK signs use RGBA transparent textures and full-panel UVs;
-* geometry, node/mesh names and existing base colours are preserved.
+* CJK signs use RGBA transparent textures pre-baked under ``assets/signs/`` and
+  full-panel UVs, so rebuilds are byte-identical on any OS without a CJK font;
+* geometry, node/mesh names and the source material colour factors are
+  preserved unchanged.
 
 Usage:
   python3 scripts/texture-glb.py --input gzwpc.glb --output gzwpc.glb
   python3 scripts/texture-glb.py --input gzwpc.glb          # in place
+
+Regenerate the committed sign PNGs (only needed when sign text/size/colour
+changes; requires a CJK font):
+  python3 scripts/texture-glb.py --regen-signs --font /path/to/font.ttc
 """
 from __future__ import annotations
 
 import argparse
 import io
-import json
-import math
 import os
 import random
 import struct
@@ -30,99 +34,50 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-ROOT = Path(__file__).resolve().parent.parent
+from glb_json import GlbFormatError, read_glb, write_glb
 
-GLB_MAGIC = 0x46546C67
-CHUNK_JSON = 0x4E4F534A
-CHUNK_BIN = 0x004E4942
+ROOT = Path(__file__).resolve().parent.parent
+SIGN_ASSETS = ROOT / "assets" / "signs"
 FLOAT = 5126
 ARRAY_BUFFER = 34962
 
-# material name -> (pattern key, metres per texture repeat)
+# Material name -> pattern family.  UV scale lives in UV_DIVISOR per family;
+# per-material metre values are intentionally not stored here because the
+# shared template meshes carry their own local units.
 TILE_MATERIALS = {
-    "wall_white": 2.2,
-    "tile": 1.8,
-    "dorm_wall": 2.2,
-    "hall_white": 2.2,
-    "stone_white": 2.0,
+    "wall_white", "tile", "dorm_wall", "hall_white", "stone_white",
 }
 PANEL_MATERIALS = {
-    "concrete": 2.6,
-    "wall_gray": 2.6,
-    "wall_seam": 1.2,
-    "stone_grey": 2.4,
-    "planter": 1.8,
-    "black_stone": 1.4,
-    "terrazzo": 1.4,
+    "concrete", "wall_gray", "wall_seam", "stone_grey", "planter",
+    "black_stone", "terrazzo",
 }
 PAINT_MATERIALS = {
-    "white": 2.4,
-    "orange": 2.4,
-    "rib_orange": 2.4,
-    "terra": 2.4,
-    "brick_red": 2.2,
-    "tower_red": 2.2,
-    "tower_blue": 2.2,
-    "tower_green": 2.2,
-    "tower_yellow": 2.2,
-    "dorm_red": 2.2,
-    "maroon": 2.2,
-    "red": 2.2,
-    "flower": 1.6,
-    "flower_bed": 1.6,
-    "court_green": 3.0,
-    "court_red": 3.0,
-    "court_pink": 3.0,
-    "track": 2.2,
-    "cream": 2.4,
-    "gold": 1.4,
-    "gold_dark": 1.4,
+    "white", "orange", "rib_orange", "terra", "brick_red", "tower_red",
+    "tower_blue", "tower_green", "tower_yellow", "dorm_red", "maroon", "red",
+    "flower", "flower_bed", "court_green", "court_red", "court_pink",
+    "track", "cream", "gold", "gold_dark",
 }
 ROOF_MATERIALS = {
-    "roof": 2.4,
-    "roof_rib": 2.4,
-    "roof_circle": 1.6,
-    "metal": 1.6,
-    "steel": 1.6,
-    "louver": 1.4,
-    "win_frame": 1.6,
-    "ac": 1.4,
-    "rail": 1.2,
-    "tank": 1.4,
-    "tank_base": 1.4,
-    "tank_cap": 1.4,
-    "arm": 1.2,
-    "strip": 1.6,
-    "solar": 1.2,
+    "roof", "roof_rib", "roof_circle", "metal", "steel", "louver",
+    "win_frame", "ac", "rail", "tank", "tank_base", "tank_cap", "arm",
+    "strip", "solar",
 }
 PAVING_MATERIALS = {
-    "plaza": 2.6,
-    "deck": 2.4,
-    "inlay": 1.6,
-    "base": 3.0,
-    "line": 1.4,
+    "plaza", "deck", "inlay", "base", "line",
 }
 ASPHALT_MATERIALS = {
-    "road": 4.0,
+    "road",
 }
 GROUND_MATERIALS = {
-    "lawn": 3.2,
-    "field": 3.2,
-    "hedge": 1.4,
-    "tree": 1.4,
-    "pine": 1.4,
-    "palm": 1.4,
-    "lily": 0.8,
+    "lawn", "field", "hedge", "tree", "pine", "palm", "lily",
 }
 WATER_MATERIALS = {
-    "water": 2.4,
-    "pond_water": 2.4,
+    "water", "pond_water",
 }
-# sculta shares a handful of canonical box/cylinder meshes across nodes with
-# different node scales, so one UV accessor cannot encode world metres.  Use
-# the canonical mesh's local units instead: most template boxes span ~20 local
-# units, and each texture already holds several visual repeats.  This keeps the
-# pattern density plausible on both 60 m walls and 0.5 m trim.
+# Patterns are shared across canonical box/cylinder meshes with different
+# local node transforms; use the template mesh's local units instead of world
+# metres.  Most template boxes span ~20 local units and each texture holds
+# several visual repeats, keeping density plausible on 60 m walls and 0.5 m trim.
 UV_DIVISOR = {
     "tile": 1.7,
     "panel": 2.5,
@@ -135,7 +90,7 @@ UV_DIVISOR = {
 }
 
 PATTERN_FOR = {}
-for _pattern, _table in (
+for _pattern, _names in (
     ("tile", TILE_MATERIALS),
     ("panel", PANEL_MATERIALS),
     ("paint", PAINT_MATERIALS),
@@ -145,7 +100,7 @@ for _pattern, _table in (
     ("ground", GROUND_MATERIALS),
     ("water", WATER_MATERIALS),
 ):
-    for _name in _table:
+    for _name in _names:
         PATTERN_FOR[_name] = _pattern
 
 SIGNS = {
@@ -162,7 +117,6 @@ SIGN_MATERIALS = set(SIGNS)
 FONT_CANDIDATES = (
     os.environ.get("SHOWCASE_FONT"),
     r"C:\Windows\Fonts\simsun.ttc",
-    r"C:\Windows\Fonts\simkai.ttf",
     r"C:\Windows\Fonts\msyh.ttc",
     "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
@@ -176,15 +130,18 @@ SIGN_COLORS = {
     "sign_training_vertical": (191, 143, 36, 255),  # gold CJK per 2010 photos
 }
 
-
 def _font_path(explicit: str | None = None) -> str:
     candidates = ((explicit,) if explicit else ()) + FONT_CANDIDATES
     for candidate in candidates:
         if candidate and Path(candidate).is_file():
             return candidate
     raise SystemExit(
-        "texture-glb: no CJK font for sign textures; set SHOWCASE_FONT to a .ttf/.ttc"
+        "texture-glb: no CJK font for sign regeneration; pass --font or set SHOWCASE_FONT"
     )
+
+
+def sign_asset_path(name: str) -> Path:
+    return SIGN_ASSETS / f"tex_{name}.png"
 
 
 def _noise_layer(size: int, cells: int, seed: int) -> Image.Image:
@@ -355,42 +312,32 @@ def make_sign(text: str, mode: str, size: tuple[int, int], font_size: int,
         for ch, cw in zip(text, widths):
             draw.text((x, y), ch, font=font, fill=color)
             x += cw + tracking
-    # Convert straight RGBA to premultiplied? glTF expects straight alpha; PIL is straight.
+    # glTF expects straight alpha; PIL RGBA is straight.
     return _png_bytes(img)
 
 
-def read_glb(path: Path) -> tuple[dict, bytes]:
-    data = path.read_bytes()
-    magic, version, total = struct.unpack_from("<III", data, 0)
-    if magic != GLB_MAGIC or version != 2 or total > len(data):
-        raise SystemExit(f"texture-glb: not a GLB 2.0 file: {path}")
-    off = 12
-    js = None
-    blob = b""
-    while off + 8 <= total:
-        clen, ctype = struct.unpack_from("<II", data, off)
-        payload = data[off + 8:off + 8 + clen]
-        if ctype == CHUNK_JSON:
-            js = json.loads(payload.decode("utf-8"))
-        elif ctype == CHUNK_BIN:
-            blob = payload
-        off += 8 + clen
-    if js is None:
-        raise SystemExit(f"texture-glb: missing JSON chunk in {path}")
-    return js, blob
+def bake_signs(font_path: str, out_dir: Path = SIGN_ASSETS) -> list[Path]:
+    """Regenerate the committed transparent sign PNGs from fixed specs."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for name in sorted(SIGNS):
+        text, mode, size, font_size, tracking = SIGNS[name]
+        png = make_sign(text, mode, size, font_size, tracking, font_path,
+                        SIGN_COLORS.get(name, SIGN_RED))
+        path = out_dir / f"tex_{name}.png"
+        path.write_bytes(png)
+        written.append(path)
+    return written
 
 
-def write_glb(path: Path, js: dict, blob: bytes) -> None:
-    js_bytes = json.dumps(js, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
-    js_pad = (-len(js_bytes)) % 4
-    js_bytes += b" " * js_pad
-    bin_pad = (-len(blob)) % 4
-    blob_padded = blob + b"\0" * bin_pad
-    total = 12 + 8 + len(js_bytes) + 8 + len(blob_padded)
-    out = struct.pack("<III", GLB_MAGIC, 2, total)
-    out += struct.pack("<II", len(js_bytes), CHUNK_JSON) + js_bytes
-    out += struct.pack("<II", len(blob_padded), CHUNK_BIN) + blob_padded
-    path.write_bytes(out)
+def load_sign_png(name: str) -> bytes:
+    path = sign_asset_path(name)
+    if not path.is_file():
+        raise SystemExit(
+            f"texture-glb: missing sign asset {path}; regenerate with "
+            "--regen-signs --font <CJK font>"
+        )
+    return path.read_bytes()
 
 
 def read_accessor_vec3(js: dict, blob: bytes, idx: int) -> tuple[list[tuple[float, float, float]], int, int]:
@@ -478,8 +425,11 @@ def texture_for_primitive(name: str, positions: list[tuple[float, float, float]]
     return uvs
 
 
-def process(src: Path, dst: Path, font_path: str | None = None) -> dict:
-    js, blob = read_glb(src)
+def process(src: Path, dst: Path) -> dict:
+    try:
+        js, blob = read_glb(src)
+    except (OSError, GlbFormatError) as exc:
+        raise SystemExit(f"texture-glb: {exc}") from exc
     mats = js.get("materials", [])
     mat_names = [m.get("name", "") for m in mats]
     present = set(mat_names)
@@ -510,11 +460,8 @@ def process(src: Path, dst: Path, font_path: str | None = None) -> dict:
             js["textures"].append({"name": f"tex_{pat}", "sampler": sampler_idx, "source": img_idx})
             tex_index[pat] = t_idx
     if needed_signs:
-        fp = _font_path(font_path)
         for name in sorted(needed_signs):
-            text, mode, size, font_size, tracking = SIGNS[name]
-            png = make_sign(text, mode, size, font_size, tracking, fp,
-                            SIGN_COLORS.get(name, SIGN_RED))
+            png = load_sign_png(name)
             img_idx = builder.add_image(f"tex_{name}", png)
             t_idx = len(js["textures"])
             js["textures"].append({"name": f"tex_{name}", "sampler": sampler_idx, "source": img_idx})
@@ -523,10 +470,9 @@ def process(src: Path, dst: Path, font_path: str | None = None) -> dict:
     for mat, name in zip(mats, mat_names):
         pbr = mat.setdefault("pbrMetallicRoughness", {})
         if name in SIGN_MATERIALS:
-            pbr["baseColorFactor"] = [1.0, 1.0, 1.0, 1.0]
+            # The source material already carries the white colour factor and
+            # roughness; only wire the transparent bitmap and alpha behaviour.
             pbr["baseColorTexture"] = {"index": tex_index[name]}
-            pbr["metallicFactor"] = 0.0
-            pbr["roughnessFactor"] = 0.65
             mat["alphaMode"] = "BLEND"
             mat["doubleSided"] = True
         elif name in PATTERN_FOR:
@@ -578,16 +524,26 @@ def process(src: Path, dst: Path, font_path: str | None = None) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--input", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=None)
-    parser.add_argument("--font", default=None, help="CJK font for sign textures")
+    parser.add_argument("--regen-signs", action="store_true",
+                        help="regenerate committed assets/signs/*.png from SIGNS")
+    parser.add_argument("--font", default=None,
+                        help="CJK font used only with --regen-signs")
     args = parser.parse_args()
+    if args.regen_signs:
+        font = _font_path(args.font)
+        written = bake_signs(font, SIGN_ASSETS)
+        print(f"[texture] regenerated {len(written)} sign PNGs in {SIGN_ASSETS}")
+        return 0
+    if args.input is None:
+        parser.error("--input is required unless --regen-signs is used")
     src = args.input if args.input.is_absolute() else Path.cwd() / args.input
     dst = (args.output or args.input)
     dst = dst if dst.is_absolute() else Path.cwd() / dst
     if not src.exists():
         raise SystemExit(f"texture-glb: input not found: {src}")
-    info = process(src, dst, args.font)
+    info = process(src, dst)
     print(
         f"[texture] {src.name}: {info['textures']} textures, "
         f"{info['uv_primitives']} UV primitives ({info['sign_primitives']} signs), "

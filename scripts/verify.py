@@ -36,7 +36,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from glb_json import GlbFormatError, read_glb_json
+from glb_json import GlbFormatError, read_glb, read_glb_json
 
 ROOT = Path(__file__).resolve().parent.parent
 VERIFY = ROOT / ".verify"
@@ -62,6 +62,26 @@ MAX_PAGE_BYTES = 10 * 1024 * 1024
 # prefix is stable across meshoptimizer builds and proves the decoder shipped.
 MESHOPT_WASM_MARKER = "b9H79Tebbbe"
 REQUIRED_COMPRESSION = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
+
+# Texture seam contracts: counts come from the final canonical GLBs and are
+# asserted against freshly textured staged exports in verify_model/check_closeup.
+SIGN_MATERIAL_NAMES = (
+    "sign_activity_vertical", "sign_gate_cn", "sign_gym_cn",
+    "sign_library_vertical", "sign_training_vertical",
+    "sign_zong_left_cn", "sign_zong_right_cn",
+)
+SIGN_ASSETS_DIR = ROOT / "assets" / "signs"
+MAIN_TEXTURE_CONTRACT = {
+    "textures": 15,
+    "tile_textures": 8,
+    "sign_textures": 7,
+    "uv_primitives": 374,
+}
+CLOSEUP_TEXTURE_CONTRACT = {
+    "gate": {"textures": 10, "sign_textures": 3, "uv_primitives": 52},
+    "library": {"textures": 7, "sign_textures": 1, "uv_primitives": 41},
+    "teach-closeup": {"textures": 6, "sign_textures": 0, "uv_primitives": 60},
+}
 
 # Ticket 04 page contract: each hotspot anchor in the viewer's three.js frame
 # (x east, y up, z = -north) must land on its zone, named here by the GLB part
@@ -187,8 +207,9 @@ MAIN_REQUIRED_PARTS = [
     # sports (ticket 05): gym wave eave/truss/glass/red base, pool lanes,
     # six track lanes + goals + stand canopy, third court + lines + fitness
     # equipment, and the long low clinic.
-    "gym", "gym_base", "gym_roof", "gym_glass", "gym_ribs",
+    "gym", "gym_base", "gym_roof", "gym_roof_east", "gym_glass", "gym_ribs",
     "gym_fascia_n", "gym_fascia_s", "gym_eave_truss", "gym_truss_top",
+    "gym_truss_top_east",
     "gym_green_band", "gym_steps", "gym_door",
     "pool_deck", "pool_water", "pool_lanes", "pool_start_block", "pool_end_strip",
     "pool_c_gutter", "pool_c_touch_pad", "pool_c_start_rail", "pool_c_ladder",
@@ -821,6 +842,206 @@ def read_glb_document(path: Path) -> dict:
         return read_glb_json(path)
     except GlbFormatError as exc:
         raise GlbError(str(exc)) from exc
+
+
+def rects_overlap(a, b) -> bool:
+    """Strict 2D footprint overlap for (x0, x1, y0, y1) model rectangles."""
+    return a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
+
+
+def rect_gap(a, b) -> float:
+    dx = max(0.0, a[0] - b[1], b[0] - a[1])
+    dy = max(0.0, a[2] - b[3], b[2] - a[3])
+    return math.hypot(dx, dy)
+
+
+def volumes_overlap(glb: dict, a: str, b: str) -> bool:
+    """Strict 3D AABB overlap between two node bounds in the exported GLB."""
+    low_a, high_a = glb["node_bounds"][a]
+    low_b, high_b = glb["node_bounds"][b]
+    return all(
+        low_a[i] < high_b[i] and low_b[i] < high_a[i] for i in range(3)
+    )
+
+
+def read_float_accessor(js: dict, blob: bytes, idx: int, width: int):
+    """Read a FLOAT VEC2/VEC3 accessor as a list of float tuples."""
+    acc = js["accessors"][idx]
+    expected_type = "VEC2" if width == 2 else "VEC3"
+    if acc.get("componentType") != 5126 or acc.get("type") != expected_type:
+        raise GlbError(
+            f"accessor {idx}: expected FLOAT {expected_type}, got "
+            f"{acc.get('componentType')} {acc.get('type')}"
+        )
+    bv = js["bufferViews"][acc["bufferView"]]
+    start = int(bv.get("byteOffset", 0)) + int(acc.get("byteOffset", 0))
+    stride = int(bv.get("byteStride", width * 4))
+    fmt = "<" + "f" * width
+    return [struct.unpack_from(fmt, blob, start + i * stride) for i in range(acc["count"])]
+
+
+def material_texture_uv(doc: dict, material_name: str, node_name: str | None = None) -> dict:
+    """Single sign-material -> texture -> UV lookup shared by sign checks."""
+    mats = doc.get("materials") or []
+    mat_idx = next(
+        (i for i, material in enumerate(mats) if material.get("name") == material_name),
+        None,
+    )
+    info = {
+        "material": material_name,
+        "mat_idx": mat_idx,
+        "texture": None,
+        "factor": None,
+        "metallic": None,
+        "roughness": None,
+        "alpha_blend": False,
+        "double_sided": False,
+        "uv_ok": False,
+    }
+    if mat_idx is None:
+        return info
+    material = mats[mat_idx]
+    pbr = material.get("pbrMetallicRoughness") or {}
+    info["factor"] = pbr.get("baseColorFactor")
+    info["metallic"] = pbr.get("metallicFactor")
+    info["roughness"] = pbr.get("roughnessFactor")
+    info["alpha_blend"] = material.get("alphaMode") == "BLEND"
+    info["double_sided"] = bool(material.get("doubleSided"))
+    texs = doc.get("textures") or []
+    imgs = doc.get("images") or []
+    ti = (pbr.get("baseColorTexture") or {}).get("index")
+    if isinstance(ti, int) and 0 <= ti < len(texs):
+        src = texs[ti].get("source")
+        if isinstance(src, int) and 0 <= src < len(imgs):
+            info["texture"] = imgs[src].get("name")
+    meshes = doc.get("meshes") or []
+    for node in doc.get("nodes") or []:
+        if "mesh" not in node:
+            continue
+        if node_name is not None and node.get("name") != node_name:
+            continue
+        mi = node["mesh"]
+        mesh = meshes[mi] if isinstance(mi, int) and 0 <= mi < len(meshes) else {}
+        for prim in mesh.get("primitives", []):
+            if (
+                prim.get("material") == mat_idx
+                and "TEXCOORD_0" in (prim.get("attributes") or {})
+            ):
+                info["uv_ok"] = True
+    return info
+
+
+def texture_document_stats(doc: dict) -> dict:
+    mats = doc.get("materials") or []
+    mat_names = [str(mat.get("name") or "") for mat in mats]
+    sign_set = set(SIGN_MATERIAL_NAMES)
+    image_names = [str(image.get("name") or "") for image in (doc.get("images") or [])]
+    sign_textures = sum(1 for name in image_names if name.startswith("tex_sign_"))
+    uv_primitives = 0
+    sign_uv_primitives = 0
+    sign_materials_used = set()
+    for mesh in doc.get("meshes") or []:
+        for prim in mesh.get("primitives") or []:
+            attrs = prim.get("attributes") or {}
+            if "TEXCOORD_0" not in attrs:
+                continue
+            uv_primitives += 1
+            mi = prim.get("material")
+            if isinstance(mi, int) and 0 <= mi < len(mat_names) and mat_names[mi] in sign_set:
+                sign_uv_primitives += 1
+                sign_materials_used.add(mat_names[mi])
+    return {
+        "textures": len(doc.get("textures") or []),
+        "images": len(doc.get("images") or []),
+        "tile_textures": len(image_names) - sign_textures,
+        "sign_textures": sign_textures,
+        "uv_primitives": uv_primitives,
+        "sign_uv_primitives": sign_uv_primitives,
+        "image_names": image_names,
+        "sign_materials_used": sorted(sign_materials_used),
+    }
+
+
+def sign_uv_orientation(doc: dict, blob: bytes) -> tuple[bool, int, list[str]]:
+    """Check every vertical sign face maps +u to viewer-right and v to downward.
+
+    For a face with outward normal n=(nx,ny,nz), a viewer looking at the face
+    has right vector r=(nz,0,-nx)/|(nx,nz)|.  Readable CJK text requires u to
+    increase along r and v (top=0) to decrease as world y increases.
+    """
+    mats = doc.get("materials") or []
+    mat_names = [str(mat.get("name") or "") for mat in mats]
+    sign_set = set(SIGN_MATERIAL_NAMES)
+    problems: list[str] = []
+    faces_checked = 0
+    for node in doc.get("nodes") or []:
+        if "mesh" not in node:
+            continue
+        node_name = str(node.get("name") or "?")
+        meshes = doc.get("meshes") or []
+        mi = node["mesh"]
+        mesh = meshes[mi] if isinstance(mi, int) and 0 <= mi < len(meshes) else {}
+        for prim in mesh.get("primitives") or []:
+            mat_idx = prim.get("material")
+            if not (isinstance(mat_idx, int) and 0 <= mat_idx < len(mat_names)):
+                continue
+            if mat_names[mat_idx] not in sign_set:
+                continue
+            attrs = prim.get("attributes") or {}
+            if not all(key in attrs for key in ("POSITION", "NORMAL", "TEXCOORD_0")):
+                problems.append(f"{node_name}: missing POSITION/NORMAL/TEXCOORD_0")
+                continue
+            try:
+                positions = read_float_accessor(doc, blob, attrs["POSITION"], 3)
+                normals = read_float_accessor(doc, blob, attrs["NORMAL"], 3)
+                uvs = read_float_accessor(doc, blob, attrs["TEXCOORD_0"], 2)
+            except (GlbError, KeyError, struct.error) as exc:
+                problems.append(f"{node_name}: {exc}")
+                continue
+            if not (len(positions) == len(normals) == len(uvs)):
+                problems.append(f"{node_name}: vertex/normal/uv count mismatch")
+                continue
+            groups: dict[tuple[float, float, float], list[int]] = {}
+            for i, normal in enumerate(normals):
+                key = tuple(round(v, 2) for v in normal)
+                groups.setdefault(key, []).append(i)
+            node_faces = 0
+            for n, indices in groups.items():
+                nx, ny, nz = n
+                horizontal = math.hypot(nx, nz)
+                if abs(ny) > 0.9 or horizontal < 0.15 or len(indices) < 3:
+                    continue
+                rx, rz = nz / horizontal, -nx / horizontal
+                data = []
+                for i in indices:
+                    x, y, z = positions[i]
+                    u, v = uvs[i]
+                    data.append((u, v, x * rx + z * rz, y))
+                count = len(data)
+                mean_u = sum(d[0] for d in data) / count
+                mean_v = sum(d[1] for d in data) / count
+                mean_s = sum(d[2] for d in data) / count
+                mean_y = sum(d[3] for d in data) / count
+                cov_us = sum((d[0] - mean_u) * (d[2] - mean_s) for d in data)
+                cov_vt = sum((d[1] - mean_v) * (d[3] - mean_y) for d in data)
+                var_u = sum((d[0] - mean_u) ** 2 for d in data)
+                var_v = sum((d[1] - mean_v) ** 2 for d in data)
+                var_s = sum((d[2] - mean_s) ** 2 for d in data)
+                var_y = sum((d[3] - mean_y) ** 2 for d in data)
+                if var_s < 1e-9 or var_y < 1e-9 or var_u < 1e-12 or var_v < 1e-12:
+                    continue
+                corr_u = cov_us / math.sqrt(var_u * var_s)
+                corr_v = cov_vt / math.sqrt(var_v * var_y)
+                faces_checked += 1
+                node_faces += 1
+                if corr_u <= 0.5 or corr_v >= -0.5:
+                    problems.append(
+                        f"{node_name}/{mat_names[mat_idx]} n=({nx:.2f},{ny:.2f},{nz:.2f}): "
+                        f"corr_u={corr_u:.2f} corr_v={corr_v:.2f}"
+                    )
+            if node_faces == 0:
+                problems.append(f"{node_name}: no vertical sign faces found")
+    return not problems, faces_checked, problems
 
 
 def bbox_size(bbox) -> tuple[float, float, float]:
@@ -2182,18 +2403,23 @@ def verify_a_gym(report: Report, glb: dict) -> None:
 
 
 def verify_gym_refinement(report: Report, glb: dict) -> None:
-    """Ticket 07: thin roof/fascia, dense trusses, red-brown ends, projecting bay.
+    """Ticket 07 + review fix: thin roof/fascia, dense trusses, original span.
 
-    The gym keeps its plan position, N-S long axis and height band.  Refined
-    roof, eave, mullion, corner-bay and end-panel footprints stay clear of the
-    training centre north, the pool south and the surrounding roads.
+    Git history (b7df37f^) proves the original gym body was 55 E-W x 70 N-S m
+    and the original roof slab 66 E-W x 80 N-S m; ticket 07 thinned the roof
+    but trimmed its N-S length to 75 m.  This guard restores the 80 m N-S roof
+    span at the original centre with a split NE corner clearing the training
+    centre, keeps the body at 55 x 70 m, and checks refined parts against
+    obstacles by 3D node volume so the 2 m pool-deck overhang at z 17.6 m is
+    not misreported as a solid overlap.
     """
     bounds = glb["node_bounds"]
     verts = glb.get("node_vertices", {})
     mats = glb.get("node_materials", {})
     parts = (
-        "gym", "gym_sign", "gym_roof", "gym_fascia_n", "gym_fascia_s",
-        "gym_truss_top", "gym_truss", "gym_eave_truss",
+        "gym", "gym_sign", "gym_roof", "gym_roof_east",
+        "gym_fascia_n", "gym_fascia_s",
+        "gym_truss_top", "gym_truss_top_east", "gym_truss", "gym_eave_truss",
         "gym_eave_frame_n", "gym_eave_frame_s", "gym_roof_ribs",
         "gym_mullion_diag_l", "gym_mullion_diag_r",
         "gym_louver_band", "gym_louver_slats",
@@ -2216,17 +2442,31 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         and 15.8 <= part_size(bounds, "gym")[1] <= 16.2
     )
 
-    # Thin roof slab + thin wave fascia (thickness normal to the eave is dx;
-    # the vertical span still carries the five-segment eave wave).
+    # Thin roof slabs: main 55.5 E-W x 80 N-S + 10.5 E-W x 78 N-S east strip
+    # (combined 66 x 80 m at the original centre; only the 10.5 x 2 m NE
+    # overhang corner at the training-centre face is absent).  The wave fascia
+    # stays thin: east 78 m (stops at the training face), west 80 m.
     roof_size = part_size(bounds, "gym_roof")
+    east_roof_size = part_size(bounds, "gym_roof_east")
+    roof_union = _union_rect(glb, ["gym_roof", "gym_roof_east"]) or (0.0, 0.0, 0.0, 0.0)
+    roof_span_ew = roof_union[1] - roof_union[0]
+    roof_span_ns = roof_union[3] - roof_union[2]
     fascia_n = part_size(bounds, "gym_fascia_n")
     fascia_s = part_size(bounds, "gym_fascia_s")
     roof_ok = (
         0.20 <= roof_size[1] <= 0.50
+        and 0.20 <= east_roof_size[1] <= 0.50
         and 17.7 <= part_top(bounds, "gym_roof") <= 18.3
+        and 17.7 <= part_top(bounds, "gym_roof_east") <= 18.3
+        and abs(roof_size[2] - 80.0) <= 0.1
+        and abs(east_roof_size[2] - 78.0) <= 0.1
+        and abs(roof_span_ew - 66.0) <= 0.1
+        and abs(roof_span_ns - 80.0) <= 0.1
+        and "roof" in mats.get("gym_roof", set())
+        and "roof" in mats.get("gym_roof_east", set())
         and fascia_n[0] <= 0.60 and fascia_s[0] <= 0.60
         and 1.50 <= fascia_n[1] <= 2.20 and 1.50 <= fascia_s[1] <= 2.20
-        and fascia_n[2] >= 70.0 and fascia_s[2] >= 70.0
+        and 77.9 <= fascia_n[2] <= 80.1 and 79.5 <= fascia_s[2] <= 80.1
         and verts.get("gym_fascia_n", 0) >= 5 * 24
         and verts.get("gym_fascia_s", 0) >= 5 * 24
         and "white" in mats.get("gym_fascia_n", set())
@@ -2254,8 +2494,13 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         and eave_diag_count >= 30
         and "white" in mats.get("gym_eave_truss", set())
         and 1.50 <= part_size(bounds, "gym_truss_top")[1] <= 2.10
+        and 1.50 <= part_size(bounds, "gym_truss_top_east")[1] <= 2.10
+        and abs(part_size(bounds, "gym_truss_top")[2] - 80.0) <= 0.1
+        and abs(part_size(bounds, "gym_truss_top_east")[2] - 78.0) <= 0.1
         and 20.5 <= part_top(bounds, "gym_truss_top") <= 21.1
+        and 20.5 <= part_top(bounds, "gym_truss_top_east") <= 21.1
         and "white" in mats.get("gym_truss_top", set())
+        and "white" in mats.get("gym_truss_top_east", set())
     )
 
     diag_l_count = round(verts.get("gym_mullion_diag_l", 0) / 24.0)
@@ -2322,8 +2567,8 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         if name in bounds:
             obstacles[name] = model_xy_range(glb, name)
     refined = (
-        "gym_roof", "gym_fascia_n", "gym_fascia_s",
-        "gym_truss_top", "gym_truss", "gym_eave_truss",
+        "gym_roof", "gym_roof_east", "gym_fascia_n", "gym_fascia_s",
+        "gym_truss_top", "gym_truss_top_east", "gym_truss", "gym_eave_truss",
         "gym_eave_frame_n", "gym_eave_frame_s", "gym_roof_ribs",
         "gym_mullion_diag_l", "gym_mullion_diag_r",
         "gym_louver_band", "gym_louver_slats",
@@ -2331,15 +2576,13 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         "gym_corner_glass", "gym_corner_band",
         "gym_end_panel_n", "gym_end_panel_s",
     )
-
-    def overlaps(a, b) -> bool:
-        return a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
-
     hits = []
     for part in refined:
-        rect = model_xy_range(glb, part)
-        for obs_name, obs in obstacles.items():
-            if overlaps(rect, obs):
+        if part not in bounds:
+            hits.append(f"{part}xmissing")
+            continue
+        for obs_name in obstacles:
+            if volumes_overlap(glb, part, obs_name):
                 hits.append(f"{part}x{obs_name}")
                 break
     clear_ok = not hits
@@ -2349,8 +2592,11 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         and corner_ok and sign_ok and clear_ok
     )
     detail = (
-        f"gym {gym_w:.0f}x{gym_d:.0f} m at ({gym_cx:.1f},{gym_cy:.1f}); "
-        f"roof {roof_size[1]:.2f} m / fascia {fascia_n[0]:.2f} m; "
+        f"body {gym_w:.0f}x{gym_d:.0f} m at ({gym_cx:.1f},{gym_cy:.1f}); "
+        f"roof {roof_span_ew:.1f}x{roof_span_ns:.1f} m "
+        f"(main {roof_size[0]:.1f} E-W + east {east_roof_size[0]:.1f} E-W, "
+        f"{roof_size[1]:.2f} m thick, NE notch clears training face); "
+        f"fascia E{ fascia_n[2]:.1f}/W{fascia_s[2]:.1f} m, {fascia_n[0]:.2f} m deep; "
         f"{truss_n} trusses @ {truss_pitch:.1f} m, eave frames "
         f"{frame_n_count}/{frame_s_count} @ {frame_n_pitch:.1f} m, "
         f"{eave_diag_count} eave diagonals; diag mullions "
@@ -2358,7 +2604,7 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         f"corner bay projects E+{corner_rect[1] - gym_rect[1]:.1f} "
         f"S{gym_rect[2] - corner_rect[2]:.1f} m; brick-red end panels "
         f"{n_rect[1] - n_rect[0]:.0f}/{s_rect[1] - s_rect[0]:.0f} m; "
-        f"clear of training/pool/roads={clear_ok}"
+        f"no 3D volume overlap with training/pool/roads={clear_ok}"
         + (f" hits: {', '.join(hits[:4])}" if hits else "")
     )
     report.add("model.gym_refinement", ok, detail)
@@ -2481,9 +2727,6 @@ def verify_art_tower(report: Report, glb: dict) -> None:
     # trees, lamps, cars or the west gate.  Pre-existing landscape nodes that
     # already sit inside the art footprint are skipped rather than blamed on
     # the new facade/tower geometry.
-    def overlaps(a, b) -> bool:
-        return a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
-
     obstacles = {}
     for name in (
         "road_ns", "road_w", "west_drive", "shixun", "teach_3", "parking",
@@ -2498,14 +2741,14 @@ def verify_art_tower(report: Report, glb: dict) -> None:
                 obstacles[name] = model_xy_range(glb, name)
     obstacles = {
         name: rect for name, rect in obstacles.items()
-        if not overlaps(rect, art_rect)
+        if not rects_overlap(rect, art_rect)
     }
 
     hits = []
     for part in parts:
         rect = model_xy_range(glb, part)
         for obs_name, obs in obstacles.items():
-            if overlaps(rect, obs):
+            if rects_overlap(rect, obs):
                 hits.append(f"{part}x{obs_name}")
                 break
     clear_ok = not hits
@@ -3254,7 +3497,7 @@ def verify_teaching_roofs(report: Report, glb: dict) -> None:
     report.add("model.teaching_roofs", ok, detail)
 
 
-def verify_training_center(report: Report, glb: dict) -> None:
+def verify_training_center(report: Report, glb: dict, doc: dict) -> None:
     """Ticket 08: training centre west of the dorm row, not the activity centre.
 
     The official 3D map labels a separate six-storey training centre next to
@@ -3284,18 +3527,13 @@ def verify_training_center(report: Report, glb: dict) -> None:
     activity_mid = inner_centre(activity_rect)
     library_mid = _rect_centre(glb, "library")
 
-    def gap(a, b):
-        dx = max(0.0, a[0] - b[1], b[0] - a[1])
-        dy = max(0.0, a[2] - b[3], b[2] - a[3])
-        return math.hypot(dx, dy)
-
-    canteen_gap = gap(rect, canteen_rect)
+    canteen_gap = rect_gap(rect, canteen_rect)
     # 蕙园 pair = dorm bodies 5/6 (y -42/-6).
     hui_bodies = [
         model_xy_range(glb, f"dorm_body_{i}")
         for i in (5, 6) if f"dorm_body_{i}" in bounds
     ]
-    hui_gap = min((gap(rect, body) for body in hui_bodies), default=math.inf)
+    hui_gap = min((rect_gap(rect, body) for body in hui_bodies), default=math.inf)
     west = not dorm_missing and rect[1] <= dorm_rect[0] - 6.0
     long_ns = depth >= 2.2 * width
     in_target = (
@@ -3443,60 +3681,26 @@ def verify_training_center(report: Report, glb: dict) -> None:
     if len(pair_y_centres) < 4:
         pair_ok = False
 
-    sign_tex_ok = False
-    sign_tex_detail = "canonical gzwpc.glb missing"
-    try:
-        doc = read_glb_document(ROOT / "gzwpc.glb")
-    except (OSError, GlbError) as exc:
-        sign_tex_detail = str(exc)
-    else:
-        mats = doc.get("materials") or []
-        mat_idx = next(
-            (i for i, material in enumerate(mats)
-             if material.get("name") == "sign_training_vertical"),
-            None,
-        )
-        rib_mat = any(material.get("name") == "rib_orange" for material in mats)
-        tex_name = None
-        alpha_blend = False
-        uv_ok = False
-        if mat_idx is not None:
-            material = mats[mat_idx]
-            alpha_blend = material.get("alphaMode") == "BLEND"
-            pbr = material.get("pbrMetallicRoughness") or {}
-            tex_ref = pbr.get("baseColorTexture") or {}
-            texs = doc.get("textures") or []
-            imgs = doc.get("images") or []
-            ti = tex_ref.get("index")
-            if isinstance(ti, int) and 0 <= ti < len(texs):
-                src = texs[ti].get("source")
-                if isinstance(src, int) and 0 <= src < len(imgs):
-                    tex_name = imgs[src].get("name")
-            nodes = doc.get("nodes") or []
-            meshes = doc.get("meshes") or []
-            for node in nodes:
-                if node.get("name") != "training_center_sign" or "mesh" not in node:
-                    continue
-                mi = node.get("mesh")
-                mesh = meshes[mi] if isinstance(mi, int) and mi < len(meshes) else {}
-                for prim in mesh.get("primitives", []):
-                    if (
-                        prim.get("material") == mat_idx
-                        and "TEXCOORD_0" in (prim.get("attributes") or {})
-                    ):
-                        uv_ok = True
-        sign_tex_ok = (
-            mat_idx is not None
-            and rib_mat
-            and alpha_blend
-            and uv_ok
-            and tex_name == "tex_sign_training_vertical"
-        )
-        sign_tex_detail = (
-            f"sign material={'yes' if mat_idx is not None else 'no'}, "
-            f"rib_orange={'yes' if rib_mat else 'no'}, texture={tex_name}, "
-            f"alpha={'BLEND' if alpha_blend else 'no'}, sign UV={uv_ok}"
-        )
+    mats = doc.get("materials") or []
+    rib_mat = any(material.get("name") == "rib_orange" for material in mats)
+    texture_info = material_texture_uv(
+        doc, "sign_training_vertical", "training_center_sign"
+    )
+    tex_name = texture_info["texture"]
+    alpha_blend = texture_info["alpha_blend"]
+    uv_ok = texture_info["uv_ok"]
+    sign_tex_ok = (
+        texture_info["mat_idx"] is not None
+        and rib_mat
+        and alpha_blend
+        and uv_ok
+        and tex_name == "tex_sign_training_vertical"
+    )
+    sign_tex_detail = (
+        f"sign material={'yes' if texture_info['mat_idx'] is not None else 'no'}, "
+        f"rib_orange={'yes' if rib_mat else 'no'}, texture={tex_name}, "
+        f"alpha={'BLEND' if alpha_blend else 'no'}, sign UV={uv_ok}"
+    )
 
     report.add(
         "model.training_center_signature",
@@ -3512,7 +3716,7 @@ def verify_training_center(report: Report, glb: dict) -> None:
     )
 
 
-def verify_public_details(report: Report, glb: dict) -> None:
+def verify_public_details(report: Report, glb: dict, doc: dict) -> None:
     """Ticket 09: plaza ring consistency, restrained side gate and public signs.
 
     Evidence: the fan plaza has a ~12-15 m central circle in front of the
@@ -3528,9 +3732,6 @@ def verify_public_details(report: Report, glb: dict) -> None:
     """
     bounds = glb["node_bounds"]
     mats = glb.get("node_materials", {})
-
-    def overlaps(a, b):
-        return not (a[1] <= b[0] or b[1] <= a[0] or a[3] <= b[2] or b[3] <= a[2])
 
     # --- plaza centre ring: main scene matches gate close-up + fan ----------
     ring_required = ("plaza_center_ring", "plaza_fan", "gate_wall")
@@ -3557,10 +3758,10 @@ def verify_public_details(report: Report, glb: dict) -> None:
             "road_ew", "road_ns", "road_s", "road_dorm", "road_west",
         )
         for name in fixed_obstacles:
-            if name in bounds and overlaps(ring, model_xy_range(glb, name)):
+            if name in bounds and rects_overlap(ring, model_xy_range(glb, name)):
                 hits.append(name)
         for name in instance_names(glb, ("person_a", "person_b", "car")):
-            if name in bounds and overlaps(ring, model_xy_range(glb, name)):
+            if name in bounds and rects_overlap(ring, model_xy_range(glb, name)):
                 hits.append(name)
         ok = centre_ok and diam_ok and height_ok and inside_fan and not hits
         report.add(
@@ -3645,57 +3846,23 @@ def verify_public_details(report: Report, glb: dict) -> None:
             and "sign_activity_vertical" in mats.get("activity_center_sign", set())
             and "activity_center_sign_chars" not in glb["names"]
         )
-        sign_tex_ok = False
-        sign_tex_detail = "canonical gzwpc.glb missing"
-        try:
-            doc = read_glb_document(ROOT / "gzwpc.glb")
-        except (OSError, GlbError) as exc:
-            sign_tex_detail = str(exc)
-        else:
-            dmats = doc.get("materials") or []
-            mat_idx = next(
-                (i for i, material in enumerate(dmats)
-                 if material.get("name") == "sign_activity_vertical"),
-                None,
-            )
-            tex_name = None
-            alpha_blend = False
-            double_sided = False
-            uv_ok = False
-            if mat_idx is not None:
-                material = dmats[mat_idx]
-                alpha_blend = material.get("alphaMode") == "BLEND"
-                double_sided = bool(material.get("doubleSided"))
-                pbr = material.get("pbrMetallicRoughness") or {}
-                tex_ref = pbr.get("baseColorTexture") or {}
-                texs = doc.get("textures") or []
-                imgs = doc.get("images") or []
-                ti = tex_ref.get("index")
-                if isinstance(ti, int) and 0 <= ti < len(texs):
-                    src = texs[ti].get("source")
-                    if isinstance(src, int) and 0 <= src < len(imgs):
-                        tex_name = imgs[src].get("name")
-                for node in doc.get("nodes") or []:
-                    if node.get("name") != "activity_center_sign" or "mesh" not in node:
-                        continue
-                    meshes = doc.get("meshes") or []
-                    mi = node.get("mesh")
-                    mesh = meshes[mi] if isinstance(mi, int) and mi < len(meshes) else {}
-                    for prim in mesh.get("primitives", []):
-                        if (
-                            prim.get("material") == mat_idx
-                            and "TEXCOORD_0" in (prim.get("attributes") or {})
-                        ):
-                            uv_ok = True
-            sign_tex_ok = (
-                mat_idx is not None and alpha_blend and double_sided and uv_ok
-                and tex_name == "tex_sign_activity_vertical"
-            )
-            sign_tex_detail = (
-                f"material={'yes' if mat_idx is not None else 'no'}, "
-                f"texture={tex_name}, alpha={'BLEND' if alpha_blend else 'no'}, "
-                f"doubleSided={double_sided}, sign UV={uv_ok}"
-            )
+        texture_info = material_texture_uv(
+            doc, "sign_activity_vertical", "activity_center_sign"
+        )
+        tex_name = texture_info["texture"]
+        alpha_blend = texture_info["alpha_blend"]
+        double_sided = texture_info["double_sided"]
+        uv_ok = texture_info["uv_ok"]
+        sign_tex_ok = (
+            texture_info["mat_idx"] is not None
+            and alpha_blend and double_sided and uv_ok
+            and tex_name == "tex_sign_activity_vertical"
+        )
+        sign_tex_detail = (
+            f"material={'yes' if texture_info['mat_idx'] is not None else 'no'}, "
+            f"texture={tex_name}, alpha={'BLEND' if alpha_blend else 'no'}, "
+            f"doubleSided={double_sided}, sign UV={uv_ok}"
+        )
         report.add(
             "model.activity_sign",
             geom_ok and sign_tex_ok,
@@ -3739,19 +3906,14 @@ def verify_public_details(report: Report, glb: dict) -> None:
             ("canteen3", c3),
         ):
             for rname, rrect in road_rects:
-                if overlaps(rect, rrect):
+                if rects_overlap(rect, rrect):
                     road_hits.append(f"{label}x{rname}")
 
-        def gap(a, b):
-            dx = max(0.0, a[0] - b[1], b[0] - a[1])
-            dy = max(0.0, a[2] - b[3], b[2] - a[3])
-            return math.hypot(dx, dy)
-
         gaps = {
-            "activity-canteen3": gap(act, c3),
-            "activity-library": gap(act, lib),
-            "activity-canteen": gap(act, c_main),
-            "canteen3-library": gap(c3, lib),
+            "activity-canteen3": rect_gap(act, c3),
+            "activity-library": rect_gap(act, lib),
+            "activity-canteen": rect_gap(act, c_main),
+            "canteen3-library": rect_gap(c3, lib),
         }
         gap_ok = (
             gaps["activity-canteen3"] >= 3.0
@@ -3836,6 +3998,153 @@ def verify_roof_ac(report: Report, glb: dict) -> None:
         if not issues
         else "; ".join(issues[:6]),
     )
+
+def _material_factors(material: dict) -> tuple:
+    pbr = material.get("pbrMetallicRoughness") or {}
+    return (
+        pbr.get("baseColorFactor"),
+        pbr.get("metallicFactor"),
+        pbr.get("roughnessFactor"),
+    )
+
+
+def verify_texture_contract(
+    report: Report,
+    metrics: dict,
+    raw_doc: dict | None,
+    doc: dict,
+    blob: bytes,
+) -> None:
+    """Texture seam: counts/UV, preserved factors, baked assets, sign UVs."""
+    stats = texture_document_stats(doc)
+    metrics["textures"] = stats["textures"]
+    metrics["uv_primitives"] = stats["uv_primitives"]
+    image_names = set(stats["image_names"])
+    expected_sign_images = {f"tex_{name}" for name in SIGN_MATERIAL_NAMES}
+    expected_tile_images = {
+        "tex_asphalt", "tex_ground", "tex_paint", "tex_panel",
+        "tex_paving", "tex_roof", "tex_tile", "tex_water",
+    }
+    counts_ok = (
+        stats["textures"] == MAIN_TEXTURE_CONTRACT["textures"]
+        and stats["images"] == stats["textures"]
+        and stats["tile_textures"] == MAIN_TEXTURE_CONTRACT["tile_textures"]
+        and stats["sign_textures"] == MAIN_TEXTURE_CONTRACT["sign_textures"]
+        and stats["uv_primitives"] == MAIN_TEXTURE_CONTRACT["uv_primitives"]
+        and stats["sign_uv_primitives"] == MAIN_TEXTURE_CONTRACT["sign_textures"]
+        and expected_sign_images <= image_names
+        and expected_tile_images <= image_names
+    )
+    report.add(
+        "model.textures",
+        counts_ok,
+        f"{stats['textures']} textures ({stats['tile_textures']} tile + "
+        f"{stats['sign_textures']} sign), {stats['uv_primitives']} UV primitives "
+        f"({stats['sign_uv_primitives']} sign); expected "
+        f"{MAIN_TEXTURE_CONTRACT['textures']}/"
+        f"{MAIN_TEXTURE_CONTRACT['uv_primitives']}",
+    )
+
+    factor_problems: list[str] = []
+    if raw_doc is None:
+        factor_problems.append("raw sculta export unavailable")
+    else:
+        # sculta may emit several materials with the same name and different
+        # factors, so compare by index/order rather than collapsing by name.
+        raw_mats = raw_doc.get("materials") or []
+        tex_mats = doc.get("materials") or []
+        if len(raw_mats) != len(tex_mats):
+            factor_problems.append(
+                f"material count {len(raw_mats)} -> {len(tex_mats)}"
+            )
+        else:
+            for index, (raw, material) in enumerate(zip(raw_mats, tex_mats)):
+                name = str(material.get("name") or "")
+                if str(raw.get("name") or "") != name:
+                    factor_problems.append(
+                        f"material {index}: name {raw.get('name')} -> {name}"
+                    )
+                    continue
+                if _material_factors(material) != _material_factors(raw):
+                    factor_problems.append(
+                        f"{name}#{index}: {_material_factors(raw)} -> "
+                        f"{_material_factors(material)}"
+                    )
+        for material in tex_mats:
+            name = str(material.get("name") or "")
+            if name in SIGN_MATERIAL_NAMES:
+                pbr = material.get("pbrMetallicRoughness") or {}
+                factor = pbr.get("baseColorFactor")
+                if factor is not None and any(
+                    abs(float(v) - 1.0) > 1e-6 for v in factor[:3]
+                ):
+                    factor_problems.append(f"{name}: factor {factor} not white")
+    report.add(
+        "model.material_factors",
+        not factor_problems,
+        "all source baseColorFactor/metallic/roughness preserved; 7 sign "
+        "materials carry white factors"
+        if not factor_problems
+        else "; ".join(factor_problems[:6]),
+    )
+
+    asset_problems: list[str] = []
+    images = {str(image.get("name") or ""): image for image in doc.get("images") or []}
+    buffer_views = doc.get("bufferViews") or []
+    for material_name in SIGN_MATERIAL_NAMES:
+        image_name = f"tex_{material_name}"
+        asset_path = SIGN_ASSETS_DIR / f"{image_name}.png"
+        if not asset_path.is_file():
+            asset_problems.append(f"{image_name}.png missing asset")
+            continue
+        image = images.get(image_name)
+        if image is None:
+            asset_problems.append(f"{image_name} not embedded")
+            continue
+        bv_idx = image.get("bufferView")
+        if not isinstance(bv_idx, int) or not (0 <= bv_idx < len(buffer_views)):
+            asset_problems.append(f"{image_name} bad bufferView")
+            continue
+        bv = buffer_views[bv_idx]
+        start = int(bv.get("byteOffset", 0))
+        end = start + int(bv.get("byteLength", 0))
+        if blob[start:end] != asset_path.read_bytes():
+            asset_problems.append(f"{image_name} differs from assets/signs")
+    report.add(
+        "model.sign_assets",
+        not asset_problems,
+        f"{len(SIGN_MATERIAL_NAMES)} committed sign PNGs embedded byte-identically"
+        if not asset_problems
+        else "; ".join(asset_problems[:6]),
+    )
+
+    wiring_problems: list[str] = []
+    for material_name in SIGN_MATERIAL_NAMES:
+        info = material_texture_uv(doc, material_name)
+        if info["mat_idx"] is None:
+            wiring_problems.append(f"{material_name}: missing material")
+        elif info["texture"] != f"tex_{material_name}":
+            wiring_problems.append(f"{material_name}: texture {info['texture']}")
+        elif not info["alpha_blend"] or not info["double_sided"] or not info["uv_ok"]:
+            wiring_problems.append(
+                f"{material_name}: alpha={info['alpha_blend']} ds={info['double_sided']} uv={info['uv_ok']}"
+            )
+    orientation_ok, faces_checked, orient_problems = sign_uv_orientation(doc, blob)
+    report.add(
+        "model.sign_wiring",
+        not wiring_problems,
+        "7 sign materials -> tex_sign_* textures, BLEND, doubleSided, TEXCOORD_0"
+        if not wiring_problems
+        else "; ".join(wiring_problems[:6]),
+    )
+    report.add(
+        "model.sign_uv_orientation",
+        orientation_ok,
+        f"{faces_checked} vertical sign faces: +u viewer-right, v downward"
+        if orientation_ok
+        else "; ".join(orient_problems[:6]),
+    )
+
 
 def verify_model(report: Report, metrics: dict) -> None:
     # 1. scene lint ---------------------------------------------------------
@@ -3938,8 +4247,20 @@ def verify_model(report: Report, metrics: dict) -> None:
         report.add("model.glb", False, "exported GLB missing")
         report.add("model.bbox", False, "no GLB to inspect")
     else:
+        raw_doc = None
+        try:
+            raw_doc, _ = read_glb(glb_path)
+        except (OSError, GlbFormatError):
+            pass
+        texture_result = run(
+            [sys.executable, str(ROOT / "scripts" / "texture-glb.py"),
+             "--input", str(glb_path)],
+            "model-texture",
+            timeout=300,
+        )
         try:
             glb = inspect_glb(glb_path)
+            doc, blob = read_glb(glb_path)
             metrics["glb_kb"] = f"{glb_path.stat().st_size / 1024:.0f} KB"
             report.add(
                 "model.glb",
@@ -3963,6 +4284,20 @@ def verify_model(report: Report, metrics: dict) -> None:
                 if not missing
                 else "missing: " + ", ".join(missing[:8]),
             )
+            if texture_result.returncode != 0:
+                report.add(
+                    "model.textures",
+                    False,
+                    f"texture-glb exit {texture_result.returncode}: "
+                    f"{tail(texture_result.stderr or texture_result.stdout, 2)}",
+                )
+                for check in (
+                    "model.material_factors", "model.sign_assets",
+                    "model.sign_wiring", "model.sign_uv_orientation",
+                ):
+                    report.add(check, False, "texture postprocess failed")
+            else:
+                verify_texture_contract(report, metrics, raw_doc, doc, blob)
             verify_layout(report, glb)
             verify_west_axis(report, glb)
             verify_east_axis(report, glb)
@@ -3985,9 +4320,49 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_teaching_roofs(report, glb)
             verify_all_c(report, glb)
             verify_shixun_courtyard(report, glb)
-            verify_training_center(report, glb)
-            verify_public_details(report, glb)
+            verify_training_center(report, glb, doc)
+            verify_public_details(report, glb, doc)
             verify_roof_ac(report, glb)
+
+            stats = texture_document_stats(doc)
+            bounds = glb["node_bounds"]
+            hall_height = round(
+                part_top(bounds, "hall_finial") - part_bottom(bounds, "hall_body"), 2
+            )
+            piers = sorted(
+                (model_xy_range(glb, "side_gate_pier_w"),
+                 model_xy_range(glb, "side_gate_pier_e")),
+                key=lambda rect: (rect[0] + rect[1]) / 2,
+            )
+            side_gate_width = round(piers[1][0] - piers[0][1], 1)
+            canonical_source = ROOT / "gzwpc.glb"
+            ratio = (
+                round(COMPRESSED_GLB.stat().st_size / canonical_source.stat().st_size * 100, 1)
+                if canonical_source.exists() and COMPRESSED_GLB.exists() else -1
+            )
+            expected_meta = {
+                "glb_ratio_pct": ratio,
+                "textures": stats["textures"],
+                "uv_primitives": stats["uv_primitives"],
+                "tile_textures": stats["tile_textures"],
+                "sign_textures": stats["sign_textures"],
+                "hall_height_m": hall_height,
+                "side_gate_width_m": side_gate_width,
+            }
+            page_meta_problems = [
+                f"{key}={meta.get(key)} (fresh {value})"
+                for key, value in expected_meta.items()
+                if meta.get(key) != value
+            ]
+            report.add(
+                "model.meta_page",
+                not page_meta_problems,
+                f"{META.name}: ratio={ratio}%, textures={stats['textures']}/"
+                f"{stats['uv_primitives']} UV, hall={hall_height} m, "
+                f"side gate={side_gate_width} m"
+                if not page_meta_problems
+                else "; ".join(page_meta_problems),
+            )
         except (GlbError, ValueError) as exc:
             report.add("model.glb", False, str(exc))
             report.add("model.bbox", False, "GLB could not be parsed")
@@ -3995,6 +4370,9 @@ def verify_model(report: Report, metrics: dict) -> None:
             for check in ("model.greenery", "model.props", "model.landscape",
                           "model.title_compass", "model.a_detail",
                           "model.entry_landmarks",
+                          "model.textures", "model.material_factors",
+                          "model.sign_assets", "model.sign_wiring",
+                          "model.sign_uv_orientation", "model.meta_page",
                           "model.a_dorm", "model.dorm_corridor",
                           "model.a_canteen", "model.a_gym", "model.gym_refinement",
                           "model.a_west", "model.art_tower", "model.a_gates", "model.a_landscape",
@@ -4194,11 +4572,45 @@ def check_closeup(
     counts = parse_counts(observation)
     glb_path = VERIFY / f"{scene}.glb"
     png_path = VERIFY / f"{scene}.png"
+    texture_result = run(
+        [sys.executable, str(ROOT / "scripts" / "texture-glb.py"),
+         "--input", str(glb_path)],
+        f"{check_name}-texture",
+        timeout=300,
+    )
     details = [f"exit {result.returncode}"]
+    texture_ok = False
+    texture_detail = ""
     try:
         if counts:
             details.append(f"parts={counts[0]} insts={counts[1]}")
         glb = inspect_glb(glb_path)
+        doc, blob = read_glb(glb_path)
+        stats = texture_document_stats(doc)
+        expected_textures = CLOSEUP_TEXTURE_CONTRACT.get(scene, {})
+        orient_ok, faces_checked, orient_problems = (
+            sign_uv_orientation(doc, blob) if stats["sign_textures"] else (True, 0, [])
+        )
+        texture_ok = (
+            texture_result.returncode == 0
+            and all(stats.get(key) == value for key, value in expected_textures.items())
+            and stats["sign_uv_primitives"] == stats["sign_textures"]
+            and orient_ok
+        )
+        texture_detail = (
+            f"textures={stats['textures']} "
+            f"(tile {stats['tile_textures']} + sign {stats['sign_textures']}), "
+            f"UV primitives={stats['uv_primitives']} "
+            f"(sign {stats['sign_uv_primitives']}), "
+            f"sign orientation={orient_ok} ({faces_checked} faces)"
+            + (f"; {'; '.join(orient_problems[:3])}" if orient_problems else "")
+            + (
+                f"; texture exit {texture_result.returncode}: "
+                f"{tail(texture_result.stderr or texture_result.stdout, 1)}"
+                if texture_result.returncode != 0 else ""
+            )
+        )
+        details.append(texture_detail)
         missing = sorted(set(required) - glb["names"])
         sane = bbox_is_sane(glb["bbox"], *limits) and node_bounds_are_sane(glb)
         details.append(f"bbox {bbox_text(glb['bbox'])}")
@@ -4215,13 +4627,16 @@ def check_closeup(
             and not missing
             and sane
             and layout_ok
+            and texture_ok
         )
         if missing:
             details.append("missing: " + ", ".join(missing[:6]))
     except (OSError, GlbError, ValueError) as exc:
         ok = False
+        texture_detail = texture_detail or str(exc)
         details.append(str(exc))
     report.add(check_name, ok, "; ".join(details))
+    report.add(check_name + "_textures", texture_ok, texture_detail)
 
 
 # --------------------------------------------------------------------------
@@ -4537,6 +4952,36 @@ def verify_page_copy(report: Report) -> None:
             "GLB zones"
             if not problems
             else "; ".join(problems),
+        )
+
+    try:
+        template = (ROOT / "scripts" / "showcase-template.html").read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("page.template-meta", False, str(exc))
+    else:
+        required_placeholders = (
+            "__GLB_RATIO_PCT__", "__TEXTURE_COUNT__", "__UV_PRIMITIVE_COUNT__",
+            "__TILE_TEXTURE_COUNT__", "__SIGN_TEXTURE_COUNT__",
+            "__HALL_HEIGHT__", "__SIDE_GATE_WIDTH__",
+        )
+        mutable_literals = (
+            "11.93", "49.7%", "15 张/372", "平铺纹理 8 类", "6.0 m 侧门",
+        )
+        missing_placeholders = [
+            token for token in required_placeholders if token not in template
+        ]
+        stale_literals = [
+            token for token in mutable_literals if token in template
+        ]
+        report.add(
+            "page.template-meta",
+            not missing_placeholders and not stale_literals,
+            f"template carries {len(required_placeholders)} meta placeholders; "
+            "no hardcoded texture/ratio/hall/side-gate stats"
+            if not missing_placeholders and not stale_literals
+            else "missing placeholders: "
+            + (", ".join(missing_placeholders) or "none")
+            + "; hardcoded: " + (", ".join(stale_literals) or "none"),
         )
 
     index = ROOT / "index.html"

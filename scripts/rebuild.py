@@ -166,14 +166,54 @@ run(
 )
 
 # 4. Metadata shared by the page build and the page harness.
+def measure_stage_meta(glb_path: Path) -> dict:
+    """Read page-visible texture/dimension stats from the freshly staged GLB."""
+    from glb_json import read_glb_json
+    from verify import inspect_glb, model_xy_range, part_bottom, part_top
+
+    doc = read_glb_json(glb_path)
+    image_names = [str(image.get("name", "")) for image in doc.get("images", [])]
+    sign_count = sum(1 for name in image_names if name.startswith("tex_sign_"))
+    tile_count = len(image_names) - sign_count
+    uv_primitives = sum(
+        1
+        for mesh in doc.get("meshes", [])
+        for prim in mesh.get("primitives", [])
+        if "TEXCOORD_0" in (prim.get("attributes") or {})
+    )
+    scene = inspect_glb(glb_path)
+    bounds = scene["node_bounds"]
+    hall_height = round(
+        part_top(bounds, "hall_finial") - part_bottom(bounds, "hall_body"), 2
+    )
+    piers = sorted(
+        (model_xy_range(scene, "side_gate_pier_w"), model_xy_range(scene, "side_gate_pier_e")),
+        key=lambda rect: (rect[0] + rect[1]) / 2,
+    )
+    side_gate_width = round(piers[1][0] - piers[0][1], 1)
+    return {
+        "textures": len(doc.get("textures", [])),
+        "uv_primitives": uv_primitives,
+        "tile_textures": tile_count,
+        "sign_textures": sign_count,
+        "hall_height_m": hall_height,
+        "side_gate_width_m": side_gate_width,
+    }
+
+
 old_meta = {}
 if META.exists():
     old_meta = json.loads(META.read_text(encoding="utf-8"))
+source_bytes = (STAGE / "gzwpc.glb").stat().st_size
+compressed_bytes = (STAGE / "gzwpc.compressed.glb").stat().st_size
+stage_stats = measure_stage_meta(STAGE / "gzwpc.glb")
 meta = {
     "parts": parts,
     "insts": insts,
-    "glb_kb": round((STAGE / "gzwpc.glb").stat().st_size / 1024),
-    "glb_compressed_kb": round((STAGE / "gzwpc.compressed.glb").stat().st_size / 1024),
+    "glb_kb": round(source_bytes / 1024),
+    "glb_compressed_kb": round(compressed_bytes / 1024),
+    "glb_ratio_pct": round(compressed_bytes / source_bytes * 100, 1),
+    **stage_stats,
     "hotspots": old_meta.get("hotspots", 7),
     "images": len(GALLERY_FILES),
     "date": args.date or old_meta.get("date") or datetime.date.today().isoformat(),

@@ -1,0 +1,253 @@
+{
+  "page": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-wt-review\\gzwpc-showcase.html",
+  "outDir": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-wt-review\\docs\\browser-evidence",
+  "browserVersion": "148.0.7778.96",
+  "embedded": {
+    "ok": true,
+    "stats": {
+      "bytes": 3338912,
+      "textures": 15,
+      "images": 15,
+      "tile_textures": 8,
+      "sign_textures": 7,
+      "uv_primitives": 374,
+      "sign_materials_with_uv": 7
+    },
+    "signProblems": [],
+    "detail": "15 textures (8 tile + 7 sign), 374 UV primitives, 7 sign materials; sign PNG bytes match assets/signs"
+  },
+  "checks": [
+    {
+      "name": "embedded-glb-textures-signs",
+      "ok": true,
+      "detail": "15 textures (8 tile + 7 sign), 374 UV primitives, 7 sign materials; sign PNG bytes match assets/signs"
+    },
+    {
+      "name": "desktop-load",
+      "ok": true,
+      "detail": "file:// page loaded"
+    },
+    {
+      "name": "desktop-webgl-ready",
+      "ok": true,
+      "detail": "1178x594; renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "name": "desktop-hotspot-count",
+      "ok": true,
+      "detail": "7/7 hotspots"
+    },
+    {
+      "name": "desktop-gallery-count",
+      "ok": true,
+      "detail": "5/5 gallery images"
+    },
+    {
+      "name": "desktop-render-nonblank",
+      "ok": true,
+      "detail": "stage screenshot 294986 bytes"
+    },
+    {
+      "name": "desktop-hotspots",
+      "ok": true,
+      "detail": "gate:SPOT 01 / 07, plaza:SPOT 02 / 07, library:SPOT 03 / 07, teaching:SPOT 04 / 07, dorms:SPOT 05 / 07, gym:SPOT 06 / 07, track:SPOT 07 / 07"
+    },
+    {
+      "name": "desktop-no-external-requests",
+      "ok": true,
+      "detail": "only file:/data:/blob: URLs"
+    },
+    {
+      "name": "desktop-no-page-errors",
+      "ok": true,
+      "detail": "0 page errors"
+    },
+    {
+      "name": "desktop-no-console-errors",
+      "ok": true,
+      "detail": "0 console errors"
+    },
+    {
+      "name": "desktop-no-failed-requests",
+      "ok": true,
+      "detail": "0 failed requests"
+    },
+    {
+      "name": "mobile-webgl-ready",
+      "ok": true,
+      "detail": "360x473; renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "name": "mobile-render-nonblank",
+      "ok": true,
+      "detail": "stage screenshot 124670 bytes"
+    },
+    {
+      "name": "mobile-hotspots-inside-stage",
+      "ok": true,
+      "detail": "7 hotspots inside stage"
+    },
+    {
+      "name": "mobile-no-horizontal-scroll",
+      "ok": true,
+      "detail": "390/390"
+    },
+    {
+      "name": "mobile-no-external-requests",
+      "ok": true,
+      "detail": "only file:/data:/blob: URLs"
+    },
+    {
+      "name": "mobile-no-page-errors",
+      "ok": true,
+      "detail": "0 page errors"
+    },
+    {
+      "name": "mobile-no-console-errors",
+      "ok": true,
+      "detail": "0 console errors"
+    }
+  ],
+  "desktop": {
+    "info": {
+      "title": "广东女子职业技术学院 · 番禺主校区全校 C 高模校园沙盘",
+      "canvas": {
+        "width": 1178,
+        "height": 594,
+        "clientWidth": 1178,
+        "clientHeight": 594
+      },
+      "webgl": true,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "vendor": "Google Inc. (Intel)",
+      "loading_fail": false,
+      "hotspots": 7,
+      "gallery_images": 5,
+      "stats": [
+        "758",
+        "2262",
+        "11",
+        "8",
+        "3261 KB"
+      ],
+      "scroll_width": 1440,
+      "inner_width": 1440
+    },
+    "hotspots": [
+      {
+        "key": "gate",
+        "index": "SPOT 01 / 07",
+        "name": "北门 · 白墙红字与彩色钢架塔",
+        "activeHotspot": 1,
+        "activeLegend": 1,
+        "expectedIndex": "SPOT 01 / 07"
+      },
+      {
+        "key": "plaza",
+        "index": "SPOT 02 / 07",
+        "name": "扇形广场 · 非对称月牙综合楼",
+        "activeHotspot": 1,
+        "activeLegend": 1,
+        "expectedIndex": "SPOT 02 / 07"
+      },
+      {
+        "key": "library",
+        "index": "SPOT 03 / 07",
+        "name": "图书馆 · 南北长向、5 层",
+        "activeHotspot": 1,
+        "activeLegend": 1,
+        "expectedIndex": "SPOT 03 / 07"
+      },
+      {
+        "key": "teaching",
+        "index": "SPOT 04 / 07",
+        "name": "教学楼群 · 3 栋 5 层、约 33° 斜置",
+        "activeHotspot": 1,
+        "activeLegend": 1,
+        "expectedIndex": "SPOT 04 / 07"
+      },
+      {
+        "key": "dorms",
+        "index": "SPOT 05 / 07",
+        "name": "宿舍群 · 8 栋",
+        "activeHotspot": 1,
+        "activeLegend": 1,
+        "expectedIndex": "SPOT 05 / 07"
+      },
+      {
+        "key": "gym",
+        "index": "SPOT 06 / 07",
+        "name": "体育馆与泳池",
+        "activeHotspot": 1,
+        "activeLegend": 1,
+        "expectedIndex": "SPOT 06 / 07"
+      },
+      {
+        "key": "track",
+        "index": "SPOT 07 / 07",
+        "name": "田径场 · 11 块球场在北",
+        "activeHotspot": 1,
+        "activeLegend": 1,
+        "expectedIndex": "SPOT 07 / 07"
+      }
+    ],
+    "bucket": {
+      "page_errors": [],
+      "console_errors": [],
+      "external_requests": [],
+      "failed_requests": []
+    }
+  },
+  "mobile": {
+    "info": {
+      "title": "广东女子职业技术学院 · 番禺主校区全校 C 高模校园沙盘",
+      "canvas": {
+        "width": 360,
+        "height": 473,
+        "clientWidth": 360,
+        "clientHeight": 473
+      },
+      "webgl": true,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "vendor": "Google Inc. (Intel)",
+      "loading_fail": false,
+      "hotspots": 7,
+      "gallery_images": 4,
+      "stats": [
+        "758",
+        "2262",
+        "11",
+        "8",
+        "3261 KB"
+      ],
+      "scroll_width": 390,
+      "inner_width": 390
+    },
+    "frame": {
+      "inside": true,
+      "scroll_width": 390,
+      "inner_width": 390
+    },
+    "bucket": {
+      "page_errors": [],
+      "console_errors": [],
+      "external_requests": [],
+      "failed_requests": []
+    }
+  },
+  "screenshots": [
+    {
+      "name": "desktop-stage-default.png",
+      "bytes": 294986
+    },
+    {
+      "name": "desktop-1440x900-full.png",
+      "bytes": 2070296
+    },
+    {
+      "name": "mobile-stage-default.png",
+      "bytes": 124670
+    }
+  ],
+  "ok": true
+}

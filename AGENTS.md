@@ -24,6 +24,8 @@ Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 - Page only: `python3 scripts/build-showcase.py --out gzwpc-showcase.html`.
 - GLB compression only: `python3 scripts/compress-glb.py` (pinned gltf-transform meshopt; deterministic).
 - Page smoke: `node scripts/verify-page.js <page> --parts=N --insts=N --glb-kb=N --source-glb-kb=N`. Playwright defaults to `/root/pw/node_modules/playwright`; override `PLAYWRIGHT_PATH`.
+- Real-browser evidence: `node scripts/browser-review.js gzwpc-showcase.html --shots=docs/browser-evidence` (same `PLAYWRIGHT_PATH`); Chromium D3D11 flags live in `scripts/chromium-launch.js` (Windows-only default, opt out with `SHOWCASE_DISABLE_D3D11=1`, extra flags via `SHOWCASE_CHROMIUM_GPU_ARGS`).
+- Sign PNGs are pre-baked in `assets/signs/`; regenerate only when sign text/size/colour changes: `python3 scripts/texture-glb.py --regen-signs --font <CJK font>`.
 - Viewer bundle: edit `scripts/campus-viewer.js`, then esbuild from `/root/viewer-build` (commands in README). Keep node_modules and executables off `/mnt/sdcard` — the mount has no exec bits.
 - CI: `.github/workflows/verify.yml` runs the full `verify.py` on push to `main`/`integration/**` and PRs (Playwright, Droid CJK font, Pillow 12.3.0, npx sculta).
 
