@@ -2303,17 +2303,42 @@ art_roof_ac = a_roof_ac()
   | add(a_roof_ac() | move(-125, 70, 24.1), at=(0, 0, 0))
   | mat("ac", color=(0.82, 0.82, 0.80), roughness=0.7) | move(69, -7, 0) | move(-22, 2, 0)
 
-# white end panel reads as the circulation tower: glass slot + white bands
-art_tower_glass = box(1.4, 0.15, 16)
-  | align_z0(2.0)
-  | move(-114, 50.84, 0)
-  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4) | move(69, -7, 0) | move(-22, 2, 0)
+# Ticket 05: projecting white circulation tower at the east end of the south
+# facade (2010 photo: white tower, blue glass slot, white horizontal bands,
+# slightly above the orange roofline).  Final model coords: art x -110..-66,
+# y 47..73; tower projects south to y 43.85 inside the clear strip between
+# the art east trim (x -65) and road_ns (west edge x -56).
+art_tower_core = box(4.2, 3.2, 26.9)
+  | align_z0(0.5)
+  | move(-67, 45.45, 0)
+  | mat("wall_white", color=(1.0, 0.99, 0.96), roughness=0.7)
 
-art_tower_band = box(1.6, 0.20, 0.30)
-  | align_z0(4.5)
-  | move(-114, 50.78, 0)
-  | array(4, (0, 0, 3.5))
-  | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6) | move(69, -7, 0) | move(-22, 2, 0)
+art_tower_cap = box(4.5, 3.5, 0.28)
+  | align_z0(27.4)
+  | move(-67, 45.45, 0)
+  | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6)
+
+art_tower_glass = box(2.4, 0.16, 23.4)
+  | align_z0(2.0)
+  | move(-67, 43.77, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+art_tower_side_glass = box(0.16, 1.2, 17.0)
+  | align_z0(2.0)
+  | move(-64.82, 45.45, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+art_tower_band = box(3.9, 0.24, 0.30)
+  | align_z0(4.4)
+  | move(-67, 43.75, 0)
+  | array(8, (0, 0, 2.95))
+  | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6)
+
+art_tower_band_side = box(0.24, 2.8, 0.30)
+  | align_z0(4.4)
+  | move(-64.84, 45.45, 0)
+  | array(8, (0, 0, 2.95))
+  | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6)
 
 # Shixun (2010 photos): fine horizontal louvers + white mullions on the east
 # face, white floor bands and slot windows on the red-brick end walls, a
@@ -2821,6 +2846,32 @@ art_c_wall_lamp = box(0.26, 0.42, 0.22)
   | add(box(0.26, 0.42, 0.22) | align_z0(4.6) | move(-130, 51.25, 0), at=(0, 0, 0))
   | add(box(0.26, 0.42, 0.22) | align_z0(4.6) | move(-120, 51.25, 0), at=(0, 0, 0))
   | mat("lamp", color=(0.96, 0.93, 0.78), roughness=0.4) | move(69, -7, 0) | move(-22, 2, 0)
+
+# Ticket 05: deeper orange facade rhythm — projecting orange panel ribs
+# between the white vertical window strips on the south/east faces, plus
+# orange floor seams on the east face.  The separate white annex and 2-3F
+# truss bridge are deferred (only a 9 m strip to road_ns east of the main
+# volume; north tree canopies y 77..83 and lamps x -59 close that side).
+art_c_panel_rib_s = box(0.24, 0.30, 22.4)
+  | align_z0(0.8)
+  | move(-101, 46.86, 0)
+  | array(7, (4, 0, 0))
+  | mat("orange", color=(0.82, 0.38, 0.20), roughness=0.75)
+
+art_c_panel_rib_e = box(0.30, 0.24, 22.4)
+  | align_z0(0.8)
+  | move(-65.86, 50.5, 0)
+  | array(7, (0, 3, 0))
+  | mat("orange", color=(0.82, 0.38, 0.20), roughness=0.75)
+
+art_c_orange_seam_e = box(0.12, 26.0, 0.06)
+  | align_z0(4.5)
+  | move(-65.94, 60, 0)
+  | add(box(0.12, 26.0, 0.06) | align_z0(8.5) | move(-65.94, 60, 0), at=(0, 0, 0))
+  | add(box(0.12, 26.0, 0.06) | align_z0(12.5) | move(-65.94, 60, 0), at=(0, 0, 0))
+  | add(box(0.12, 26.0, 0.06) | align_z0(16.5) | move(-65.94, 60, 0), at=(0, 0, 0))
+  | add(box(0.12, 26.0, 0.06) | align_z0(20.5) | move(-65.94, 60, 0), at=(0, 0, 0))
+  | mat("wall_seam", color=(0.86, 0.85, 0.82), roughness=0.8)
 
 # Shixun: six stacked three-bar bridge railings + deck edges, round cream
 # column collars, louver transoms, slot-window frames, courtyard planters,
