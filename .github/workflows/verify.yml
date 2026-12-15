@@ -11,7 +11,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,6 +22,10 @@ jobs:
           node-version: '24'
       - name: Python deps
         run: python3 -m pip install 'pillow==12.3.0'
+      - name: Viewer build deps (pinned package-lock.json)
+        run: npm ci --no-audit --no-fund
+      - name: Viewer bundle reproducibility (three 0.185.0 / esbuild 0.25.10)
+        run: npm run check:viewer
       - name: Playwright npm package
         run: |
           mkdir -p "$RUNNER_TEMP/pw"
@@ -50,3 +54,18 @@ jobs:
             echo "::error title=verify failed::$(grep -E 'FAIL |Error|Traceback' "$RUNNER_TEMP/verify.log" | tail -n 14 | tr '\n' ' ' | cut -c1-2400)"
           fi
           exit $rc
+      - name: Canonical rebuild drift check
+        run: |
+          set +e
+          python3 scripts/rebuild.py --check > "$RUNNER_TEMP/rebuild-check.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/rebuild-check.log"
+          if [ $rc -ne 0 ]; then
+            echo "::error title=rebuild drift::$(grep -E 'RESULT:|differs|failed|Error|Traceback' "$RUNNER_TEMP/rebuild-check.log" | tail -n 14 | tr '\n' ' ' | cut -c1-2400)"
+          fi
+          exit $rc
+      - name: Real-browser review (file:// WebGL, desktop + mobile)
+        env:
+          PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
+        run: |
+          node scripts/browser-review.js gzwpc-showcase.html --shots="$RUNNER_TEMP/browser-evidence"

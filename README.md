@@ -97,7 +97,7 @@ npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
 
 - 输出使用 `EXT_meshopt_compression` + `KHR_mesh_quantization`；只跑 `meshopt` 一步，不 join/instance/flatten/palette，节点与网格名称、场景图保持原样。
 - 体积：`gzwpc.glb` 6557 KB（6,714,528 bytes）→ `gzwpc.compressed.glb` 3261 KB（3,338,912 bytes），约 **49.7%**；页面 **6.83 MiB**（ADR 0006 放宽原 10 MiB 硬上限，当前仍低于 10 MiB）。
-- 解码器：three.js r180 的 `MeshoptDecoder`（`meshopt_decoder.module.js`，约 24 KB，wasm 以 base64 内联）打包进 `assets/campus-viewer.bundle.js`（+22 KB）；页面不请求 CDN 或外部 decoder，`file://` 下可直接加载。
+- 解码器：three.js 0.185.0（r185）与 `MeshoptDecoder`（`meshopt_decoder.module.js`，约 24 KB，wasm 以 base64 内联）打包进 `assets/campus-viewer.bundle.js`（+22 KB）；页面不请求 CDN 或外部 decoder，`file://` 下可直接加载。
 - 重新生成只压缩 GLB：`python3 scripts/compress-glb.py`；`rebuild.py` 会重新生成它并纳入 `--check` 逐字节对比。编码器对固定输入/版本是确定性的。
 
 ### 位图贴图后处理（research-photo-refinement）
@@ -131,15 +131,15 @@ npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
 
 `gate.sculta`、`library.sculta` 与 `teach-closeup.sculta` 都是独立近景场景，各自复制了主场景的一部分 C 级构件（sculta 没有跨场景 include）：`gate.sculta` 复制北门/扇形广场/非对称月牙/圆形展厅套件，`library.sculta` 复制南北长向图书馆套件，`teach-closeup.sculta` 复制 33° 教学组团/行政/报告厅/五段连廊切片。修改主场景对应构件时需同步这些文件，这是为独立渲染特写而保留的固有重复，不是遗漏。
 
-查看器源码在 `scripts/campus-viewer.js`（three.js + OrbitControls + GLTFLoader + MeshoptDecoder），构建依赖在 `/root/viewer-build`（因 `/mnt/sdcard` 不能放可执行依赖树）。打包：
+查看器源码在 `scripts/campus-viewer.js`（three.js 0.185.0 + OrbitControls + GLTFLoader + MeshoptDecoder）。构建工具链由仓库根目录 `package.json` / `package-lock.json` 固定（`three` 0.185.0、`esbuild` 0.25.10），构建脚本为 `scripts/build-viewer.mjs`；`node_modules/` 已 gitignore，仅供构建，不会进入交付页。用 Node 24 + npm 在仓库根目录执行：
 
 ```bash
-cp /mnt/sdcard/Download/sculta-demo/scripts/campus-viewer.js /root/viewer-build/viewer.js
-cd /root/viewer-build
-./node_modules/.bin/esbuild viewer.js --bundle --minify --format=iife \
-  --global-name=CampusViewer \
-  --outfile=/mnt/sdcard/Download/sculta-demo/assets/campus-viewer.bundle.js
+npm ci
+npm run build:viewer   # 重新生成 assets/campus-viewer.bundle.js
+npm run check:viewer   # 在临时目录重建并与 tracked bundle 逐字节比对，不写仓库文件
 ```
+
+`check:viewer` 输出 `viewer bundle MATCH: 656113 bytes sha256=957c6c12...`（与 tracked `assets/campus-viewer.bundle.js` 一致）；不再依赖 `/root/viewer-build` 等仓库外构建目录。
 
 ### 验证（模型 + 页面双缝）
 

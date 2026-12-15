@@ -4894,6 +4894,54 @@ def check_gallery_font_override(report: Report) -> None:
     report.add("gallery.font-override", ok, detail)
 
 
+def check_viewer_build_manifest(report: Report) -> None:
+    """Viewer bundle toolchain is pinned in-repo and matches its lockfile."""
+    expected = {"three": "0.185.0", "esbuild": "0.25.10"}
+    package_path = ROOT / "package.json"
+    lock_path = ROOT / "package-lock.json"
+    builder_path = ROOT / "scripts" / "build-viewer.mjs"
+    try:
+        package = json.loads(package_path.read_text(encoding="utf-8"))
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        report.add("viewer.build-manifest", False, f"manifest/lock unreadable: {exc}")
+        return
+    problems = []
+    deps = package.get("dependencies") or {}
+    dev_deps = package.get("devDependencies") or {}
+    for name, version in expected.items():
+        declared = deps.get(name) if name == "three" else dev_deps.get(name)
+        if declared != version:
+            problems.append(f"package.json {name}={declared!r} != {version!r}")
+    scripts = package.get("scripts") or {}
+    if "scripts/build-viewer.mjs" not in str(scripts.get("build:viewer", "")):
+        problems.append("package.json scripts.build:viewer does not invoke scripts/build-viewer.mjs")
+    if "scripts/build-viewer.mjs" not in str(scripts.get("check:viewer", "")):
+        problems.append("package.json scripts.check:viewer does not invoke scripts/build-viewer.mjs")
+    if not builder_path.exists():
+        problems.append("scripts/build-viewer.mjs missing")
+    packages = lock.get("packages") or {}
+    root_pkg = packages.get("") or {}
+    lock_deps = root_pkg.get("dependencies") or {}
+    lock_dev = root_pkg.get("devDependencies") or {}
+    for name, version, section in (
+        ("three", expected["three"], lock_deps),
+        ("esbuild", expected["esbuild"], lock_dev),
+    ):
+        installed = (packages.get(f"node_modules/{name}") or {}).get("version")
+        if section.get(name) != version or installed != version:
+            problems.append(
+                f"package-lock {name}: root={section.get(name)!r}, installed={installed!r}, expected {version!r}"
+            )
+    report.add(
+        "viewer.build-manifest",
+        not problems,
+        "package.json + package-lock.json pin three 0.185.0 and esbuild 0.25.10; "
+        "build/check scripts run scripts/build-viewer.mjs"
+        if not problems else "; ".join(problems),
+    )
+
+
 def check_gallery_rebuild(report: Report) -> None:
     """Regenerate the gallery from the tracked graded renders and compare bytes."""
     gallery_dir = VERIFY / "gallery"
@@ -5004,6 +5052,7 @@ def verify_lighting(report: Report, metrics: dict) -> None:
     """
     check_viewer_lighting_source(report)
     check_viewer_lighting_bundle(report)
+    check_viewer_build_manifest(report)
     check_gallery_font(report)
     check_gallery_font_override(report)
     check_gallery_rebuild(report)
