@@ -25,6 +25,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -32,7 +33,8 @@ from pathlib import Path
 from glb_json import GlbFormatError, read_glb_json
 
 ROOT = Path(__file__).resolve().parent.parent
-CLI = ["npx", "-y", "@gltf-transform/cli@4.5.1"]
+NPX = ["cmd", "/c", "npx"] if os.name == "nt" else ["npx"]
+CLI = [*NPX, "-y", "@gltf-transform/cli@4.5.1"]
 CODEC_ARGS = [
     "meshopt",
     "--level", "high",

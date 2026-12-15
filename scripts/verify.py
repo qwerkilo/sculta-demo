@@ -62,7 +62,8 @@ PINNED_FONT_SHA256 = "d0e2f6b4c9bd27a4ee263f9655862ffc33a37f458125a3e154f23cbb2b
 # sculta-3d 0.4.6's Rust/WASM engine; all eval/export/render work happens in
 # that engine (or the equivalent sculta MCP tools).  This harness never
 # reimplements or parses the DSL.
-SCULTA = ["npx", "-y", "sculta-3d@0.4.6"]
+NPX = ["cmd", "/c", "npx"] if os.name == "nt" else ["npx"]
+SCULTA = [*NPX, "-y", "sculta-3d@0.4.6"]
 MAX_PAGE_BYTES = 10 * 1024 * 1024
 # Meshopt wasm is embedded as a base64 string inside the viewer bundle; the
 # prefix is stable across meshoptimizer builds and proves the decoder shipped.

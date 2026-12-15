@@ -36,7 +36,8 @@ ROOT = Path(__file__).resolve().parent.parent
 STAGE = ROOT / ".rebuild"
 # Official sculta entry point. The Node CLI is only the launcher for
 # sculta-3d 0.4.6's Rust/WASM engine; eval/export/render run inside that engine.
-SCULTA = ["npx", "-y", "sculta-3d@0.4.6"]
+NPX = ["cmd", "/c", "npx"] if os.name == "nt" else ["npx"]
+SCULTA = [*NPX, "-y", "sculta-3d@0.4.6"]
 META = ROOT / "scripts" / "showcase-meta.json"
 GALLERY_FILES = ["overview.webp", "top.webp", "gate.webp", "library.webp", "teach.webp"]
 ARTIFACTS = [
