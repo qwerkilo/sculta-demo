@@ -4,10 +4,14 @@
 
 **Blocked by:** 05: 文档收口与研究图片入库
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] 在最新集成分支确认完整主验收、重建漂移检查、真实浏览器复核均通过，工作树除预期文件外干净。
-- [ ] 将集成分支快进/合并到 `main`，无 force-push、无历史重写。
-- [ ] 推送集成分支、`integration/gzwpc-showcase-delivery` 与 `main`；遇到临时 GitHub 网络失败时安全重试，仍失败则清晰报告。
-- [ ] 等待 GitHub Pages 部署，比较线上页面字节大小与 sha 与本地 `index.html` 一致；若仍有部署延迟，明确记录状态而不是宣称完成。
-- [ ] 报告最终提交哈希、远端分支状态、线上页面核对结果与任何遗留项。
+- [x] 在最新集成分支确认完整主验收、重建漂移检查、真实浏览器复核均通过，工作树除预期文件外干净。
+- [x] 将集成分支快进/合并到 `main`，无 force-push、无历史重写。
+- [x] 推送集成分支、`integration/gzwpc-showcase-delivery` 与 `main`；遇到临时 GitHub 网络失败时安全重试，仍失败则清晰报告。
+- [x] 等待 GitHub Pages 部署，比较线上页面字节大小与 sha 与本地 `index.html` 一致；若仍有部署延迟，明确记录状态而不是宣称完成。
+- [x] 报告最终提交哈希、远端分支状态、线上页面核对结果与任何遗留项。
+
+## Comments
+
+- Initial verification (HEAD `66ef3f6`, branch `integration/local-mcp-skills-optimization`, tracked worktree clean; env `PATH` shim + `PLAYWRIGHT_PATH`/`PLAYWRIGHT_BROWSERS_PATH` only, no `SHOWCASE_FONT`/`PYTHONUTF8`): `python scripts/verify.py` PASS 160 checks (model+lighting+accessibility+portability+page seams, artifacts unchanged); `python scripts/rebuild.py --check` MATCH (canonical rebuild byte-identical); `npm run check:viewer` MATCH (661105 bytes sha256 `4f3c2f3feb2514220fa0b1e8128c5f4acabbf0c435be939c08dd809170f61a3f`); `node scripts/browser-review.js gzwpc-showcase.html --shots=<temp dir outside repo>` 48/48 ok, 0 page/console/external/failed errors across 6 contexts, 10 screenshots. Local `index.html` = `gzwpc-showcase.html` = 7,172,058 bytes sha256 `216df67c47fe74f40599ea949169dbeecd49ec383190cec46972457fe1fd49cd`.
