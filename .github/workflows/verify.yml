@@ -62,6 +62,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
+      - name: Keep stored line endings (LF SVG, CRLF page as committed)
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -120,8 +122,19 @@ jobs:
           $rc = $LASTEXITCODE
           Get-Content $log
           if ($rc -ne 0) {
-            $lines = Select-String -Path $log -Pattern '"ok": false|"name":|"detail":|Error' | Select-Object -Last 30 | ForEach-Object { $_.Line.Trim() }
-            $msg = ($lines -join ' ')
+            $lines = Get-Content $log
+            $fails = @()
+            for ($i = 0; $i -lt $lines.Count; $i++) {
+              if ($lines[$i] -match '"ok":\s*false') {
+                $name = '?'
+                if ($i -ge 1 -and $lines[$i-1] -match '"name":\s*"([^"]+)"') { $name = $Matches[1] }
+                $detail = ''
+                if ($i + 1 -lt $lines.Count -and $lines[$i+1] -match '"detail":\s*"(.*)"') { $detail = $Matches[1] }
+                $fails += "$name: $detail"
+              }
+            }
+            if ($fails.Count -eq 0) { $fails = $lines | Select-Object -Last 20 | ForEach-Object { $_.Trim() } }
+            $msg = ($fails -join ' | ')
             if ($msg.Length -gt 2400) { $msg = $msg.Substring(0, 2400) }
             Write-Output "::error title=browser review failed::$msg"
           }

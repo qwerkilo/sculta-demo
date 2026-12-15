@@ -12,3 +12,10 @@
 - [x] `AGENTS.md` / `README.md`：记录三条 job、平台原因与 Windows `npx` 规则；历史设计文档不改。
 - [ ] 推送后三条 job 在 `main` 上全绿，记录 run 编号；`index.html` 与线上 Pages 不变（本次无产物改动）。
 - [ ] 08 人工走查仍 ready-for-human，不因 CI 绿灯关闭。
+
+## Comments
+
+### 2026-12-15 — 第二次 CI（650659d）
+- `verify`（Ubuntu）：**success**（160 项）。
+- `rebuild-drift`（Windows）：只剩 **`gzwpc.svg`** 漂移。原因：仓库里 `gzwpc-showcase.html`/`index.html`/`showcase-meta.json` 的 blob 是 CRLF（Windows Python 文本模式写出），而 `gzwpc.svg` 的 blob 是 LF（Node `fs.writeFile` 不转换换行）；GitHub Windows runner 的 checkout 开了 `core.autocrlf=true`，把 SVG 工作树转成 CRLF，与 sculta 生成的 LF 不一致。修复：Windows 重建 job 在 checkout 前执行 `git config --global core.autocrlf false`，保持仓库存储的换行。
+- `browser-review`（Windows runner，D3D11）：WebGL 正常，上下文丢失恢复、可访问性/键盘/灯箱、触控、减弱动效、诊断（0 页面/控制台/外部错误）等检查通过；仍有失败项，但旧 annotation 只截到最后 30 行 name/detail，看不到失败项。修复：annotation 解析 `"ok": false` 的每个检查并输出 `name: detail`，重跑定位。
