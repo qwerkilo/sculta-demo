@@ -7,9 +7,11 @@ plan view (all five corridors incl. the admin L link), bottom-right = stair-end
 and corridor detail crop.  This keeps the single gallery image honest about
 what each viewpoint can show.
 
-Fonts: ``--font`` or ``SHOWCASE_FONT`` overrides the CJK font; otherwise a
-short list of common Linux CJK paths is searched.  Missing fonts are a hard
-error with the override documented, never a silent tofu-labelled panel.
+Fonts: ``--font`` or ``SHOWCASE_FONT`` overrides the CJK font; otherwise the
+tracked development fixture ``scripts/fonts/DroidSansFallbackFull-subset.ttf``
+is used first (so gallery bytes reproduce on Windows, Linux and CI), followed
+by common Windows/Linux CJK paths as fallbacks.  Missing fonts are a hard error
+with the override documented, never a silent tofu-labelled panel.
 """
 from pathlib import Path
 import argparse
@@ -20,8 +22,12 @@ ROOT = Path(__file__).resolve().parent.parent
 BG = (250, 249, 246)
 INK = (120, 112, 100)
 LINE = (224, 219, 209)
+PINNED_FONT = ROOT / "scripts" / "fonts" / "DroidSansFallbackFull-subset.ttf"
 FONT_CANDIDATES = (
     os.environ.get("SHOWCASE_FONT"),
+    str(PINNED_FONT),
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\simsun.ttc",
     "/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
     "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
@@ -48,15 +54,35 @@ JOBS = [
 ]
 
 
-def load_font(size: int) -> ImageFont.FreeTypeFont:
+_resolved_font: str | None = None
+
+
+def font_label(path: str) -> str:
+    resolved = Path(path).resolve()
+    try:
+        return resolved.relative_to(ROOT).as_posix()
+    except ValueError:
+        return resolved.as_posix()
+
+
+def resolve_font_path() -> str:
+    global _resolved_font
+    if _resolved_font:
+        return _resolved_font
     candidates = (args.font,) + FONT_CANDIDATES if args.font else FONT_CANDIDATES
     for candidate in candidates:
         if candidate and Path(candidate).is_file():
-            return ImageFont.truetype(candidate, size)
+            _resolved_font = str(candidate)
+            print(f"font: {font_label(_resolved_font)}")
+            return _resolved_font
     raise SystemExit(
         "No CJK font found for the teach triptych. Pass --font PATH or set "
         "SHOWCASE_FONT to a .ttf/.ttc with Chinese glyphs."
     )
+
+
+def load_font(size: int) -> ImageFont.FreeTypeFont:
+    return ImageFont.truetype(resolve_font_path(), size)
 
 
 def content_image(path: Path, margin_strip: int = 60) -> Image.Image:

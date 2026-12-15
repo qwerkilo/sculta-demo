@@ -27,6 +27,7 @@ import base64
 import hashlib
 import json
 import math
+import os
 import re
 import shlex
 import shutil
@@ -52,6 +53,8 @@ GALLERY_DIR = ROOT / "assets" / "gallery"
 GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
 GALLERY_PAPER_TOLERANCE = 10
+PINNED_FONT = ROOT / "scripts" / "fonts" / "DroidSansFallbackFull-subset.ttf"
+PINNED_FONT_SHA256 = "d0e2f6b4c9bd27a4ee263f9655862ffc33a37f458125a3e154f23cbb2bf1586b"
 # Official sculta entry point. The Node CLI is only the launcher for
 # sculta-3d 0.4.6's Rust/WASM engine; all eval/export/render work happens in
 # that engine (or the equivalent sculta MCP tools).  This harness never
@@ -614,24 +617,42 @@ class Report:
 # subprocess helper
 # --------------------------------------------------------------------------
 
-def run(cmd: list[str], label: str, timeout: int = 600) -> SimpleNamespace:
+def run(
+    cmd: list[str],
+    label: str,
+    timeout: int = 600,
+    env: dict[str, str] | None = None,
+) -> SimpleNamespace:
     LOGS.mkdir(parents=True, exist_ok=True)
     log_path = LOGS / f"{label}.log"
+    child_env = dict(os.environ if env is None else env)
+    # Children may emit UTF-8 (sculta, Node, Python under another locale).
+    # Decode bytes explicitly instead of relying on Windows' GBK default.
+    child_env["PYTHONIOENCODING"] = "utf-8"
     try:
         proc = subprocess.run(
             [str(part) for part in cmd],
             cwd=ROOT,
-            text=True,
             capture_output=True,
             timeout=timeout,
+            env=child_env,
         )
-        stdout, stderr, code = proc.stdout, proc.stderr, proc.returncode
+        stdout, stderr, code = (
+            _as_text(proc.stdout),
+            _as_text(proc.stderr),
+            proc.returncode,
+        )
         timed_out = False
     except subprocess.TimeoutExpired as exc:
         stdout = _as_text(exc.stdout)
         stderr = _as_text(exc.stderr)
         code = -9
         timed_out = True
+    except OSError as exc:
+        stdout = ""
+        stderr = f"{type(exc).__name__}: {exc}"
+        code = -1
+        timed_out = False
 
     log_path.write_text(
         f"$ {shlex.join(str(part) for part in cmd)}\n\n"
@@ -1099,14 +1120,21 @@ def png_text(path: Path) -> str:
 # model seam
 # --------------------------------------------------------------------------
 
-def parse_eval_json(stdout: str) -> dict | None:
+def parse_eval_json(stdout: str | None) -> dict | None:
+    if not isinstance(stdout, str):
+        return None
+    decoder = json.JSONDecoder()
     start = stdout.find("{")
-    if start < 0:
-        return None
-    try:
-        return json.loads(stdout[start:])
-    except json.JSONDecodeError:
-        return None
+    while start >= 0:
+        try:
+            value, _end = decoder.raw_decode(stdout, start)
+        except json.JSONDecodeError:
+            start = stdout.find("{", start + 1)
+            continue
+        if isinstance(value, dict):
+            return value
+        start = stdout.find("{", start + 1)
+    return None
 
 
 def parse_counts(observation: dict | None) -> tuple[int, int] | None:
@@ -4794,16 +4822,95 @@ def check_viewer_lighting_bundle(report: Report) -> None:
     )
 
 
+def check_gallery_font(report: Report) -> None:
+    """The gallery text font is a tracked, pinned development fixture."""
+    rel = PINNED_FONT.relative_to(ROOT).as_posix()
+    if not PINNED_FONT.is_file():
+        report.add("gallery.font-pinned", False, f"missing {rel}")
+        return
+    digest = hashlib.sha256(PINNED_FONT.read_bytes()).hexdigest()
+    ok = digest == PINNED_FONT_SHA256
+    report.add(
+        "gallery.font-pinned",
+        ok,
+        f"{rel} sha256 {digest[:12]} ({PINNED_FONT.stat().st_size} B)"
+        if ok
+        else f"{rel} sha256 {digest} != pinned {PINNED_FONT_SHA256}",
+    )
+
+
+def check_gallery_font_override(report: Report) -> None:
+    """Explicit --font and SHOWCASE_FONT overrides still work and stay byte-stable."""
+    if not PINNED_FONT.is_file():
+        report.add("gallery.font-override", False, "pinned font missing")
+        return
+    tracked = GALLERY_DIR / "teach.webp"
+    results = []
+
+    def attempt(label: str, cli_extra: list[str], env_extra: dict[str, str], expected_label: str) -> tuple[bool, str]:
+        alt = VERIFY / f"{label}.ttf"
+        out = VERIFY / f"gallery-{label}"
+        if out.exists():
+            shutil.rmtree(out)
+        shutil.copyfile(PINNED_FONT, alt)
+        env = os.environ.copy()
+        env.update(env_extra)
+        result = run(
+            [sys.executable, str(PREPARE_IMAGES),
+             "--render-dir", str(ROOT), "--out-dir", str(out), *cli_extra],
+            f"gallery-{label}", timeout=300, env=env,
+        )
+        fresh = out / "teach.webp"
+        used_expected = f"font: {expected_label}" in result.stdout.replace("\\", "/")
+        bytes_ok = (
+            fresh.is_file() and tracked.is_file()
+            and hashlib.sha256(fresh.read_bytes()).digest()
+            == hashlib.sha256(tracked.read_bytes()).digest()
+        )
+        ok = result.returncode == 0 and used_expected and bytes_ok
+        return ok, (
+            f"{label}: exit {result.returncode}, font_selected={used_expected}, "
+            f"teach_equal={bytes_ok}"
+        )
+
+    ok_cli, detail_cli = attempt(
+        "override-cli",
+        ["--font", str(VERIFY / "override-cli.ttf")],
+        {"SHOWCASE_FONT": str(VERIFY / "missing-font.ttf")},
+        ".verify/override-cli.ttf",
+    )
+    results.append((ok_cli, detail_cli))
+    ok_env, detail_env = attempt(
+        "override-env",
+        [],
+        {"SHOWCASE_FONT": str(VERIFY / "override-env.ttf")},
+        ".verify/override-env.ttf",
+    )
+    results.append((ok_env, detail_env))
+    ok = all(item[0] for item in results)
+    detail = "; ".join(item[1] for item in results)
+    if ok:
+        detail = "--font and SHOWCASE_FONT overrides selected; teach.webp bytes identical"
+    report.add("gallery.font-override", ok, detail)
+
+
 def check_gallery_rebuild(report: Report) -> None:
     """Regenerate the gallery from the tracked graded renders and compare bytes."""
     gallery_dir = VERIFY / "gallery"
     if gallery_dir.exists():
         shutil.rmtree(gallery_dir)
+    env = os.environ.copy()
+    env.pop("SHOWCASE_FONT", None)
     gallery_build = run(
         [sys.executable, str(PREPARE_IMAGES),
          "--render-dir", str(ROOT), "--out-dir", str(gallery_dir)],
         "gallery-rebuild",
         timeout=300,
+        env=env,
+    )
+    pinned_used = (
+        "font: scripts/fonts/DroidSansFallbackFull-subset.ttf"
+        in gallery_build.stdout.replace("\\", "/")
     )
     drift = []
     for stem in GALLERY_STEMS:
@@ -4823,11 +4930,12 @@ def check_gallery_rebuild(report: Report) -> None:
     ungraded = sorted(expected_renders - graded)
     report.add(
         "gallery.rebuild",
-        gallery_build.returncode == 0 and not drift and not ungraded,
-        "5 images regenerate byte-identically; all "
+        gallery_build.returncode == 0 and pinned_used and not drift and not ungraded,
+        "5 images regenerate byte-identically from the pinned font; all "
         f"{len(expected_renders)} formal renders graded"
-        if not drift and not ungraded and gallery_build.returncode == 0
-        else "drift: " + ", ".join(drift)
+        if pinned_used and not drift and not ungraded and gallery_build.returncode == 0
+        else ("pinned font not used; " if not pinned_used else "")
+        + "drift: " + ", ".join(drift)
         + (f"; ungraded: {', '.join(ungraded)}" if ungraded else "")
         + (f"; exit {gallery_build.returncode}" if gallery_build.returncode != 0 else ""),
     )
@@ -4896,8 +5004,60 @@ def verify_lighting(report: Report, metrics: dict) -> None:
     """
     check_viewer_lighting_source(report)
     check_viewer_lighting_bundle(report)
+    check_gallery_font(report)
+    check_gallery_font_override(report)
     check_gallery_rebuild(report)
     check_gallery_images(report, metrics)
+
+
+def check_subprocess_encoding(report: Report) -> None:
+    """Subprocess text decodes as UTF-8 on every locale (including Windows GBK)."""
+    probe = (
+        "import sys; "
+        "sys.stdout.buffer.write(b'probe \\xe6\\xa0\\xa1\\xe9\\xaa\\x8c\\n\\xff\\n'); "
+        "sys.stderr.buffer.write(b'err \\xe6\\x95\\x99\\xe5\\xad\\xa6\\n')"
+    )
+    try:
+        result = run([sys.executable, "-c", probe], "encoding-probe", timeout=60)
+        log_path = LOGS / "encoding-probe.log"
+        log_text = log_path.read_text(encoding="utf-8") if log_path.is_file() else ""
+        ok = (
+            result.returncode == 0
+            and "probe 校验" in result.stdout
+            and "\ufffd" in result.stdout
+            and "err 教学" in result.stderr
+            and "probe 校验" in log_text
+        )
+        detail = "UTF-8 decoded, invalid byte replaced, log readable" if ok else (
+            f"exit {result.returncode}; stdout={result.stdout!r}; stderr={result.stderr!r}"
+        )
+    except Exception as exc:  # decode crashes used to bubble out of subprocess.run
+        ok = False
+        detail = f"probe crashed: {type(exc).__name__}: {exc}"
+    report.add("portability.subprocess-encoding", ok, detail)
+
+
+def check_eval_json_parse(report: Report) -> None:
+    """Malformed/missing eval output fails cleanly; JSON with trailing logs still parses."""
+    cases = [
+        ("none", parse_eval_json(None), None),
+        ("empty", parse_eval_json(""), None),
+        ("no-brace", parse_eval_json("sculta lint failed"), None),
+        ("broken", parse_eval_json("{broken"), None),
+        ("trailing-log", parse_eval_json('log line\n{"text": "parts=758 insts=2262"}\nend'), {"text": "parts=758 insts=2262"}),
+    ]
+    failures = [name for name, got, want in cases if got != want]
+    report.add(
+        "portability.eval-json",
+        not failures,
+        "missing/malformed eval output returns None; trailing logs ignored"
+        if not failures else "failed cases: " + ", ".join(failures),
+    )
+
+
+def verify_portability(report: Report) -> None:
+    check_subprocess_encoding(report)
+    check_eval_json_parse(report)
 
 
 def verify_page_copy(report: Report) -> None:
@@ -5172,6 +5332,9 @@ def main() -> int:
 
     print("\n[lighting seam]")
     verify_lighting(report, metrics)
+
+    print("\n[portability seam]")
+    verify_portability(report)
 
     if not args.skip_page:
         print("\n[page seam]")

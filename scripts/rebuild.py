@@ -25,6 +25,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -66,25 +67,34 @@ parser.add_argument("--keep", action="store_true", help="keep .rebuild/ after a 
 args = parser.parse_args()
 
 
+def _as_text(value: bytes | str | None) -> str:
+    if isinstance(value, bytes):
+        return value.decode("utf-8", "replace")
+    return value or ""
+
+
 def run(cmd: list[str], label: str) -> str:
     print(f"[{label}] {' '.join(str(part) for part in cmd)}", flush=True)
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
     proc = subprocess.run(
         [str(part) for part in cmd],
         cwd=ROOT,
-        text=True,
         capture_output=True,
+        env=env,
     )
+    stdout, stderr = _as_text(proc.stdout), _as_text(proc.stderr)
     log = STAGE / "logs" / f"{label}.log"
     log.parent.mkdir(parents=True, exist_ok=True)
     log.write_text(
         f"$ {' '.join(str(part) for part in cmd)}\n\nEXIT: {proc.returncode}\n\n"
-        f"--- STDOUT ---\n{proc.stdout}\n\n--- STDERR ---\n{proc.stderr}\n",
+        f"--- STDOUT ---\n{stdout}\n\n--- STDERR ---\n{stderr}\n",
         encoding="utf-8",
     )
     if proc.returncode != 0:
-        tail = "\n".join((proc.stderr or proc.stdout).splitlines()[-12:])
+        tail = "\n".join((stderr or stdout).splitlines()[-12:])
         raise SystemExit(f"{label} failed (exit {proc.returncode}):\n{tail}\nlog: {log}")
-    return proc.stdout
+    return stdout
 
 
 def sha256(path: Path) -> str:

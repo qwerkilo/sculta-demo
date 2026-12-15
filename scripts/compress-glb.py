@@ -61,9 +61,11 @@ except GlbFormatError as exc:
     raise SystemExit(str(exc)) from exc
 cmd = [*CLI, "meshopt", str(source), str(target), *CODEC_ARGS[1:]]
 print(f"[compress] {' '.join(cmd)}", flush=True)
-proc = subprocess.run(cmd, cwd=ROOT, text=True, capture_output=True)
+proc = subprocess.run(cmd, cwd=ROOT, capture_output=True)
+stdout = (proc.stdout or b"").decode("utf-8", "replace")
+stderr = (proc.stderr or b"").decode("utf-8", "replace")
 if proc.returncode != 0:
-    tail = "\n".join((proc.stderr or proc.stdout).splitlines()[-12:])
+    tail = "\n".join((stderr or stdout).splitlines()[-12:])
     raise SystemExit(f"gltf-transform meshopt failed (exit {proc.returncode}):\n{tail}")
 
 try:
