@@ -128,14 +128,15 @@ MAIN_REQUIRED_PARTS = [
     "library_mullion", "library_orange", "library_roof", "library_sign",
     "library_sign_wall", "library_door", "library_canopy", "library_planter",
     "library_trellis_post", "library_trellis_beam", "library_trellis_beam2",
-    "library_trellis_cross", "library_roof_tower",
+    "library_trellis_cross", "library_roof_tower", "library_roof_tower_beam",
+    "library_roof_tower_cap",
     # library A-detail kit (ticket 01)
     "library_canopy_glass", "library_steps", "library_pergola_cap",
     "library_pergola_brace", "library_pergola_slat", "library_roof_railing",
     "library_roof_ac", "library_slot_transom",
     # round hall A-detail kit (ticket 01)
     "hall_upper", "hall_colonnade", "hall_belt_maroon", "hall_belt_blue",
-    "hall_cornice", "hall_dome", "hall_dome_ribs", "hall_finial",
+    "hall_ribbon", "hall_cornice", "hall_dome", "hall_dome_ribs", "hall_finial",
     "hall_canopy", "hall_canopy_glass", "hall_steps",
     # student activity centre (renamed from the old training-centre placeholder)
     "activity_center", "activity_center_bands",
@@ -261,7 +262,7 @@ GATE_REQUIRED_PARTS = [
     "tower_bar_1", "tower_bar_2", "tower_bar_3", "tower_bar_4",
     "gate_hedge", "gate_flower", "plaza_fan", "plaza_ring", "hall_body",
     "hall_glass", "hall_upper", "hall_colonnade", "hall_belt_maroon",
-    "hall_belt_blue", "hall_cornice", "hall_dome", "hall_dome_ribs",
+    "hall_belt_blue", "hall_ribbon", "hall_cornice", "hall_dome", "hall_dome_ribs",
     "hall_finial", "hall_canopy", "hall_canopy_glass", "hall_steps",
     "hall_door", "zong_glass", "zong_badge", "zong_lobby",
     "zong_band_0", "zong_fin_0", "zong_roof_0",
@@ -282,6 +283,7 @@ LIBRARY_REQUIRED_PARTS = [
     "library_glass", "library_mullion", "library_orange", "library_roof",
     "library_sign", "library_sign_wall", "library_trellis_post", "library_trellis_beam",
     "library_trellis_beam2", "library_trellis_cross", "library_roof_tower",
+    "library_roof_tower_beam", "library_roof_tower_cap",
     "library_canopy", "library_planter", "library_canopy_glass",
     "library_steps", "library_slot_transom", "library_pergola_cap", "library_pergola_brace",
     "library_pergola_slat", "library_roof_railing", "library_roof_ac",
@@ -1752,6 +1754,203 @@ def missing_parts(bounds, required) -> list[str]:
     return [name for name in required if name not in bounds]
 
 
+def hall_entry_signature(
+    glb: dict, center: tuple[float, float] | None = None
+) -> tuple[bool, str]:
+    """Ticket 08: round exhibition hall at 10-12 m with a ribbon ring.
+
+    Shared by the main-scene guard and the north-gate close-up layout check so
+    the two copies cannot drift.  The centre stays fixed, the white cornice,
+    maroon/blue belts, colonnade and green ribbed dome stay in order, and a
+    dark glass ribbon ring sits directly below the cornice.
+    """
+    bounds = glb["node_bounds"]
+    mats = glb.get("node_materials", {})
+    parts = (
+        "hall_body", "hall_glass", "hall_upper", "hall_belt_maroon",
+        "hall_belt_blue", "hall_ribbon", "hall_cornice", "hall_roof",
+        "hall_dome", "hall_dome_ribs", "hall_finial", "hall_colonnade",
+    )
+    missing = missing_parts(bounds, parts)
+    if missing:
+        return False, "missing: " + ", ".join(missing)
+
+    def width(name: str) -> float:
+        low, high = bounds[name]
+        return max(high[0] - low[0], high[2] - low[2])
+
+    hall_diameter = width("hall_cornice")
+    hall_height = part_top(bounds, "hall_finial") - part_bottom(bounds, "hall_body")
+    dome_height = part_top(bounds, "hall_dome") - part_bottom(bounds, "hall_body")
+    dome_width = width("hall_dome")
+    dome_rise = part_top(bounds, "hall_dome") - part_bottom(bounds, "hall_dome")
+    ribbon_width = width("hall_ribbon")
+    ribbon_bottom = part_bottom(bounds, "hall_ribbon")
+    ribbon_top = part_top(bounds, "hall_ribbon")
+    arm_bottom = part_bottom(bounds, "hall_cornice")
+    arm_top = part_top(bounds, "hall_cornice")
+
+    center_ok = True
+    hall_mid = _rect_centre(glb, "hall_body")
+    if center is not None:
+        center_ok = (
+            abs(hall_mid[0] - center[0]) <= 0.25
+            and abs(hall_mid[1] - center[1]) <= 0.25
+        )
+
+    height_ok = (
+        10.0 <= hall_height <= 12.0
+        and 10.0 <= dome_height <= 12.0
+        and 15.0 <= hall_diameter <= 20.0
+        and 8.0 <= dome_width <= 12.0
+        and 2.0 <= dome_rise <= 3.8
+    )
+    ring_ok = (
+        "ribbon_glass" in mats.get("hall_ribbon", set())
+        and width("hall_upper") + 0.10 <= ribbon_width <= hall_diameter - 0.30
+        and 0.5 <= ribbon_top - ribbon_bottom <= 1.1
+        and abs(ribbon_bottom - part_top(bounds, "hall_upper")) <= 0.06
+        and abs(arm_bottom - ribbon_top) <= 0.06
+        and abs(part_bottom(bounds, "hall_dome") - part_top(bounds, "hall_roof")) <= 0.08
+        and part_bottom(bounds, "hall_belt_maroon") <= part_bottom(bounds, "hall_belt_blue") + 0.05
+        and part_bottom(bounds, "hall_belt_blue") <= part_bottom(bounds, "hall_upper") + 0.05
+        and part_bottom(bounds, "hall_upper") <= part_top(bounds, "hall_belt_blue") + 0.05
+        and abs(part_bottom(bounds, "hall_belt_maroon") - part_top(bounds, "hall_glass")) <= 0.10
+    )
+    order_ok = (
+        "hall_white" in mats.get("hall_cornice", set())
+        and "hall_white" in mats.get("hall_colonnade", set())
+        and "maroon" in mats.get("hall_belt_maroon", set())
+        and "hall_blue" in mats.get("hall_belt_blue", set())
+        and "dome_green" in mats.get("hall_dome", set())
+        and part_top(bounds, "hall_colonnade") <= part_bottom(bounds, "hall_belt_maroon") + 0.15
+        and 4.2 <= part_top(bounds, "hall_colonnade") <= 5.1
+        and part_bottom(bounds, "hall_colonnade") <= 0.7
+        and ribbon_bottom >= part_top(bounds, "hall_belt_blue") - 0.05
+        and arm_top <= part_bottom(bounds, "hall_dome") + 0.10
+        and part_bottom(bounds, "hall_roof") <= arm_top + 0.08
+        and abs(part_top(bounds, "hall_finial") - part_top(bounds, "hall_dome")) <= 0.5
+    )
+
+    ok = center_ok and height_ok and ring_ok and order_ok
+    detail = (
+        f"centre ({hall_mid[0]:.1f},{hall_mid[1]:.1f})"
+        + (f" expected ({center[0]:.1f},{center[1]:.1f})" if center is not None else "")
+        + f"; height {hall_height:.2f} m (dome {dome_height:.2f} m), dia "
+        f"{hall_diameter:.1f} m; ribbon {ribbon_width:.1f} m z "
+        f"{ribbon_bottom:.2f}..{ribbon_top:.2f} under white cornice z "
+        f"{arm_bottom:.2f}..{arm_top:.2f}; dome {dome_width:.1f} m / rise "
+        f"{dome_rise:.2f} m; centre_ok={center_ok} height_ok={height_ok} "
+        f"ring_ok={ring_ok} order_ok={order_ok}"
+    )
+    return ok, detail
+
+
+def library_tower_signature(glb: dict) -> tuple[bool, str]:
+    """Ticket 08: library rooftop stair tower is an open four-post white frame.
+
+    Shared by the main-scene guard and the library close-up layout check.
+    The frame occupies the old 5x5x4.2 m envelope, exposes four posts plus
+    top perimeter beams (>=8 box members, not a solid block), carries a
+    separate white cap, keeps the compact rear louver, and preserves the
+    pergola, terracotta end wall, bronze vertical sign, glass slot and entry.
+    """
+    bounds = glb["node_bounds"]
+    verts = glb.get("node_vertices", {})
+    mats = glb.get("node_materials", {})
+    parts = (
+        "library_roof_tower", "library_roof_tower_beam", "library_roof_tower_cap",
+        "library_c_roof_tower_louver",
+        "library_steps", "library_canopy", "library_canopy_glass",
+        "library_door", "library_glass", "library_sign", "library_orange",
+        "library_trellis_post", "library_trellis_beam", "library_trellis_beam2",
+        "library_pergola_cap", "library_pergola_slat",
+    )
+    missing = missing_parts(bounds, parts)
+    if missing:
+        return False, "missing: " + ", ".join(missing)
+
+    frame = part_size(bounds, "library_roof_tower")
+    beam = part_size(bounds, "library_roof_tower_beam")
+    cap = part_size(bounds, "library_roof_tower_cap")
+    frame_boxes = round(verts.get("library_roof_tower", 0) / 24.0)
+    frame_rect = model_xy_range(glb, "library_roof_tower")
+    louver_rect = model_xy_range(glb, "library_c_roof_tower_louver")
+    louver_size = part_size(bounds, "library_c_roof_tower_louver")
+    louver_boxes = round(verts.get("library_c_roof_tower_louver", 0) / 24.0)
+    tower_mid = inner_centre(frame_rect)
+    louver_mid = inner_centre(louver_rect)
+
+    frame_ok = (
+        frame_boxes >= 4
+        and 4.8 <= frame[0] <= 5.2 and 4.8 <= frame[2] <= 5.2
+        and 4.0 <= frame[1] <= 4.4
+        and 20.6 <= part_bottom(bounds, "library_roof_tower") <= 20.9
+        and 24.85 <= part_top(bounds, "library_roof_tower") <= 25.1
+        and "white" in mats.get("library_roof_tower", set())
+        and 4.8 <= beam[0] <= 5.2 and 4.8 <= beam[2] <= 5.2
+        and 0.35 <= beam[1] <= 0.55
+        and 24.45 <= part_bottom(bounds, "library_roof_tower_beam") <= 24.65
+        and abs(part_top(bounds, "library_roof_tower_beam")
+                - part_top(bounds, "library_roof_tower")) <= 0.06
+        and "white" in mats.get("library_roof_tower_beam", set())
+    )
+    cap_ok = (
+        5.5 <= cap[0] <= 6.1 and 5.5 <= cap[2] <= 6.1
+        and 0.30 <= cap[1] <= 0.50
+        and abs(part_bottom(bounds, "library_roof_tower_cap")
+                - part_top(bounds, "library_roof_tower")) <= 0.06
+        and 25.2 <= part_top(bounds, "library_roof_tower_cap") <= 25.55
+        and "white" in mats.get("library_roof_tower_cap", set())
+    )
+    horizontal = (louver_size[0], louver_size[2])
+    louver_ok = (
+        louver_boxes >= 7
+        and min(horizontal) <= 0.35 and max(horizontal) <= 2.4
+        and louver_rect[0] >= frame_rect[0] - 0.2
+        and louver_rect[1] <= frame_rect[1] + 0.2
+        and louver_rect[2] >= frame_rect[2] - 0.2
+        and louver_rect[3] <= frame_rect[3] + 0.2
+        and louver_mid[0] < tower_mid[0] - 1.0
+        and "white" in mats.get("library_c_roof_tower_louver", set())
+    )
+    entry_ok = (
+        max(part_size(bounds, "library_steps")[0],
+            part_size(bounds, "library_steps")[2]) >= 6.0
+        and part_top(bounds, "library_canopy") >= 4.5
+        and part_top(bounds, "library_sign") >= 17.0
+        and part_top(bounds, "library_glass") >= 19.0
+        and "orange" in mats.get("library_orange", set())
+        and "white" in mats.get("library_trellis_post", set())
+        and "white" in mats.get("library_pergola_slat", set())
+    )
+    ok = frame_ok and cap_ok and louver_ok and entry_ok
+    detail = (
+        f"tower {frame[0]:.1f}x{frame[2]:.1f} m z "
+        f"{part_bottom(bounds, 'library_roof_tower'):.1f}.."
+        f"{part_top(bounds, 'library_roof_tower'):.1f}, {frame_boxes} posts + "
+        f"top beams z {part_bottom(bounds, 'library_roof_tower_beam'):.2f}.."
+        f"{part_top(bounds, 'library_roof_tower_beam'):.2f}; "
+        f"cap {cap[0]:.1f}x{cap[2]:.1f} top "
+        f"{part_top(bounds, 'library_roof_tower_cap'):.1f}; louver "
+        f"{max(horizontal):.1f}x{min(horizontal):.2f} m x {louver_boxes} slats at "
+        f"({louver_mid[0]:.1f},{louver_mid[1]:.1f}); frame_ok={frame_ok} "
+        f"cap_ok={cap_ok} louver_ok={louver_ok} entry_ok={entry_ok}"
+    )
+    return ok, detail
+
+
+def verify_entry_landmarks(report: Report, glb: dict) -> None:
+    """Ticket 08: round-hall height/ribbon ring and library open roof tower."""
+    hall_ok, hall_detail = hall_entry_signature(glb, center=(104.0, 204.0))
+    tower_ok, tower_detail = library_tower_signature(glb)
+    report.add(
+        "model.entry_landmarks",
+        hall_ok and tower_ok,
+        f"round hall: {hall_detail}; library tower: {tower_detail}",
+    )
+
+
 def verify_a_dorm(report: Report, glb: dict) -> None:
     """Ticket 02: dorm roofs and windows (solar, tanks, pergolas, machine rooms)."""
     bounds = glb["node_bounds"]
@@ -2709,7 +2908,7 @@ def verify_all_c(report: Report, glb: dict) -> None:
             and part_top(bounds, "hall_c_col_base") <= 0.9
             and 4.5 <= part_top(bounds, "hall_c_col_cap") <= 5.0
             and 0.45 <= part_bottom(bounds, "hall_c_glass_mullion") <= 0.6
-            and 7.5 <= part_top(bounds, "hall_c_lamp") <= 8.5
+            and 6.5 <= part_top(bounds, "hall_c_lamp") <= 7.4
         )
     zone(
         "model.c_library_hall", C_LIBRARY_PARTS + C_HALL_PARTS, library_geom,
@@ -3501,6 +3700,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_landscape(report, glb)
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)
+            verify_entry_landmarks(report, glb)
             verify_a_dorm(report, glb)
             verify_dorm_facade(report, glb)
             verify_a_canteen(report, glb)
@@ -3522,6 +3722,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             report.add("model.landmarks", False, "GLB could not be parsed")
             for check in ("model.greenery", "model.props", "model.landscape",
                           "model.title_compass", "model.a_detail",
+                          "model.entry_landmarks",
                           "model.a_dorm", "model.dorm_corridor",
                           "model.a_canteen", "model.a_gym", "model.gym_refinement",
                           "model.a_west", "model.art_tower", "model.a_gates", "model.a_landscape",
@@ -3598,6 +3799,7 @@ def gate_closeup_layout(glb: dict) -> tuple[bool, str]:
     fan_mid = inner_centre(fan)
     hall_mid = inner_centre(hall)
     glass_mid = inner_centre(glass)
+    hall_ok, hall_detail = hall_entry_signature(glb, center=(-56.0, 16.0))
     ok = (
         7.0 <= gate[0] <= 9.0
         and 43.0 <= gate[1] <= 45.0
@@ -3608,12 +3810,13 @@ def gate_closeup_layout(glb: dict) -> tuple[bool, str]:
         and hall_mid[1] < 20.0
         and glass_mid[0] < hall_mid[0] + 10.0
         and glass_mid[1] < 20.0
+        and hall_ok
     )
     return ok, (
         f"gate wall x {gate[0]:.1f}..{gate[1]:.1f} y {gate_mid[1]:.1f}; "
         f"fan y {fan[2]:.1f}..{fan[3]:.1f}; hall "
         f"({hall_mid[0]:.1f},{hall_mid[1]:.1f}); zong glass "
-        f"({glass_mid[0]:.1f},{glass_mid[1]:.1f})"
+        f"({glass_mid[0]:.1f},{glass_mid[1]:.1f}); mirrored hall: {hall_detail}"
     )
 
 
@@ -3632,6 +3835,7 @@ def library_closeup_layout(glb: dict) -> tuple[bool, str]:
     glass_mid = inner_centre(glass)
     door_mid = inner_centre(door)
     width, depth = body[1] - body[0], body[3] - body[2]
+    tower_ok, tower_detail = library_tower_signature(glb)
     ok = (
         depth > 1.3 * width
         and 34.0 <= width <= 38.0
@@ -3639,12 +3843,13 @@ def library_closeup_layout(glb: dict) -> tuple[bool, str]:
         and orange_mid[1] < body_mid[1] - 20.0
         and glass_mid[0] < body_mid[0] - 15.0
         and door_mid[0] < body_mid[0] - 15.0
+        and tower_ok
     )
     return ok, (
         f"library {width:.1f} E-W x {depth:.1f} N-S; orange "
         f"({orange_mid[0]:.1f},{orange_mid[1]:.1f}) south of centre "
         f"({body_mid[0]:.1f},{body_mid[1]:.1f}); glass/door x "
-        f"{glass_mid[0]:.1f}/{door_mid[0]:.1f} west"
+        f"{glass_mid[0]:.1f}/{door_mid[0]:.1f} west; mirrored tower: {tower_detail}"
     )
 
 
