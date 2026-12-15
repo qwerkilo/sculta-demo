@@ -206,6 +206,14 @@
   .lightbox img{max-height:82vh;width:auto;object-fit:contain;border-radius:8px;background:#fff}
   .lightbox figcaption{color:#f3eadb;font-size:12px;display:flex;justify-content:space-between;gap:20px}
   .lightbox button{position:absolute;top:18px;right:20px;appearance:none;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.2);color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px;cursor:pointer}
+  /* reduced motion: keep manual controls usable without non-essential motion */
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .v-btn,.hotspot,.hotspot::after,.loading,.shot img{transition:none}
+    .loading .spinner{animation:none}
+    .shot:hover img{transform:none}
+    .hotspot:hover,.hotspot.active{transform:translate(-50%,-50%)}
+  }
   .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 </head>
@@ -255,30 +263,30 @@
         <div class="viewer-head">
           <div class="viewer-title"><h2>转动沙盘</h2><span>拖动旋转 · 滚轮 / 双指缩放 · 点击热点</span></div>
           <div class="viewer-actions">
-            <button class="v-btn primary" id="reset-view" type="button">回到北门</button>
-            <button class="v-btn" id="toggle-hotspots" type="button">隐藏热点</button>
+            <button class="v-btn primary" id="reset-view" type="button" aria-controls="viewer3d">回到北门</button>
+            <button class="v-btn" id="toggle-hotspots" type="button" aria-controls="viewer3d">隐藏热点</button>
           </div>
         </div>
         <div class="stage" id="stage">
           <div class="loading" id="loading" role="status" aria-live="polite"><div><div class="spinner"></div>正在载入沙盘…</div></div>
-          <div class="viewer3d" id="viewer3d" role="img" aria-label="广东女子职业技术学院番禺主校区全校 C 高模校园沙盘（柔和光影）"></div>
-          <span class="stage-hint"><i></i>默认从北门方向看 · 全校 C 细节 · 拖动旋转沙盘</span>
+          <div class="viewer3d" id="viewer3d" role="region" aria-label="广东女子职业技术学院番禺主校区全校 C 高模校园沙盘（柔和光影）交互查看器" aria-describedby="stage-hint"></div>
+          <span class="stage-hint" id="stage-hint"><i></i>默认从北门方向看 · 全校 C 细节 · 拖动旋转沙盘</span>
         </div>
         <div class="landmark-bar">
-          <div class="landmark-copy" id="landmark-copy">
+          <div class="landmark-copy" id="landmark-copy" role="region" aria-label="地标介绍" aria-live="polite" aria-atomic="true">
             <p class="lm-index">SPOT 01 / 07</p>
             <p class="lm-name">北门 · 白墙红字与彩色钢架塔</p>
             <p class="lm-desc">正门开在市莲路，位于扇形广场西北角，隔路是地铁 4 号线石碁站。白色长墙上是红色校名与英文校名（模型以字符块示意），彩色钢架塔是入口第一地标。</p>
           </div>
           <div class="legend" role="group" aria-label="地标列表">
             <span class="legend-label">地标</span>
-            <button class="lm-btn on" type="button" data-landmark="gate"><b>01</b>北门</button>
-            <button class="lm-btn" type="button" data-landmark="plaza"><b>02</b>扇形广场</button>
-            <button class="lm-btn" type="button" data-landmark="library"><b>03</b>图书馆</button>
-            <button class="lm-btn" type="button" data-landmark="teaching"><b>04</b>教学楼群</button>
-            <button class="lm-btn" type="button" data-landmark="dorms"><b>05</b>宿舍群</button>
-            <button class="lm-btn" type="button" data-landmark="gym"><b>06</b>体育馆 / 泳池</button>
-            <button class="lm-btn" type="button" data-landmark="track"><b>07</b>田径场</button>
+            <button class="lm-btn on" type="button" data-landmark="gate" aria-pressed="true"><b>01</b>北门</button>
+            <button class="lm-btn" type="button" data-landmark="plaza" aria-pressed="false"><b>02</b>扇形广场</button>
+            <button class="lm-btn" type="button" data-landmark="library" aria-pressed="false"><b>03</b>图书馆</button>
+            <button class="lm-btn" type="button" data-landmark="teaching" aria-pressed="false"><b>04</b>教学楼群</button>
+            <button class="lm-btn" type="button" data-landmark="dorms" aria-pressed="false"><b>05</b>宿舍群</button>
+            <button class="lm-btn" type="button" data-landmark="gym" aria-pressed="false"><b>06</b>体育馆 / 泳池</button>
+            <button class="lm-btn" type="button" data-landmark="track" aria-pressed="false"><b>07</b>田径场</button>
           </div>
         </div>
       </div>
@@ -302,23 +310,23 @@
         <p>从总体到地标，放大看全校 C 级细节。点击任意图片可放大查看；总览与顶视来自主场景，北门、图书馆与教学组团来自各自的特写场景，均由 sculta 渲染并经统一暖调。教学组团一张为同一 C 切片的三联图：近景、顶视与楼梯端墙细节。静态 sculta 渲染与图集只表现几何与纯色材质，程序化位图贴图与中文标识仅在下方 GLB/WebGL 查看器中可见。</p>
       </div>
       <div class="gallery-grid">
-        <figure class="shot" data-full="__IMG_OVERVIEW__" data-caption="总体 · 从南侧运动区看校园">
+        <figure class="shot" data-full="__IMG_OVERVIEW__" data-caption="总体 · 从南侧运动区看校园" tabindex="0" role="button" aria-haspopup="dialog" aria-label="放大查看：总体 · 从南侧运动区看校园">
           <img src="__IMG_OVERVIEW__" alt="校园沙盘总体视图" loading="lazy">
           <figcaption><b>总体</b><span>ISO · 运动区一侧</span></figcaption>
         </figure>
-        <figure class="shot" data-full="__IMG_TOP__" data-caption="总平面 · 顶视（上方为北）">
+        <figure class="shot" data-full="__IMG_TOP__" data-caption="总平面 · 顶视（上方为北）" tabindex="0" role="button" aria-haspopup="dialog" aria-label="放大查看：总平面 · 顶视（上方为北）">
           <img src="__IMG_TOP__" alt="校园沙盘顶视图" loading="lazy">
           <figcaption><b>总平面</b><span>TOP · 顶视 · 上北</span></figcaption>
         </figure>
-        <figure class="shot" data-full="__IMG_GATE__" data-caption="北门 · 从市莲路一侧看白墙红字、彩色钢架塔、扇形广场与包住东/南的非对称月牙综合楼；圆形展厅在月牙东北端（总高 __HALL_HEIGHT__ m，檐下带形窗），广场中心环位于 (48,190)">
+        <figure class="shot" data-full="__IMG_GATE__" data-caption="北门 · 从市莲路一侧看白墙红字、彩色钢架塔、扇形广场与包住东/南的非对称月牙综合楼；圆形展厅在月牙东北端（总高 __HALL_HEIGHT__ m，檐下带形窗），广场中心环位于 (48,190)" tabindex="0" role="button" aria-haspopup="dialog" aria-label="放大查看：北门 · 从市莲路一侧看白墙红字、彩色钢架塔、扇形广场与月牙综合楼">
           <img src="__IMG_GATE__" alt="北门特写（含月牙综合楼与圆形展厅）" loading="lazy">
           <figcaption><b>北门</b><span>入口组团 · 月牙与圆形展厅</span></figcaption>
         </figure>
-        <figure class="shot" data-full="__IMG_LIBRARY__" data-caption="图书馆 · 南北长向、5 层；橙色南端墙、四排大窗与顶层小方窗、西侧通高玻璃槽与入口、屋顶开敞白塔架；西南为学生活动中心（图书馆侧，第二食堂与图书馆之间），与宿舍排西侧的培训中心是两栋不同建筑">
+        <figure class="shot" data-full="__IMG_LIBRARY__" data-caption="图书馆 · 南北长向、5 层；橙色南端墙、四排大窗与顶层小方窗、西侧通高玻璃槽与入口、屋顶开敞白塔架；西南为学生活动中心（图书馆侧，第二食堂与图书馆之间），与宿舍排西侧的培训中心是两栋不同建筑" tabindex="0" role="button" aria-haspopup="dialog" aria-label="放大查看：图书馆 · 南北长向、5 层">
           <img src="__IMG_LIBRARY__" alt="图书馆特写（南北长向）" loading="lazy">
           <figcaption><b>图书馆</b><span>南北长向 · 展厅正南</span></figcaption>
         </figure>
-        <figure class="shot" data-full="__IMG_TEACH__" data-caption="教学组团 · C 切片三联图（西南侧近景 + 顶视 + 楼梯端墙细节）：三栋 5 层教学楼以约 33° 斜置，行政楼在第三教学楼西南、学术报告厅在东南（4 级阶梯屋面与百叶带），五段连廊；红色檐口带、红色楼梯间端墙与竖排校训；连廊标高/开敞度为示意">
+        <figure class="shot" data-full="__IMG_TEACH__" data-caption="教学组团 · C 切片三联图（西南侧近景 + 顶视 + 楼梯端墙细节）：三栋 5 层教学楼以约 33° 斜置，行政楼在第三教学楼西南、学术报告厅在东南（4 级阶梯屋面与百叶带），五段连廊；红色檐口带、红色楼梯间端墙与竖排校训；连廊标高/开敞度为示意" tabindex="0" role="button" aria-haspopup="dialog" aria-label="放大查看：教学组团 · C 切片三联图">
           <img src="__IMG_TEACH__" alt="教学组团与五段连廊特写" loading="lazy">
           <figcaption><b>教学组团</b><span>C 切片 · 近景/顶视/细节</span></figcaption>
         </figure>
@@ -385,9 +393,9 @@ python3 scripts/rebuild.py --check</pre>
   </div>
 </footer>
 
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="查看大图">
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="查看大图" aria-labelledby="lightbox-cap" aria-describedby="lightbox-hint" tabindex="-1">
   <button type="button" aria-label="关闭" id="lightbox-close">×</button>
-  <figure><img id="lightbox-img" alt=""><figcaption><span id="lightbox-cap"></span><span>点击背景或按 Esc 关闭</span></figcaption></figure>
+  <figure><img id="lightbox-img" alt=""><figcaption><span id="lightbox-cap"></span><span id="lightbox-hint">点击背景或按 Esc 关闭</span></figcaption></figure>
 </div>
 
 <script id="glb-base64" type="text/plain">__GLB_BASE64__</script>
@@ -425,8 +433,16 @@ function render(key) {
   const item = LANDMARKS[key];
   if (!item) return;
   copy.innerHTML = '<p class="lm-index">SPOT ' + item.i + ' / 07</p><p class="lm-name">' + item.name + '</p><p class="lm-desc">' + item.desc + '</p>';
-  document.querySelectorAll('.hotspot').forEach((b) => b.classList.toggle('active', b.dataset.landmark === key));
-  legendButtons.forEach((b) => b.classList.toggle('on', b.dataset.landmark === key));
+  document.querySelectorAll('.hotspot').forEach((b) => {
+    const active = b.dataset.landmark === key;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  legendButtons.forEach((b) => {
+    const active = b.dataset.landmark === key;
+    b.classList.toggle('on', active);
+    b.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
   current = key;
 }
 
@@ -467,21 +483,62 @@ toggleBtn.addEventListener('click', () => {
 const lightbox = document.getElementById('lightbox');
 const lightboxImg = document.getElementById('lightbox-img');
 const lightboxCap = document.getElementById('lightbox-cap');
+const lightboxClose = document.getElementById('lightbox-close');
+let lightboxOpener = null;
+function lightboxFocusables() {
+  return [...lightbox.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => !el.disabled && el.getClientRects().length > 0);
+}
+function openLightbox(opener) {
+  lightboxOpener = opener || document.activeElement;
+  lightboxImg.src = opener.dataset.full;
+  lightboxImg.alt = opener.dataset.caption;
+  lightboxCap.textContent = opener.dataset.caption;
+  lightbox.classList.add('open');
+  lightboxClose.focus();
+}
 function closeLightbox() {
+  if (!lightbox.classList.contains('open')) return;
   lightbox.classList.remove('open');
   lightboxImg.removeAttribute('src');
+  if (lightboxOpener) lightboxOpener.focus();
+  lightboxOpener = null;
 }
 document.querySelectorAll('.shot').forEach((fig) => {
-  fig.addEventListener('click', () => {
-    lightboxImg.src = fig.dataset.full;
-    lightboxImg.alt = fig.dataset.caption;
-    lightboxCap.textContent = fig.dataset.caption;
-    lightbox.classList.add('open');
+  fig.addEventListener('click', () => openLightbox(fig));
+  fig.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openLightbox(fig);
+    }
   });
 });
-document.getElementById('lightbox-close').addEventListener('click', closeLightbox);
+lightboxClose.addEventListener('click', closeLightbox);
 lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+lightbox.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const focusables = lightboxFocusables();
+  if (!focusables.length) {
+    e.preventDefault();
+    lightbox.focus();
+    return;
+  }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (e.shiftKey) {
+    if (active === first || !lightbox.contains(active)) {
+      e.preventDefault();
+      last.focus();
+    }
+  } else if (active === last || !lightbox.contains(active)) {
+    e.preventDefault();
+    first.focus();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && lightbox.classList.contains('open')) closeLightbox();
+});
 
 render(current);
 </script>

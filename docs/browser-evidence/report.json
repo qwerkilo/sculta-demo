@@ -1,6 +1,6 @@
 {
-  "page": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-opt-wt-03\\gzwpc-showcase.html",
-  "outDir": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-opt-wt-03\\docs\\browser-evidence",
+  "page": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-opt-wt-04\\gzwpc-showcase.html",
+  "outDir": "C:\\Users\\qwerkilo\\AppData\\Local\\Temp\\opencode\\gzwpc-opt-wt-04\\docs\\browser-evidence",
   "browserVersion": "148.0.7778.96",
   "embedded": {
     "ok": true,
@@ -55,22 +55,22 @@
     {
       "name": "desktop-render-nonblank",
       "ok": true,
-      "detail": "stage screenshot 295005 bytes"
+      "detail": "stage screenshot 295076 bytes"
     },
     {
       "name": "desktop-interaction-renders",
       "ok": true,
-      "detail": "orbit drag scheduled +146 rAF, fired +146 rAF callbacks"
+      "detail": "orbit drag scheduled +158 rAF, fired +158 rAF callbacks"
     },
     {
       "name": "desktop-interaction-settles-idle",
       "ok": true,
-      "detail": "post-damping idle 800 ms (settled in 146 frames): rAF scheduled +0, fired +0"
+      "detail": "post-damping idle 800 ms (settled in 158 frames): rAF scheduled +0, fired +0"
     },
     {
       "name": "desktop-interaction-visual",
       "ok": true,
-      "detail": "orbit screenshot 363441 bytes, differs from default 295005 bytes"
+      "detail": "orbit screenshot 364298 bytes, differs from default 295076 bytes"
     },
     {
       "name": "desktop-static-shadows",
@@ -140,7 +140,7 @@
     {
       "name": "mobile-render-nonblank",
       "ok": true,
-      "detail": "stage screenshot 128528 bytes"
+      "detail": "stage screenshot 128487 bytes"
     },
     {
       "name": "mobile-hotspots-inside-stage",
@@ -185,7 +185,7 @@
     {
       "name": "quality-override-render-nonblank",
       "ok": true,
-      "detail": "stage screenshot 949422 bytes"
+      "detail": "stage screenshot 949715 bytes"
     },
     {
       "name": "quality-override-no-page-errors",
@@ -210,12 +210,52 @@
     {
       "name": "context-loss-restores",
       "ok": true,
-      "detail": "state=active, restores=1, frames 1->2, restored shot 295045 B vs baseline 295045 B, offscreen binds +3"
+      "detail": "state=active, restores=1, frames 1->2, restored shot 295036 B vs baseline 295036 B, offscreen binds +3"
     },
     {
       "name": "context-loss-no-page-errors",
       "ok": true,
       "detail": "0 page errors, 0 unexpected console errors, 0 external requests (console context-loss notes: 0)"
+    },
+    {
+      "name": "desktop-a11y-semantics",
+      "ok": true,
+      "detail": "viewer region/canvas/layer labels, 7 hotspots with aria-pressed, aria-live panel, 5 gallery buttons, dialog naming"
+    },
+    {
+      "name": "desktop-keyboard-hotspots",
+      "ok": true,
+      "detail": "Tab reaches 7 hotspots (gate>plaza>library>teaching>dorms>gym>track); Enter opens SPOT 03 / 07, Space opens SPOT 04 / 07, aria-pressed/legend synced"
+    },
+    {
+      "name": "desktop-lightbox-focus",
+      "ok": true,
+      "detail": "Enter/Space open gallery; focus enters dialog (lightbox-close), Tab/Shift+Tab contained, Escape closes, focus returned to opener (both paths)"
+    },
+    {
+      "name": "mobile-touch-drag",
+      "ok": true,
+      "detail": "touch drag 2775 ms: frames +142, camera position delta 459.227"
+    },
+    {
+      "name": "mobile-touch-pinch",
+      "ok": true,
+      "detail": "touch pinch 1364 ms: frames +60, camera distance 906.568 -> 686.418 (delta -220.15)"
+    },
+    {
+      "name": "desktop-reduced-motion",
+      "ok": true,
+      "detail": "emulated reduce: CSS transitions/animations off, damping=false, dataset=true, manual drag rendered +10 frames (camera delta 341.561)"
+    },
+    {
+      "name": "desktop-performance-metrics",
+      "ok": true,
+      "detail": "load=1756ms (<=5000, within=true), viewer_ready=4223ms (<=10000, within=true), idle_fps=0 (<=0.5, within=true), interaction_fps=33.05 (>=30, within=true); thresholds recorded/advisory"
+    },
+    {
+      "name": "review-context-diagnostics",
+      "ok": true,
+      "detail": "0 page/console/external/failed errors across 6 contexts"
     }
   ],
   "desktop": {
@@ -307,14 +347,30 @@
       "external_requests": [],
       "failed_requests": []
     },
+    "load_timing": {
+      "dom_content_loaded_ms": 1754,
+      "load_event_ms": 1756,
+      "response_end_ms": 1085,
+      "first_paint_ms": 592,
+      "first_contentful_paint_ms": 592,
+      "viewer_ready_ms": 4223
+    },
+    "performance": {
+      "idle_fps": 0,
+      "idle_frames_rendered": 0,
+      "idle_window_ms": 800,
+      "interaction_fps": 33.05,
+      "interaction_frames_rendered": 157,
+      "interaction_ms": 4750
+    },
     "runtime": {
       "idle": {
         "scheduled": 0,
         "fired": 0
       },
       "orbit": {
-        "scheduled": 146,
-        "fired": 146,
+        "scheduled": 158,
+        "fired": 158,
         "shadow_delta": 0,
         "settled_scheduled": 0,
         "settled_fired": 0
@@ -346,15 +402,30 @@
         "shadowAutoUpdate": false,
         "contextLost": false,
         "contextRestores": 0,
-        "framesRendered": 151,
-        "shadowInvalidations": 2
+        "framesRendered": 161,
+        "shadowInvalidations": 2,
+        "reducedMotion": false,
+        "damping": true,
+        "camera": {
+          "position": [
+            0.003,
+            478.315,
+            -596.597
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        }
       },
       "dataset": {
         "viewerQuality": "high",
         "viewerDprCap": "2",
         "viewerShadowSize": "2048",
         "viewerDpr": "1",
-        "contextState": "active"
+        "contextState": "active",
+        "reducedMotion": "false"
       }
     }
   },
@@ -394,6 +465,100 @@
       "external_requests": [],
       "failed_requests": []
     },
+    "load_timing": {
+      "dom_content_loaded_ms": 346,
+      "load_event_ms": 348,
+      "response_end_ms": 160,
+      "first_paint_ms": 96,
+      "first_contentful_paint_ms": 96,
+      "viewer_ready_ms": 707
+    },
+    "touch": {
+      "drag": {
+        "ok": true,
+        "kind": "drag",
+        "points": [
+          {
+            "x": 80,
+            "y": 304
+          }
+        ],
+        "elapsed_ms": 2775,
+        "frames_rendered_delta": 142,
+        "camera_position_delta": 459.227,
+        "camera_distance_before": 906.569,
+        "camera_distance_after": 906.568,
+        "camera_distance_delta": -0.001,
+        "before_camera": {
+          "position": [
+            0,
+            570.34,
+            -714.386
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        },
+        "after_camera": {
+          "position": [
+            351.993,
+            712.312,
+            -455.862
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        }
+      },
+      "pinch": {
+        "ok": true,
+        "kind": "pinch",
+        "points": [
+          {
+            "x": 94,
+            "y": 304
+          },
+          {
+            "x": 296,
+            "y": 304
+          }
+        ],
+        "elapsed_ms": 1364,
+        "frames_rendered_delta": 60,
+        "camera_position_delta": 220.15,
+        "camera_distance_before": 906.568,
+        "camera_distance_after": 686.418,
+        "camera_distance_delta": -220.15,
+        "before_camera": {
+          "position": [
+            351.993,
+            712.312,
+            -455.862
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        },
+        "after_camera": {
+          "position": [
+            266.716,
+            542.3,
+            -345.003
+          ],
+          "target": [
+            0.196,
+            12.2,
+            0.151
+          ]
+        }
+      }
+    },
     "runtime": {
       "idle": {
         "scheduled": 0,
@@ -411,14 +576,29 @@
         "contextLost": false,
         "contextRestores": 0,
         "framesRendered": 1,
-        "shadowInvalidations": 1
+        "shadowInvalidations": 1,
+        "reducedMotion": false,
+        "damping": true,
+        "camera": {
+          "position": [
+            0,
+            570.34,
+            -714.386
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        }
       },
       "dataset": {
         "viewerQuality": "low",
         "viewerDprCap": "1.5",
         "viewerShadowSize": "1024",
         "viewerDpr": "1",
-        "contextState": "active"
+        "contextState": "active",
+        "reducedMotion": "false"
       }
     }
   },
@@ -435,7 +615,21 @@
       "contextLost": false,
       "contextRestores": 0,
       "framesRendered": 1,
-      "shadowInvalidations": 1
+      "shadowInvalidations": 1,
+      "reducedMotion": false,
+      "damping": true,
+      "camera": {
+        "position": [
+          0,
+          570.34,
+          -714.386
+        ],
+        "target": [
+          0,
+          12.2,
+          0
+        ]
+      }
     },
     "canvas": {
       "width": 540,
@@ -463,7 +657,21 @@
       "contextLost": false,
       "contextRestores": 0,
       "framesRendered": 1,
-      "shadowInvalidations": 1
+      "shadowInvalidations": 1,
+      "reducedMotion": false,
+      "damping": true,
+      "camera": {
+        "position": [
+          0,
+          478.314,
+          -596.598
+        ],
+        "target": [
+          0,
+          12.2,
+          0
+        ]
+      }
     },
     "canvas": {
       "width": 1767,
@@ -503,26 +711,559 @@
     },
     "lostBytes": 27068
   },
+  "accessibility": {
+    "viewer": {
+      "role": "region",
+      "label": "广东女子职业技术学院番禺主校区全校 C 高模校园沙盘（柔和光影）交互查看器",
+      "describedby": "stage-hint"
+    },
+    "canvas": {
+      "role": "img",
+      "label": "3D 校园沙盘渲染画布（拖动旋转，滚轮或双指缩放）"
+    },
+    "layer": {
+      "role": "group",
+      "label": "校园地标热点"
+    },
+    "hotspots": [
+      {
+        "landmark": "gate",
+        "label": "北门",
+        "pressed": "true",
+        "type": "button"
+      },
+      {
+        "landmark": "plaza",
+        "label": "扇形广场",
+        "pressed": "false",
+        "type": "button"
+      },
+      {
+        "landmark": "library",
+        "label": "图书馆",
+        "pressed": "false",
+        "type": "button"
+      },
+      {
+        "landmark": "teaching",
+        "label": "教学楼群",
+        "pressed": "false",
+        "type": "button"
+      },
+      {
+        "landmark": "dorms",
+        "label": "宿舍群",
+        "pressed": "false",
+        "type": "button"
+      },
+      {
+        "landmark": "gym",
+        "label": "体育馆 / 泳池",
+        "pressed": "false",
+        "type": "button"
+      },
+      {
+        "landmark": "track",
+        "label": "田径场",
+        "pressed": "false",
+        "type": "button"
+      }
+    ],
+    "legend": [
+      {
+        "landmark": "gate",
+        "pressed": "true"
+      },
+      {
+        "landmark": "plaza",
+        "pressed": "false"
+      },
+      {
+        "landmark": "library",
+        "pressed": "false"
+      },
+      {
+        "landmark": "teaching",
+        "pressed": "false"
+      },
+      {
+        "landmark": "dorms",
+        "pressed": "false"
+      },
+      {
+        "landmark": "gym",
+        "pressed": "false"
+      },
+      {
+        "landmark": "track",
+        "pressed": "false"
+      }
+    ],
+    "panel": {
+      "role": "region",
+      "live": "polite",
+      "atomic": "true"
+    },
+    "shots": [
+      {
+        "tabindex": "0",
+        "role": "button",
+        "haspopup": "dialog",
+        "label": "放大查看：总体 · 从南侧运动区看校园"
+      },
+      {
+        "tabindex": "0",
+        "role": "button",
+        "haspopup": "dialog",
+        "label": "放大查看：总平面 · 顶视（上方为北）"
+      },
+      {
+        "tabindex": "0",
+        "role": "button",
+        "haspopup": "dialog",
+        "label": "放大查看：北门 · 从市莲路一侧看白墙红字、彩色钢架塔、扇形广场与月牙综合楼"
+      },
+      {
+        "tabindex": "0",
+        "role": "button",
+        "haspopup": "dialog",
+        "label": "放大查看：图书馆 · 南北长向、5 层"
+      },
+      {
+        "tabindex": "0",
+        "role": "button",
+        "haspopup": "dialog",
+        "label": "放大查看：教学组团 · C 切片三联图"
+      }
+    ],
+    "dialog": {
+      "role": "dialog",
+      "modal": "true",
+      "labelledby": "lightbox-cap",
+      "labelTargetExists": true,
+      "tabindex": "-1"
+    },
+    "close": {
+      "label": "关闭",
+      "type": "button"
+    }
+  },
+  "keyboard": {
+    "tabOrder": [
+      "gate",
+      "plaza",
+      "library",
+      "teaching",
+      "dorms",
+      "gym",
+      "track"
+    ],
+    "expectedTabOrder": [
+      "gate",
+      "plaza",
+      "library",
+      "teaching",
+      "dorms",
+      "gym",
+      "track"
+    ],
+    "enterLibrary": {
+      "index": "SPOT 03 / 07",
+      "name": "图书馆 · 南北长向、5 层",
+      "hotspotPressed": "true",
+      "legendPressed": "true",
+      "panelLive": "polite",
+      "panelText": "SPOT 03 / 07图书馆 · 南北长向、5 层南北长向的 5 层图书馆：白墙 + 橙色窗下墙与南端橙色实墙，四排大窗、顶层小方窗，西侧通高玻璃槽与入口，屋"
+    },
+    "spaceTeaching": {
+      "index": "SPOT 04 / 07",
+      "name": "教学楼群 · 3 栋 5 层、约 33° 斜置",
+      "hotspotPressed": "true",
+      "legendPressed": "true",
+      "panelLive": "polite",
+      "panelText": "SPOT 04 / 07教学楼群 · 3 栋 5 层、约 33° 斜置三栋 5 层条形教学楼以约 33° 自西南向东北错位，红色檐口带、红色楼梯间端墙与竖排校训"
+    }
+  },
+  "lightbox": {
+    "openerActive": true,
+    "opened": {
+      "open": true,
+      "activeId": "lightbox-close",
+      "activeTag": "BUTTON",
+      "activeInside": true,
+      "caption": "总体 · 从南侧运动区看校园",
+      "imgAlt": "总体 · 从南侧运动区看校园",
+      "labelledby": "lightbox-cap",
+      "accessibleLabel": "总体 · 从南侧运动区看校园",
+      "role": "dialog",
+      "modal": "true"
+    },
+    "afterTab": {
+      "activeInside": true,
+      "activeId": "lightbox-close"
+    },
+    "afterShiftTab": {
+      "activeInside": true,
+      "activeId": "lightbox-close"
+    },
+    "afterEscape": {
+      "open": false,
+      "focusReturned": true,
+      "activeTag": "FIGURE"
+    },
+    "openedSecond": {
+      "open": true,
+      "caption": "总平面 · 顶视（上方为北）",
+      "activeInside": true
+    },
+    "afterCloseButton": {
+      "open": false,
+      "focusReturned": true
+    },
+    "focusReturned": true
+  },
+  "reducedMotion": {
+    "matches": true,
+    "html": {
+      "transition_duration": "0s",
+      "transition_property": "all",
+      "animation_name": "none",
+      "animation_duration": "0s",
+      "scroll_behavior": "auto",
+      "transform": "none"
+    },
+    "v_btn": {
+      "transition_duration": "0s",
+      "transition_property": "none",
+      "animation_name": "none",
+      "animation_duration": "0s",
+      "scroll_behavior": "auto",
+      "transform": "none"
+    },
+    "loading": {
+      "transition_duration": "0s",
+      "transition_property": "none",
+      "animation_name": "none",
+      "animation_duration": "0s",
+      "scroll_behavior": "auto",
+      "transform": "none"
+    },
+    "spinner": {
+      "transition_duration": "0s",
+      "transition_property": "all",
+      "animation_name": "none",
+      "animation_duration": "0s",
+      "scroll_behavior": "auto",
+      "transform": "none"
+    },
+    "hotspot": {
+      "transition_duration": "0s",
+      "transition_property": "none",
+      "animation_name": "none",
+      "animation_duration": "0s",
+      "scroll_behavior": "auto",
+      "transform": "matrix(1, 0, 0, 1, -22, -22)"
+    },
+    "shot_img": {
+      "transition_duration": "0s",
+      "transition_property": "none",
+      "animation_name": "none",
+      "animation_duration": "0s",
+      "scroll_behavior": "auto",
+      "transform": "none"
+    },
+    "stats": {
+      "quality": {
+        "mode": "high",
+        "maxPixelRatio": 2,
+        "shadowMapSize": 2048,
+        "shadowType": "PCFSoft"
+      },
+      "pixelRatio": 1,
+      "shadowAutoUpdate": false,
+      "contextLost": false,
+      "contextRestores": 0,
+      "framesRendered": 1,
+      "shadowInvalidations": 1,
+      "reducedMotion": true,
+      "damping": false,
+      "camera": {
+        "position": [
+          0,
+          478.314,
+          -596.598
+        ],
+        "target": [
+          0,
+          12.2,
+          0
+        ]
+      }
+    },
+    "dataset": {
+      "viewerQuality": "high",
+      "viewerDprCap": "2",
+      "viewerShadowSize": "2048",
+      "viewerDpr": "1",
+      "contextState": "active",
+      "reducedMotion": "true"
+    },
+    "interaction": {
+      "manual_ms": 1117,
+      "frames_rendered_delta": 10,
+      "camera_position_delta": 341.561,
+      "drag_point": {
+        "x": 343,
+        "y": 436
+      }
+    },
+    "live_change": {
+      "matches": false,
+      "reduced_motion": false,
+      "damping": true,
+      "dataset": "false"
+    },
+    "bucket": {
+      "page_errors": [],
+      "console_errors": [],
+      "external_requests": [],
+      "failed_requests": []
+    }
+  },
+  "touch": {
+    "drag": {
+      "ok": true,
+      "kind": "drag",
+      "points": [
+        {
+          "x": 80,
+          "y": 304
+        }
+      ],
+      "elapsed_ms": 2775,
+      "frames_rendered_delta": 142,
+      "camera_position_delta": 459.227,
+      "camera_distance_before": 906.569,
+      "camera_distance_after": 906.568,
+      "camera_distance_delta": -0.001,
+      "before_camera": {
+        "position": [
+          0,
+          570.34,
+          -714.386
+        ],
+        "target": [
+          0,
+          12.2,
+          0
+        ]
+      },
+      "after_camera": {
+        "position": [
+          351.993,
+          712.312,
+          -455.862
+        ],
+        "target": [
+          0,
+          12.2,
+          0
+        ]
+      }
+    },
+    "pinch": {
+      "ok": true,
+      "kind": "pinch",
+      "points": [
+        {
+          "x": 94,
+          "y": 304
+        },
+        {
+          "x": 296,
+          "y": 304
+        }
+      ],
+      "elapsed_ms": 1364,
+      "frames_rendered_delta": 60,
+      "camera_position_delta": 220.15,
+      "camera_distance_before": 906.568,
+      "camera_distance_after": 686.418,
+      "camera_distance_delta": -220.15,
+      "before_camera": {
+        "position": [
+          351.993,
+          712.312,
+          -455.862
+        ],
+        "target": [
+          0,
+          12.2,
+          0
+        ]
+      },
+      "after_camera": {
+        "position": [
+          266.716,
+          542.3,
+          -345.003
+        ],
+        "target": [
+          0.196,
+          12.2,
+          0.151
+        ]
+      }
+    }
+  },
+  "thresholds": {
+    "load_ms": 5000,
+    "viewer_ready_ms": 10000,
+    "idle_fps_max": 0.5,
+    "interaction_fps_min": 30,
+    "enforce": false
+  },
+  "threshold_results": {
+    "load_ms": {
+      "value": 1756,
+      "threshold": 5000,
+      "within": true
+    },
+    "viewer_ready_ms": {
+      "value": 4223,
+      "threshold": 10000,
+      "within": true
+    },
+    "idle_fps": {
+      "value": 0,
+      "threshold": 0.5,
+      "within": true
+    },
+    "interaction_fps": {
+      "value": 33.05,
+      "threshold": 30,
+      "within": true
+    }
+  },
+  "performance": {
+    "desktop": {
+      "load_timing": {
+        "dom_content_loaded_ms": 1754,
+        "load_event_ms": 1756,
+        "response_end_ms": 1085,
+        "first_paint_ms": 592,
+        "first_contentful_paint_ms": 592,
+        "viewer_ready_ms": 4223
+      },
+      "idle_fps": 0,
+      "idle_frames_rendered": 0,
+      "idle_window_ms": 800,
+      "interaction_fps": 33.05,
+      "interaction_frames_rendered": 157,
+      "interaction_ms": 4750
+    },
+    "mobile": {
+      "load_timing": {
+        "dom_content_loaded_ms": 346,
+        "load_event_ms": 348,
+        "response_end_ms": 160,
+        "first_paint_ms": 96,
+        "first_contentful_paint_ms": 96,
+        "viewer_ready_ms": 707
+      }
+    },
+    "thresholds": {
+      "load_ms": 5000,
+      "viewer_ready_ms": 10000,
+      "idle_fps_max": 0.5,
+      "interaction_fps_min": 30,
+      "enforce": false
+    },
+    "threshold_results": {
+      "load_ms": {
+        "value": 1756,
+        "threshold": 5000,
+        "within": true
+      },
+      "viewer_ready_ms": {
+        "value": 4223,
+        "threshold": 10000,
+        "within": true
+      },
+      "idle_fps": {
+        "value": 0,
+        "threshold": 0.5,
+        "within": true
+      },
+      "interaction_fps": {
+        "value": 33.05,
+        "threshold": 30,
+        "within": true
+      }
+    }
+  },
+  "diagnostics": {
+    "desktop": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "mobile": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "mobileDprCap": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "qualityOverride": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "accessibility": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "reducedMotion": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    }
+  },
   "screenshots": [
     {
       "name": "desktop-stage-default.png",
-      "bytes": 295005
+      "bytes": 295076
     },
     {
       "name": "desktop-1440x900-full.png",
-      "bytes": 2069904
+      "bytes": 2060258
     },
     {
       "name": "desktop-stage-orbit.png",
-      "bytes": 363441
+      "bytes": 364298
     },
     {
       "name": "mobile-stage-default.png",
-      "bytes": 128528
+      "bytes": 128487
+    },
+    {
+      "name": "mobile-stage-touch-pinch.png",
+      "bytes": 188263
     },
     {
       "name": "desktop-quality-override-low.png",
-      "bytes": 949422
+      "bytes": 949715
     },
     {
       "name": "desktop-context-lost.png",
@@ -530,7 +1271,15 @@
     },
     {
       "name": "desktop-context-restored.png",
-      "bytes": 295045
+      "bytes": 295036
+    },
+    {
+      "name": "desktop-lightbox-open.png",
+      "bytes": 776664
+    },
+    {
+      "name": "desktop-reduced-motion.png",
+      "bytes": 363906
     }
   ],
   "ok": true

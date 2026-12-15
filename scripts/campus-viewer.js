@@ -25,6 +25,7 @@ const QUALITY_PRESETS = {
   high: { mode: 'high', maxPixelRatio: 2, shadowMapSize: 2048, shadowType: THREE.PCFSoftShadowMap },
   low: { mode: 'low', maxPixelRatio: 1.5, shadowMapSize: 1024, shadowType: THREE.PCFShadowMap },
 };
+const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 function normalizeQualityChoice(value) {
   const choice = String(value || '').trim().toLowerCase();
@@ -137,6 +138,10 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   const height = () => container.clientHeight || 1;
   const quality = resolveQuality();
   const targetPixelRatio = () => Math.min(window.devicePixelRatio || 1, quality.maxPixelRatio);
+  const motionQuery = typeof window.matchMedia === 'function'
+    ? window.matchMedia(REDUCED_MOTION_QUERY)
+    : null;
+  let reducedMotion = !!(motionQuery && motionQuery.matches);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(targetPixelRatio());
@@ -150,12 +155,15 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   renderer.domElement.style.display = 'block';
   renderer.domElement.style.width = '100%';
   renderer.domElement.style.height = '100%';
+  renderer.domElement.setAttribute('role', 'img');
+  renderer.domElement.setAttribute('aria-label', '3D 校园沙盘渲染画布（拖动旋转，滚轮或双指缩放）');
   container.appendChild(renderer.domElement);
   container.dataset.viewerQuality = quality.mode;
   container.dataset.viewerDprCap = String(quality.maxPixelRatio);
   container.dataset.viewerShadowSize = String(quality.shadowMapSize);
   container.dataset.viewerDpr = String(renderer.getPixelRatio());
   container.dataset.contextState = 'active';
+  container.dataset.reducedMotion = String(reducedMotion);
 
   const scene = new THREE.Scene();
   scene.background = makeStageBackdrop();
@@ -191,7 +199,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   scene.add(fill);
 
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
+  controls.enableDamping = !reducedMotion;
   controls.dampingFactor = 0.08;
   controls.rotateSpeed = 0.55;
   controls.zoomSpeed = 0.8;
@@ -207,6 +215,8 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
 
   const layer = document.createElement('div');
   layer.className = 'hotspot-layer';
+  layer.setAttribute('role', 'group');
+  layer.setAttribute('aria-label', '校园地标热点');
   container.appendChild(layer);
 
   const notice = document.createElement('div');
@@ -231,6 +241,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     b.dataset.landmark = h.key;
     b.dataset.name = h.label;
     b.setAttribute('aria-label', h.label);
+    b.setAttribute('aria-pressed', 'false');
     b.textContent = String(HOTSPOTS.indexOf(h) + 1);
     b.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -423,6 +434,14 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     requestRender();
   }
 
+  function onMotionPreferenceChange(event) {
+    reducedMotion = !!(event && event.matches);
+    container.dataset.reducedMotion = String(reducedMotion);
+    controls.enableDamping = !reducedMotion;
+    controls.update();
+    requestRender();
+  }
+
   function onContextLost(event) {
     event.preventDefault();
     contextLost = true;
@@ -459,6 +478,13 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
   document.addEventListener('visibilitychange', onVisibilityChange);
   window.addEventListener('pageshow', onPageShow);
+  if (motionQuery) {
+    if (typeof motionQuery.addEventListener === 'function') {
+      motionQuery.addEventListener('change', onMotionPreferenceChange);
+    } else if (typeof motionQuery.addListener === 'function') {
+      motionQuery.addListener(onMotionPreferenceChange);
+    }
+  }
 
   const ro = new ResizeObserver(() => updateRendererSize());
   ro.observe(container);
@@ -498,6 +524,12 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
       contextRestores,
       framesRendered,
       shadowInvalidations,
+      reducedMotion: reducedMotion,
+      damping: controls.enableDamping,
+      camera: {
+        position: camera.position.toArray().map((n) => Number(n.toFixed(3))),
+        target: controls.target.toArray().map((n) => Number(n.toFixed(3))),
+      },
     };
   }
 
@@ -514,6 +546,13 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('resize', updateRendererSize);
+      if (motionQuery) {
+        if (typeof motionQuery.removeEventListener === 'function') {
+          motionQuery.removeEventListener('change', onMotionPreferenceChange);
+        } else if (typeof motionQuery.removeListener === 'function') {
+          motionQuery.removeListener(onMotionPreferenceChange);
+        }
+      }
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored, false);
       controls.dispose();
