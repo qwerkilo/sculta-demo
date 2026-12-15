@@ -24,13 +24,22 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y fonts-droid-fallback
       - name: Python deps
         run: python3 -m pip install 'pillow==12.3.0'
-      - name: Playwright + Chromium
+      - name: Playwright npm package
         run: |
           mkdir -p "$RUNNER_TEMP/pw"
           cd "$RUNNER_TEMP/pw"
           npm init -y
-          npm install playwright@1.58.0
-          npx playwright install --with-deps chromium
+          if ! npm install --no-audit --no-fund playwright@1.58.0 > "$RUNNER_TEMP/pw-npm.log" 2>&1; then
+            echo "::error title=npm install playwright::$(tail -c 800 "$RUNNER_TEMP/pw-npm.log" | tr '\n' ' ')"
+            exit 1
+          fi
+      - name: Playwright Chromium browser + deps
+        run: |
+          cd "$RUNNER_TEMP/pw"
+          if ! npx playwright install --with-deps chromium > "$RUNNER_TEMP/pw-browser.log" 2>&1; then
+            echo "::error title=playwright install::$(tail -c 800 "$RUNNER_TEMP/pw-browser.log" | tr '\n' ' ')"
+            exit 1
+          fi
       - name: Verify (model + light/gallery + page)
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}/pw/node_modules/playwright
