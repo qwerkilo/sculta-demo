@@ -22,8 +22,14 @@ const HOTSPOTS = [
 // ?quality=low|high on the page URL.
 const QUALITY_OVERRIDE_GLOBAL = 'CAMPUS_VIEWER_QUALITY';
 const QUALITY_PRESETS = {
-  high: { mode: 'high', maxPixelRatio: 2, shadowMapSize: 2048, shadowType: THREE.PCFSoftShadowMap },
-  low: { mode: 'low', maxPixelRatio: 1.5, shadowMapSize: 1024, shadowType: THREE.PCFShadowMap },
+  high: {
+    mode: 'high', maxPixelRatio: 2, shadowMapSize: 2048,
+    shadowType: THREE.PCFSoftShadowMap, shadowTypeName: 'PCFSoft',
+  },
+  low: {
+    mode: 'low', maxPixelRatio: 1.5, shadowMapSize: 1024,
+    shadowType: THREE.PCFShadowMap, shadowTypeName: 'PCF',
+  },
 };
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -150,7 +156,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = quality.shadowType;
   renderer.shadowMap.autoUpdate = false;
   renderer.domElement.style.display = 'block';
   renderer.domElement.style.width = '100%';
@@ -178,11 +184,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   key.name = 'lighting-key';
   key.position.set(280, 520, -240);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  if (quality.mode === 'low') {
-    renderer.shadowMap.type = quality.shadowType;
-    key.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
-  }
+  key.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
   key.shadow.camera.left = -360;
   key.shadow.camera.right = 360;
   key.shadow.camera.top = 360;
@@ -516,7 +518,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
         mode: quality.mode,
         maxPixelRatio: quality.maxPixelRatio,
         shadowMapSize: quality.shadowMapSize,
-        shadowType: quality.mode === 'low' ? 'PCF' : 'PCFSoft',
+        shadowType: quality.shadowTypeName,
       },
       pixelRatio: renderer.getPixelRatio(),
       shadowAutoUpdate: renderer.shadowMap.autoUpdate,

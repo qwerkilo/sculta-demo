@@ -35,6 +35,29 @@ const outDir = path.resolve(option('shots', path.join(ROOT, '.verify', 'browser'
 const metaPath = path.resolve(option('meta', path.join(__dirname, 'showcase-meta.json')));
 const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
 const assetsDir = path.join(ROOT, 'assets', 'signs');
+
+function readHotspotKeys() {
+  const sourcePath = path.join(__dirname, 'campus-viewer.js');
+  const source = fs.readFileSync(sourcePath, 'utf8');
+  const keys = [...source.matchAll(/\{\s*key:\s*'([^']+)',\s*label:\s*'([^']+)'/g)]
+    .map((match) => match[1]);
+  if (!keys.length || new Set(keys).size !== keys.length) {
+    throw new Error(`cannot derive unique hotspot keys from ${path.basename(sourcePath)}`);
+  }
+  return keys;
+}
+
+// Hotspot keys/order come from scripts/campus-viewer.js (single source).
+const HOTSPOT_KEYS = readHotspotKeys();
+
+// Committed evidence must not leak machine-specific absolute paths.
+function reportPath(target) {
+  const rel = path.relative(ROOT, target);
+  if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
+    return rel.split(path.sep).join('/');
+  }
+  return path.basename(target) || target;
+}
 const SIGN_NAMES = [
   'sign_activity_vertical', 'sign_gate_cn', 'sign_gym_cn',
   'sign_library_vertical', 'sign_training_vertical',
@@ -270,6 +293,43 @@ async function waitReady(page) {
   return readyAt;
 }
 
+async function openReviewPage(browser, {
+  contextOptions,
+  initScripts = [],
+  wait = true,
+  settleMs = 300,
+}) {
+  const bucket = { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
+  const context = await browser.newContext(contextOptions);
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  attachDiagnostics(page, bucket);
+  await page.addInitScript(installRuntimeProbe);
+  for (const script of initScripts) await page.addInitScript(script);
+  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
+  let readyMs = null;
+  if (wait) {
+    readyMs = await waitReady(page);
+    if (settleMs > 0) await page.waitForTimeout(settleMs);
+  }
+  return { context, page, bucket, readyMs };
+}
+
+async function measureIdle(page, { settle = false, windowMs = 800 } = {}) {
+  if (settle) await waitUntilIdle(page);
+  const start = await runtimeSnapshot(page);
+  await page.waitForTimeout(windowMs);
+  const end = await runtimeSnapshot(page);
+  const delta = (a, b) => (typeof a === 'number' && typeof b === 'number' ? b - a : null);
+  const scheduled = delta(start.rafScheduled, end.rafScheduled);
+  const fired = delta(start.rafFired, end.rafFired);
+  const frames = start.stats && end.stats
+    ? end.stats.framesRendered - start.stats.framesRendered
+    : null;
+  const fps = frames == null ? null : Number((frames / (windowMs / 1000)).toFixed(2));
+  return { start, end, scheduled, fired, frames, fps, windowMs };
+}
+
 async function collectLoadTiming(page, viewerReadyMs) {
   const timing = await page.evaluate(() => {
     const nav = performance.getEntriesByType('navigation')[0] || null;
@@ -290,17 +350,53 @@ async function collectLoadTiming(page, viewerReadyMs) {
   };
 }
 
+function locateCanvasPointsInPage(mode) {
+  const stageEl = document.getElementById('stage');
+  if (!stageEl) return null;
+  const rect = stageEl.getBoundingClientRect();
+  const pointAt = ([fx, fy]) => ({ x: rect.left + rect.width * fx, y: rect.top + rect.height * fy });
+  const isCanvas = (p) => {
+    const el = document.elementFromPoint(p.x, p.y);
+    return !!el && el.tagName === 'CANVAS';
+  };
+  if (mode === 'drag') {
+    const candidates = [
+      [0.18, 0.25], [0.82, 0.25], [0.18, 0.78], [0.82, 0.78],
+      [0.5, 0.25], [0.5, 0.75], [0.18, 0.22], [0.82, 0.22],
+    ];
+    for (const frac of candidates) {
+      const point = pointAt(frac);
+      if (isCanvas(point)) return [point];
+    }
+    return null;
+  }
+  if (mode === 'pinch') {
+    const candidates = [
+      [0.22, 0.25], [0.78, 0.25], [0.22, 0.75], [0.78, 0.75],
+      [0.5, 0.25], [0.5, 0.75], [0.3, 0.5], [0.7, 0.5],
+    ].map(pointAt);
+    for (let i = 0; i < candidates.length; i += 1) {
+      for (let j = i + 1; j < candidates.length; j += 1) {
+        const a = candidates[i];
+        const b = candidates[j];
+        if (Math.hypot(a.x - b.x, a.y - b.y) > 60 && isCanvas(a) && isCanvas(b)) return [a, b];
+      }
+    }
+  }
+  return null;
+}
+
+async function canvasPoints(page, mode) {
+  return page.evaluate(locateCanvasPointsInPage, mode);
+}
+
 async function findCanvasDragPoint(page) {
+  const points = await canvasPoints(page, 'drag');
+  if (points && points[0]) return points[0];
   return page.evaluate(() => {
     const stageEl = document.getElementById('stage');
     if (!stageEl) return null;
     const rect = stageEl.getBoundingClientRect();
-    for (const [fx, fy] of [[0.18, 0.22], [0.82, 0.22], [0.18, 0.78], [0.82, 0.78]]) {
-      const x = rect.left + rect.width * fx;
-      const y = rect.top + rect.height * fy;
-      const hit = document.elementFromPoint(x, y);
-      if (hit && hit.tagName === 'CANVAS') return { x, y };
-    }
     return { x: rect.left + rect.width * 0.18, y: rect.top + rect.height * 0.22 };
   });
 }
@@ -325,35 +421,7 @@ function cameraMetrics(stats) {
 async function touchGesture(page, kind) {
   await page.locator('#viewer3d canvas').scrollIntoViewIfNeeded().catch(() => {});
   await page.waitForTimeout(150);
-  const points = await page.evaluate((gestureKind) => {
-    const stage = document.getElementById('stage');
-    if (!stage) return null;
-    const rect = stage.getBoundingClientRect();
-    const isCanvas = (x, y) => {
-      const el = document.elementFromPoint(x, y);
-      return !!el && el.tagName === 'CANVAS';
-    };
-    if (gestureKind === 'drag') {
-      for (const [fx, fy] of [[0.18, 0.25], [0.82, 0.25], [0.18, 0.78], [0.82, 0.78], [0.5, 0.25], [0.5, 0.75]]) {
-        const x = rect.left + rect.width * fx;
-        const y = rect.top + rect.height * fy;
-        if (isCanvas(x, y)) return [{ x, y }];
-      }
-      return null;
-    }
-    const candidates = [
-      [0.22, 0.25], [0.78, 0.25], [0.22, 0.75], [0.78, 0.75],
-      [0.5, 0.25], [0.5, 0.75], [0.3, 0.5], [0.7, 0.5],
-    ];
-    for (let i = 0; i < candidates.length; i += 1) {
-      for (let j = i + 1; j < candidates.length; j += 1) {
-        const a = { x: rect.left + rect.width * candidates[i][0], y: rect.top + rect.height * candidates[i][1] };
-        const b = { x: rect.left + rect.width * candidates[j][0], y: rect.top + rect.height * candidates[j][1] };
-        if (Math.hypot(a.x - b.x, a.y - b.y) > 60 && isCanvas(a.x, a.y) && isCanvas(b.x, b.y)) return [a, b];
-      }
-    }
-    return null;
-  }, kind);
+  const points = await canvasPoints(page, kind);
   if (!points) return { ok: false, kind, reason: 'no canvas touch points' };
   const cdp = await page.context().newCDPSession(page);
   const before = await runtimeSnapshot(page);
@@ -458,9 +526,8 @@ async function pageInfo(page) {
 
 async function auditHotspots(page) {
   const results = [];
-  const keys = ['gate', 'plaza', 'library', 'teaching', 'dorms', 'gym', 'track'];
-  for (let i = 0; i < keys.length; i += 1) {
-    const key = keys[i];
+  for (let i = 0; i < HOTSPOT_KEYS.length; i += 1) {
+    const key = HOTSPOT_KEYS[i];
     await page.locator(`.hotspot[data-landmark="${key}"]`).click();
     await page.waitForTimeout(120);
     const state = await page.evaluate((k) => ({
@@ -480,35 +547,27 @@ async function auditHotspots(page) {
 }
 
 async function runDesktop(browser, shots) {
-  const bucket = { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  attachDiagnostics(page, bucket);
-  await page.addInitScript(installRuntimeProbe);
-  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
+  const { context, page, bucket, readyMs } = await openReviewPage(browser, {
+    contextOptions: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+    settleMs: 300,
+  });
   check('desktop-load', true, 'file:// page loaded');
-  const desktopReadyMs = await waitReady(page);
-  const loadTiming = await collectLoadTiming(page, desktopReadyMs);
-  await page.waitForTimeout(300);
+  const loadTiming = await collectLoadTiming(page, readyMs);
   const info = await pageInfo(page);
   check('desktop-webgl-ready', info.webgl && !info.loading_fail && !!info.canvas,
     `${info.canvas ? `${info.canvas.width}x${info.canvas.height}` : 'no canvas'}; renderer=${info.renderer || 'n/a'}`);
   check('desktop-hotspot-count', info.hotspots === meta.hotspots, `${info.hotspots}/${meta.hotspots} hotspots`);
   check('desktop-gallery-count', info.gallery_images === meta.images, `${info.gallery_images}/${meta.images} gallery images`);
 
-  const idleStart = await waitUntilIdle(page);
-  await page.waitForTimeout(800);
-  const idleEnd = await runtimeSnapshot(page);
-  const idleScheduled = idleEnd.rafScheduled - idleStart.rafScheduled;
-  const idleFired = idleEnd.rafFired - idleStart.rafFired;
-  const idleFramesRendered = idleStart.stats && idleEnd.stats
-    ? idleEnd.stats.framesRendered - idleStart.stats.framesRendered
-    : null;
-  const idleFps = idleFramesRendered == null ? null : Number((idleFramesRendered / 0.8).toFixed(2));
+  const idle = await measureIdle(page, { settle: true });
+  const idleScheduled = idle.scheduled;
+  const idleFired = idle.fired;
+  const idleFramesRendered = idle.frames;
+  const idleFps = idle.fps;
+  const idleEnd = idle.end;
   check('desktop-on-demand-idle',
-    idleStart.rafScheduled !== null && idleScheduled === 0 && idleFired === 0,
-    `idle 800 ms: rAF scheduled +${idleScheduled}, fired +${idleFired}`);
+    idleScheduled === 0 && idleFired === 0 && idleFramesRendered !== null,
+    `idle ${idle.windowMs} ms: rAF scheduled +${idleScheduled}, fired +${idleFired}`);
   const desktopStats = idleEnd.stats;
   const desktopCanvas = idleEnd.canvas;
   const desktopQualityOk = !!desktopStats && !!desktopCanvas
@@ -563,10 +622,10 @@ async function runDesktop(browser, shots) {
   check('desktop-interaction-renders',
     orbitScheduled > 0 && orbitFired > 0,
     `orbit drag scheduled +${orbitScheduled} rAF, fired +${orbitFired} rAF callbacks`);
-  await page.waitForTimeout(800);
-  const afterOrbitIdle = await runtimeSnapshot(page);
-  const orbitIdleScheduled = afterOrbitIdle.rafScheduled - afterOrbit.rafScheduled;
-  const orbitIdleFired = afterOrbitIdle.rafFired - afterOrbit.rafFired;
+  const orbitIdle = await measureIdle(page, { windowMs: 800 });
+  const afterOrbitIdle = orbitIdle.end;
+  const orbitIdleScheduled = orbitIdle.scheduled;
+  const orbitIdleFired = orbitIdle.fired;
   check('desktop-interaction-settles-idle',
     orbitIdleScheduled === 0 && orbitIdleFired === 0,
     `post-damping idle 800 ms (settled in ${orbitFired} frames): rAF scheduled +${orbitIdleScheduled}, fired +${orbitIdleFired}`);
@@ -642,7 +701,7 @@ async function runDesktop(browser, shots) {
     performance: {
       idle_fps: idleFps,
       idle_frames_rendered: idleFramesRendered,
-      idle_window_ms: 800,
+      idle_window_ms: idle.windowMs,
       interaction_fps: interactionFps,
       interaction_frames_rendered: interactionFramesRendered,
       interaction_ms: interactionMs,
@@ -663,29 +722,23 @@ async function runDesktop(browser, shots) {
 }
 
 async function runMobile(browser, shots) {
-  const bucket = { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
+  const { context, page, bucket, readyMs } = await openReviewPage(browser, {
+    contextOptions: {
+      viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true,
+    },
+    settleMs: 300,
   });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  attachDiagnostics(page, bucket);
-  await page.addInitScript(installRuntimeProbe);
-  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
-  const mobileReadyMs = await waitReady(page);
-  const mobileLoadTiming = await collectLoadTiming(page, mobileReadyMs);
-  await page.waitForTimeout(300);
+  const mobileLoadTiming = await collectLoadTiming(page, readyMs);
   const info = await pageInfo(page);
   check('mobile-webgl-ready', info.webgl && !info.loading_fail && !!info.canvas,
     `${info.canvas ? `${info.canvas.width}x${info.canvas.height}` : 'no canvas'}; renderer=${info.renderer || 'n/a'}`);
-  const mobileIdleStart = await runtimeSnapshot(page);
-  await page.waitForTimeout(800);
-  const mobileIdleEnd = await runtimeSnapshot(page);
-  const mobileIdleScheduled = mobileIdleEnd.rafScheduled - mobileIdleStart.rafScheduled;
-  const mobileIdleFired = mobileIdleEnd.rafFired - mobileIdleStart.rafFired;
+  const mobileIdle = await measureIdle(page, { windowMs: 800 });
+  const mobileIdleEnd = mobileIdle.end;
+  const mobileIdleScheduled = mobileIdle.scheduled;
+  const mobileIdleFired = mobileIdle.fired;
   check('mobile-on-demand-idle',
-    mobileIdleStart.rafScheduled !== null && mobileIdleScheduled === 0 && mobileIdleFired === 0,
-    `idle 800 ms: rAF scheduled +${mobileIdleScheduled}, fired +${mobileIdleFired}`);
+    mobileIdleScheduled === 0 && mobileIdleFired === 0 && mobileIdle.frames !== null,
+    `idle ${mobileIdle.windowMs} ms: rAF scheduled +${mobileIdleScheduled}, fired +${mobileIdleFired}`);
   const mobileStats = mobileIdleEnd.stats;
   const mobileQualityOk = !!mobileStats
     && mobileStats.quality.mode === 'low'
@@ -741,17 +794,12 @@ async function runMobile(browser, shots) {
 }
 
 async function runMobileDprCap(browser) {
-  const bucket = { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+  const { context, page, bucket } = await openReviewPage(browser, {
+    contextOptions: {
+      viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true,
+    },
+    settleMs: 300,
   });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  attachDiagnostics(page, bucket);
-  await page.addInitScript(installRuntimeProbe);
-  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
-  await waitReady(page);
-  await page.waitForTimeout(300);
   const snap = await runtimeSnapshot(page);
   const stats = snap.stats;
   const canvas = snap.canvas;
@@ -774,18 +822,11 @@ async function runMobileDprCap(browser) {
 }
 
 async function runQualityOverride(browser, shots) {
-  const bucket = { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2,
+  const { context, page, bucket } = await openReviewPage(browser, {
+    contextOptions: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
+    initScripts: [() => { window.CAMPUS_VIEWER_QUALITY = 'low'; }],
+    settleMs: 300,
   });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  attachDiagnostics(page, bucket);
-  await page.addInitScript(installRuntimeProbe);
-  await page.addInitScript(() => { window.CAMPUS_VIEWER_QUALITY = 'low'; });
-  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
-  await waitReady(page);
-  await page.waitForTimeout(300);
   const snap = await runtimeSnapshot(page);
   const stats = snap.stats;
   const canvas = snap.canvas;
@@ -797,7 +838,7 @@ async function runQualityOverride(browser, shots) {
     && canvas.width <= Math.ceil(canvas.clientWidth * 1.5);
   check('quality-override-low', ok,
     stats && canvas
-      ? `CAMPUS_VIEWER_QUALITY=low: dpr=${stats.pixelRatio}/${stats.quality.maxPixelRatio}, `
+      ? `window.CAMPUS_VIEWER_QUALITY='low': dpr=${stats.pixelRatio}/${stats.quality.maxPixelRatio}, `
         + `shadow=${stats.quality.shadowMapSize}, canvas=${canvas.width}x${canvas.height}`
       : 'runtime stats unavailable');
   const stagePath = path.join(outDir, 'desktop-quality-override-low.png');
@@ -814,15 +855,10 @@ async function runQualityOverride(browser, shots) {
 }
 
 async function runContextLoss(browser, shots) {
-  const bucket = { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  attachDiagnostics(page, bucket);
-  await page.addInitScript(installRuntimeProbe);
-  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
-  await waitReady(page);
-  await page.waitForTimeout(300);
+  const { context, page, bucket } = await openReviewPage(browser, {
+    contextOptions: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+    settleMs: 300,
+  });
   const stage = page.locator('#stage');
   const baselineBuf = await stage.screenshot();
   const preLoss = await runtimeSnapshot(page);
@@ -948,15 +984,10 @@ async function runContextLoss(browser, shots) {
 }
 
 async function runAccessibility(browser, shots) {
-  const bucket = { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  attachDiagnostics(page, bucket);
-  await page.addInitScript(installRuntimeProbe);
-  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
-  await waitReady(page);
-  await page.waitForTimeout(200);
+  const { context, page, bucket } = await openReviewPage(browser, {
+    contextOptions: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+    settleMs: 200,
+  });
 
   const a11y = await page.evaluate(() => {
     const viewer = document.getElementById('viewer3d');
@@ -1015,7 +1046,7 @@ async function runAccessibility(browser, shots) {
     };
   });
 
-  const hotspotKeys = ['gate', 'plaza', 'library', 'teaching', 'dorms', 'gym', 'track'];
+  const hotspotKeys = HOTSPOT_KEYS;
   await page.locator('#viewer').scrollIntoViewIfNeeded().catch(() => {});
   await page.locator('#toggle-hotspots').focus();
   const tabOrder = [];
@@ -1147,17 +1178,12 @@ async function runAccessibility(browser, shots) {
 }
 
 async function runReducedMotion(browser, shots) {
-  const bucket = { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
-  const context = await browser.newContext({
-    viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce',
+  const { context, page, bucket } = await openReviewPage(browser, {
+    contextOptions: {
+      viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce',
+    },
+    settleMs: 200,
   });
-  const page = await context.newPage();
-  page.setDefaultTimeout(15000);
-  attachDiagnostics(page, bucket);
-  await page.addInitScript(installRuntimeProbe);
-  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
-  await waitReady(page);
-  await page.waitForTimeout(200);
   const reduced = await page.evaluate(() => {
     const readStyle = (selector) => {
       const el = document.querySelector(selector);
@@ -1259,7 +1285,13 @@ async function runReducedMotion(browser, shots) {
   check('embedded-glb-textures-signs', embedded.ok, embedded.detail);
   const browser = await chromium.launch({ headless: true, args: chromiumLaunchArgs() });
   const shots = [];
-  const report = { page: pagePath, outDir, browserVersion: browser.version(), embedded, checks };
+  const report = {
+    page: reportPath(pagePath),
+    outDir: reportPath(outDir),
+    browserVersion: browser.version(),
+    embedded,
+    checks,
+  };
   try {
     report.desktop = await runDesktop(browser, shots);
     report.mobile = await runMobile(browser, shots);
@@ -1311,15 +1343,16 @@ async function runReducedMotion(browser, shots) {
 
     const kh = accessibility.keyboardHotspots;
     const hotProblems = [];
+    const hotspotIndex = (key) => String(HOTSPOT_KEYS.indexOf(key) + 1).padStart(2, '0');
     if (JSON.stringify(kh.tabOrder) !== JSON.stringify(kh.expectedTabOrder)) {
       hotProblems.push(`tab order ${kh.tabOrder.join(',')}`);
     }
-    if (!kh.enterLibrary.index.includes('03') || !kh.enterLibrary.name.includes('图书馆')
+    if (!kh.enterLibrary.index.includes(hotspotIndex('library')) || !kh.enterLibrary.name.includes('图书馆')
       || kh.enterLibrary.hotspotPressed !== 'true' || kh.enterLibrary.legendPressed !== 'true'
       || kh.enterLibrary.panelLive !== 'polite') {
       hotProblems.push('Enter library activation');
     }
-    if (!kh.spaceTeaching.index.includes('04') || !kh.spaceTeaching.name.includes('教学')
+    if (!kh.spaceTeaching.index.includes(hotspotIndex('teaching')) || !kh.spaceTeaching.name.includes('教学')
       || kh.spaceTeaching.hotspotPressed !== 'true' || kh.spaceTeaching.legendPressed !== 'true') {
       hotProblems.push('Space teaching activation');
     }

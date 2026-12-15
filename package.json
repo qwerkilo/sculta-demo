@@ -6,10 +6,8 @@
     "build:viewer": "node scripts/build-viewer.mjs",
     "check:viewer": "node scripts/build-viewer.mjs --check"
   },
-  "dependencies": {
-    "three": "0.185.0"
-  },
   "devDependencies": {
-    "esbuild": "0.25.10"
+    "esbuild": "0.25.10",
+    "three": "0.185.0"
   }
 }

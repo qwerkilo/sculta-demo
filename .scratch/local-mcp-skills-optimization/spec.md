@@ -1,7 +1,8 @@
 # 本地 MCP/skills 驱动的展示页与工程可移植性优化
 
-Status: ready-for-agent
+Status: completed
 Created: 2026-12-15
+Completed: 2026-12-15 (tickets 01–06 delivered; remote push and Pages check verified)
 Tracker: local markdown
 Feature slug: local-mcp-skills-optimization
 Design doc: docs/local-mcp-skills-optimization-design.md
