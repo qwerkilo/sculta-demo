@@ -39,3 +39,11 @@
   - Refreshed browser evidence with no absolute temp paths.
 - Checks (merge tree): `python scripts/verify.py` PASS 160; `python scripts/rebuild.py --check` MATCH; `npm run check:viewer` MATCH 661067 bytes sha256 `b8ee64e9...`; `node scripts/browser-review.js gzwpc-showcase.html --shots=docs/browser-evidence` 48/48 ok; page/index refreshed to 7,172,020 bytes.
 - Remaining: merge not yet pushed to `origin`; remote delivery still needs push, and 08 human walkthrough remains `ready-for-human`.
+
+## Code review delivery
+
+- Delivered commit: `e0e597ba75e087884a97086629c955c55e837db7` (`docs(ticket 06): record code review fixes merge`, merging `96acddd` + tracker update). Pushed fast-forward from `43f674ca4fc464b15dd6105740788b56414ba8bd` to `integration/local-mcp-skills-optimization`, `integration/gzwpc-showcase-delivery`, and `main` (no force-push, no history rewrite). Local `main` fast-forwarded `43f674c` -> `e0e597b`. `git ls-remote origin` confirmed `HEAD` and all three branches at `e0e597ba75e087884a97086629c955c55e837db7`.
+- Local/live page: local tracked `index.html` = `gzwpc-showcase.html` = 7,172,020 bytes sha256 `dc93c3fd3c676a9420b44affc6f2551ba8d4bec90d896357b1004d76a003d386`. GitHub Pages (https://qwerkilo.github.io/sculta-demo/index.html, cache-busted query) returned HTTP 200, 7,172,020 bytes, sha256 `dc93c3fd3c676a9420b44affc6f2551ba8d4bec90d896357b1004d76a003d386`, `last-modified: Tue, 15 Dec 2026 10:05:09 GMT` — byte-identical (`match=true`), no deployment lag observed.
+- Viewer bundle: `assets/campus-viewer.bundle.js` 661,067 bytes sha256 `b8ee64e909ddedc8b046dd3852f109870dbcdd93f9994b5248379f3c8354fb82`.
+- Verification (delivered tree): `python scripts/verify.py` PASS 160 checks; `python scripts/rebuild.py --check` MATCH; `npm run check:viewer` MATCH; `node scripts/browser-review.js gzwpc-showcase.html` 48/48 ok.
+- Tracker-only follow-up commit carries this comment and changes no artifacts; pushed fast-forward to the same three branches and local `main` updated; live page bytes/sha re-checked unchanged. 08 human walkthrough remains `ready-for-human`.
