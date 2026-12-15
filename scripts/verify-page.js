@@ -102,6 +102,20 @@ async function readPanel(page) {
   }));
 }
 
+function isLocalResourceUrl(rawUrl) {
+  // Blob URLs are in-memory resources created by GLTFLoader for textures
+  // embedded in the page's GLB; they trigger no network access.
+  if (/^(data|blob):/i.test(rawUrl)) return true;
+  try {
+    const parsed = new URL(rawUrl);
+    // Only local file paths count; protocol-relative URLs resolve to file://host
+    // and are not local.
+    return parsed.protocol === 'file:' && !parsed.hostname;
+  } catch (err) {
+    return false;
+  }
+}
+
 function attachDiagnostics(page, bucket) {
   page.on('pageerror', (err) => {
     bucket.page_errors.push(String((err && err.message) || err));
@@ -111,7 +125,10 @@ function attachDiagnostics(page, bucket) {
   });
   page.on('request', (request) => {
     const url = request.url();
-    if (!/^(file|data):/.test(url)) bucket.external_requests.push(url);
+    if (!isLocalResourceUrl(url)) bucket.external_requests.push(url);
+  });
+  page.on('websocket', (ws) => {
+    if (!isLocalResourceUrl(ws.url())) bucket.external_requests.push(ws.url());
   });
   page.on('requestfailed', (request) => {
     const failure = request.failure();
@@ -715,7 +732,7 @@ async function runDesktop(browser, metrics) {
     'no-external-requests',
     bucket.external_requests.length === 0,
     bucket.external_requests.length === 0
-      ? 'only file:/data: requests'
+      ? 'only file:/data:/blob: requests'
       : bucket.external_requests.slice(0, 4).join(', '),
   );
   check(
@@ -999,7 +1016,7 @@ async function runMobile(browser, metrics) {
   check(
     'mobile-no-external-requests',
     bucket.external_requests.length === 0,
-    bucket.external_requests.length === 0 ? 'only file:/data: requests' : bucket.external_requests.slice(0, 4).join(', '),
+    bucket.external_requests.length === 0 ? 'only file:/data:/blob: requests' : bucket.external_requests.slice(0, 4).join(', '),
   );
   check(
     'mobile-page-errors',
@@ -1101,7 +1118,7 @@ async function runFallback(browser, metrics) {
   check(
     'fallback-no-external-requests',
     bucket.external_requests.length === 0,
-    bucket.external_requests.length === 0 ? 'only file:/data: requests' : bucket.external_requests.slice(0, 4).join(', '),
+    bucket.external_requests.length === 0 ? 'only file:/data:/blob: requests' : bucket.external_requests.slice(0, 4).join(', '),
   );
   check('screenshot-fallback', fallbackShot, metrics.screenshots.at(-1)?.file || 'missing');
 
