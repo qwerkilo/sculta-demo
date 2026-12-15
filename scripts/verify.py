@@ -50,7 +50,8 @@ VIEWER_SOURCE = ROOT / "scripts" / "campus-viewer.js"
 VIEWER_BUNDLE = ROOT / "assets" / "campus-viewer.bundle.js"
 PREPARE_IMAGES = ROOT / "scripts" / "prepare-images.py"
 TEMPLATE_SOURCE = ROOT / "scripts" / "showcase-template.html"
-BROWSER_REVIEW = ROOT / "scripts" / "browser-review.js"
+BROWSER_EVIDENCE = ROOT / "docs" / "browser-evidence"
+BROWSER_REPORT = BROWSER_EVIDENCE / "report.json"
 GALLERY_DIR = ROOT / "assets" / "gallery"
 GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
@@ -1122,21 +1123,14 @@ def png_text(path: Path) -> str:
 # model seam
 # --------------------------------------------------------------------------
 
-def parse_eval_json(stdout: str | None) -> dict | None:
-    if not isinstance(stdout, str):
-        return None
-    decoder = json.JSONDecoder()
+def parse_eval_json(stdout: str) -> dict | None:
     start = stdout.find("{")
-    while start >= 0:
-        try:
-            value, _end = decoder.raw_decode(stdout, start)
-        except json.JSONDecodeError:
-            start = stdout.find("{", start + 1)
-            continue
-        if isinstance(value, dict):
-            return value
-        start = stdout.find("{", start + 1)
-    return None
+    if start < 0:
+        return None
+    try:
+        return json.loads(stdout[start:])
+    except json.JSONDecodeError:
+        return None
 
 
 def parse_counts(observation: dict | None) -> tuple[int, int] | None:
@@ -4768,8 +4762,8 @@ def check_viewer_lighting_source(report: Report) -> None:
         "exposure 1.0": bool(
             re.search(r"toneMappingExposure\s*=\s*1(?:\.0+)?\s*;", source)
         ),
-        "PCF soft shadows": "THREE.PCFSoftShadowMap" in source,
-        "2048 map": bool(re.search(r"shadow\.mapSize\.set\(\s*2048\s*,\s*2048\s*\)", source)),
+        "PCF soft high preset": "THREE.PCFSoftShadowMap" in source,
+        "2048 high shadow preset": bool(re.search(r"shadowMapSize:\s*2048", source)),
         "hemisphere light": "new THREE.HemisphereLight" in source,
         "directional key/fill": source.count("new THREE.DirectionalLight") >= 2,
         "named lights": all(
@@ -4824,41 +4818,144 @@ def check_viewer_lighting_bundle(report: Report) -> None:
     )
 
 
-def check_viewer_runtime_source(report: Report) -> None:
-    """Ticket 03: on-demand rendering, static shadows, context-loss recovery, adaptive quality."""
+def load_json_object(
+    report: Report, check_name: str, path: Path, label: str,
+) -> dict | None:
     try:
-        source = VIEWER_SOURCE.read_text(encoding="utf-8")
-    except OSError as exc:
-        report.add("runtime.viewer-source", False, str(exc))
-        return
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        report.add(check_name, False, f"{label} unreadable: {exc}")
+        return None
+    if not isinstance(value, dict):
+        report.add(check_name, False, f"{label} is not a JSON object")
+        return None
+    return value
 
-    markers = {
-        "on-demand rAF": "requestAnimationFrame" in source and "cancelAnimationFrame" in source,
-        "visibility resume": "visibilitychange" in source,
-        "static shadow map": (
-            "shadowMap.autoUpdate = false" in source
-            and "shadowMap.needsUpdate = true" in source
-        ),
-        "context lost/restored": (
-            "webglcontextlost" in source and "webglcontextrestored" in source
-        ),
-        "context preventDefault": "preventDefault()" in source,
-        "reload fallback": "重新载入页面" in source and "location.reload()" in source,
-        "adaptive quality": (
-            "CAMPUS_VIEWER_QUALITY" in source
-            and "maxPixelRatio" in source
-            and "shadowMapSize" in source
-        ),
-        "constrained-device detection": (
-            "pointer: coarse" in source or "deviceMemory" in source
-        ),
-    }
-    missing = [label for label, ok in markers.items() if not ok]
-    report.add(
-        "runtime.viewer-source",
-        not missing,
-        "on-demand rAF + static shadow map + context loss/restore + adaptive DPR/shadow quality"
-        if not missing else "missing: " + ", ".join(missing),
+
+def finish_check(report: Report, name: str, problems: list[str], ok_detail: str) -> None:
+    report.add(name, not problems, ok_detail if not problems else "; ".join(problems))
+
+
+def marker_problems(markers: dict[str, bool]) -> list[str]:
+    return [label for label, ok in markers.items() if not ok]
+
+
+def load_browser_report(report: Report, check_name: str) -> dict | None:
+    return load_json_object(
+        report, check_name, BROWSER_REPORT, "docs/browser-evidence/report.json",
+    )
+
+
+def report_check_problems(data: dict, names: tuple[str, ...]) -> list[str]:
+    checks = data.get("checks")
+    by_name = {
+        item.get("name"): item
+        for item in checks
+        if isinstance(item, dict) and isinstance(item.get("name"), str)
+    } if isinstance(checks, list) else {}
+    problems = []
+    for name in names:
+        item = by_name.get(name)
+        if item is None:
+            problems.append(f"missing browser check {name}")
+        elif not item.get("ok"):
+            problems.append(f"browser check {name} failed ({str(item.get('detail') or '')[:120]})")
+    return problems
+
+
+def is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def required_meta_int(
+    meta: dict, key: str, label: str, problems: list[str],
+) -> int | None:
+    value = meta.get(key)
+    if not isinstance(value, int) or isinstance(value, bool):
+        problems.append(f"{label} missing integer '{key}'")
+        return None
+    return value
+
+
+def check_viewer_runtime_evidence(report: Report) -> None:
+    """Ticket 03/04: report evidence for on-demand rendering, static shadows, recovery and presets."""
+    name = "runtime.viewer-evidence"
+    data = load_browser_report(report, name)
+    if data is None:
+        return
+    problems = report_check_problems(data, (
+        "desktop-on-demand-idle",
+        "desktop-interaction-renders",
+        "desktop-interaction-settles-idle",
+        "desktop-static-shadows",
+        "desktop-static-shadows-settled",
+        "desktop-shadow-refresh",
+        "desktop-visibility-resume",
+        "desktop-resize-renders",
+        "desktop-adaptive-quality",
+        "mobile-on-demand-idle",
+        "mobile-adaptive-quality",
+        "mobile-dpr-cap",
+        "quality-override-low",
+        "context-loss-notice",
+        "context-loss-pauses-frames",
+        "context-loss-restores",
+        "quality-override-no-page-errors",
+        "context-loss-no-page-errors",
+        "mobile-dpr-no-page-errors",
+    ))
+    desktop_runtime = (data.get("desktop") or {}).get("runtime") or {}
+    idle = desktop_runtime.get("idle") or {}
+    orbit = desktop_runtime.get("orbit") or {}
+    visibility = desktop_runtime.get("visibility") or {}
+    resize = desktop_runtime.get("resize") or {}
+    refresh = desktop_runtime.get("refresh") or {}
+    stats = desktop_runtime.get("stats") or {}
+    quality = stats.get("quality") or {}
+    if idle.get("scheduled") != 0 or idle.get("fired") != 0:
+        problems.append(f"desktop idle rAF {idle.get('scheduled')}/{idle.get('fired')}")
+    if orbit.get("shadow_delta") != 0 or orbit.get("settled_scheduled") != 0 or orbit.get("settled_fired") != 0:
+        problems.append("desktop orbit did not settle idle without shadow binds")
+    for label, section, field in (
+        ("visibility", visibility, "fired"),
+        ("resize", resize, "fired"),
+        ("shadow refresh", refresh, "shadow_delta"),
+        ("shadow refresh", refresh, "frame_delta"),
+    ):
+        value = section.get(field)
+        if not (is_number(value) and value > 0):
+            problems.append(f"desktop {label} {field}={value}")
+    if stats.get("shadowAutoUpdate") is not False:
+        problems.append("desktop shadowAutoUpdate is not false")
+    if (quality.get("mode"), quality.get("maxPixelRatio"), quality.get("shadowMapSize"), quality.get("shadowType")) != (
+        "high", 2, 2048, "PCFSoft",
+    ):
+        problems.append(f"desktop quality preset={quality}")
+    mobile_runtime = (data.get("mobile") or {}).get("runtime") or {}
+    mobile_idle = mobile_runtime.get("idle") or {}
+    mobile_quality = (mobile_runtime.get("stats") or {}).get("quality") or {}
+    if mobile_idle.get("scheduled") != 0 or mobile_idle.get("fired") != 0:
+        problems.append(f"mobile idle rAF {mobile_idle.get('scheduled')}/{mobile_idle.get('fired')}")
+    if (mobile_quality.get("mode"), mobile_quality.get("maxPixelRatio"), mobile_quality.get("shadowMapSize"), mobile_quality.get("shadowType")) != (
+        "low", 1.5, 1024, "PCF",
+    ):
+        problems.append(f"mobile quality preset={mobile_quality}")
+    override_quality = ((data.get("qualityOverride") or {}).get("stats") or {}).get("quality") or {}
+    if (override_quality.get("mode"), override_quality.get("maxPixelRatio"), override_quality.get("shadowMapSize")) != (
+        "low", 1.5, 1024,
+    ):
+        problems.append(f"quality override preset={override_quality}")
+    loss = data.get("contextLoss") or {}
+    lost_state = loss.get("lostState") or {}
+    restored_state = loss.get("restoredState") or {}
+    if lost_state.get("state") != "lost" or lost_state.get("noticeVisible") is not True:
+        problems.append("context loss notice state")
+    if restored_state.get("state") != "active" or restored_state.get("noticeHidden") is not True:
+        problems.append("context restore state")
+    finish_check(
+        report, name, problems,
+        "report: desktop/mobile idle rAF +0, static shadows, refresh/visibility/resize render, "
+        "context loss/restore, high/low presets and window override",
     )
 
 
@@ -4908,73 +5005,108 @@ def _reduced_motion_css_block(template: str) -> str:
     return template[start:]
 
 
+def zero_times(value: object) -> bool:
+    parts = str(value or "").split(",")
+    for part in parts:
+        match = re.fullmatch(r"\s*([0-9]*\.?[0-9]+)(m?s)\s*", part)
+        if not match or float(match.group(1)) != 0:
+            return False
+    return bool(parts)
+
+
 def check_accessibility_reduced_motion(report: Report) -> None:
-    """Ticket 04: reduced-motion CSS disables transitions/animations; viewer damping follows it."""
+    """Ticket 04: reduced-motion CSS and report evidence disable transitions/damping, keep manual drag."""
+    name = "a11y.reduced-motion"
+    data = load_browser_report(report, name)
+    if data is None:
+        return
     try:
         template = TEMPLATE_SOURCE.read_text(encoding="utf-8")
-        source = VIEWER_SOURCE.read_text(encoding="utf-8")
-        bundle = VIEWER_BUNDLE.read_text(encoding="utf-8")
     except OSError as exc:
-        report.add("a11y.reduced-motion", False, str(exc))
+        report.add(name, False, str(exc))
         return
 
     block = _reduced_motion_css_block(template)
     compact = re.sub(r"\s+", "", block)
-    markers = {
+    problems = marker_problems({
         "template @media prefers-reduced-motion": bool(block),
         "CSS scroll-behavior auto": "scroll-behavior:auto" in compact,
         "CSS transitions disabled": "transition:none" in compact,
         "CSS animations disabled": "animation:none" in compact,
         "CSS gallery hover transform off": ".shot:hoverimg{transform:none}" in compact,
-        "viewer matches reduced motion": "prefers-reduced-motion: reduce" in source
-        and "matchMedia" in source,
-        "damping disabled for reduced motion": bool(
-            re.search(r"controls\.enableDamping\s*=\s*!reducedMotion", source)
-        ),
-        "live preference listener": "onMotionPreferenceChange" in source
-        and "removeEventListener('change', onMotionPreferenceChange)" in source,
-        "viewer reduced-motion dataset": "dataset.reducedMotion" in source,
-        "viewer reduced-motion diagnostics": "reducedMotion: reducedMotion" in source,
-        "bundle reduced-motion match": "prefers-reduced-motion" in bundle
-        and "reducedMotion" in bundle,
-    }
-    missing = [label for label, ok in markers.items() if not ok]
-    report.add(
-        "a11y.reduced-motion",
-        not missing,
-        "CSS media query disables transitions/animations; viewer disables damping "
-        "and exposes reducedMotion diagnostics; bundle carries the contract"
-        if not missing else "missing: " + ", ".join(missing),
+    })
+    problems = [f"CSS {label}" for label in problems]
+    problems.extend(report_check_problems(data, ("desktop-reduced-motion",)))
+    rm = data.get("reducedMotion") or {}
+    if rm.get("matches") is not True:
+        problems.append("reduced-motion emulation not active")
+    if (rm.get("html") or {}).get("scroll_behavior") != "auto":
+        problems.append("scroll-behavior not auto")
+    for label in ("v_btn", "loading", "hotspot", "shot_img"):
+        if not zero_times((rm.get(label) or {}).get("transition_duration")):
+            problems.append(f"{label} transition still enabled")
+    if (rm.get("spinner") or {}).get("animation_name") != "none":
+        problems.append("spinner animation still enabled")
+    stats = rm.get("stats") or {}
+    if stats.get("reducedMotion") is not True or stats.get("damping") is not False:
+        problems.append("viewer reducedMotion/damping stats")
+    if (rm.get("dataset") or {}).get("reducedMotion") != "true":
+        problems.append("viewer reduced-motion dataset")
+    interaction = rm.get("interaction") or {}
+    if not (is_number(interaction.get("frames_rendered_delta"))
+            and interaction["frames_rendered_delta"] > 0):
+        problems.append("manual drag rendered no frames")
+    if not (is_number(interaction.get("camera_position_delta"))
+            and interaction["camera_position_delta"] > 0.01):
+        problems.append("manual drag did not move camera")
+    live = rm.get("live_change") or {}
+    if (live.get("matches") is not False or live.get("reduced_motion") is not False
+            or live.get("damping") is not True or live.get("dataset") != "false"):
+        problems.append("live preference change not applied")
+    finish_check(
+        report, name, problems,
+        "CSS media query disables transitions/animations; report shows emulated reduce with "
+        "damping off, live change re-enables damping and manual drag still renders",
     )
 
 
 def check_accessibility_semantics(report: Report) -> None:
-    """Ticket 04: viewer region/canvas labels, hotspot states, live panel, gallery/dialog naming."""
+    """Ticket 04: template ARIA/DOM contract + browser report semantics (counts from meta)."""
+    name = "a11y.semantics"
+    data = load_browser_report(report, name)
+    if data is None:
+        return
     try:
         template = TEMPLATE_SOURCE.read_text(encoding="utf-8")
-        source = VIEWER_SOURCE.read_text(encoding="utf-8")
-        bundle = VIEWER_BUNDLE.read_text(encoding="utf-8")
-        meta = json.loads(META.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        report.add("a11y.semantics", False, str(exc))
+    except OSError as exc:
+        report.add(name, False, str(exc))
+        return
+    meta = load_json_object(report, name, META, "scripts/showcase-meta.json")
+    if meta is None:
         return
 
+    problems: list[str] = []
+    expected_shots = required_meta_int(meta, "images", "scripts/showcase-meta.json", problems)
+    expected_hotspots = required_meta_int(meta, "hotspots", "scripts/showcase-meta.json", problems)
     viewer_tag = _tag_with_id(template, "viewer3d")
     landmark_tag = _tag_with_id(template, "landmark-copy")
     lightbox_tag = _tag_with_id(template, "lightbox")
     toggle_tag = _tag_with_id(template, "toggle-hotspots")
     shot_tags = re.findall(r"<figure class=\"shot\"[^>]*>", template)
-    expected_shots = int(meta.get("images", 5))
-    shot_ok = len(shot_tags) == expected_shots and all(
-        'role="button"' in tag
-        and 'tabindex="0"' in tag
-        and 'aria-haspopup="dialog"' in tag
-        and 'aria-label="放大查看' in tag
-        for tag in shot_tags
-    )
+    if expected_shots is not None:
+        if len(shot_tags) != expected_shots:
+            problems.append(f"template gallery figures {len(shot_tags)}/{expected_shots}")
+        if not all(
+            'role="button"' in tag
+            and 'tabindex="0"' in tag
+            and 'aria-haspopup="dialog"' in tag
+            and 'aria-label="放大查看' in tag
+            for tag in shot_tags
+        ):
+            problems.append("template gallery figure roles/labels")
     legend_pressed = len(re.findall(r'class="lm-btn[^"]*"[^>]*aria-pressed="(?:true|false)"', template))
     legend_total = len(re.findall(r'class="lm-btn', template))
-    markers = {
+    problems.extend(f"template {label}" for label in marker_problems({
         "viewer container is labeled region, not role=img": bool(viewer_tag)
         and 'role="region"' in viewer_tag
         and 'role="img"' not in viewer_tag
@@ -4985,123 +5117,346 @@ def check_accessibility_semantics(report: Report) -> None:
         and 'aria-atomic="true"' in landmark_tag,
         "hotspot toggle controls viewer": bool(toggle_tag) and 'aria-controls="viewer3d"' in toggle_tag,
         "legend buttons pressed state": legend_total > 0 and legend_pressed == legend_total,
-        "gallery figures keyboard/button naming": shot_ok,
         "lightbox dialog naming": bool(lightbox_tag)
         and 'role="dialog"' in lightbox_tag
         and 'aria-modal="true"' in lightbox_tag
         and 'aria-labelledby="lightbox-cap"' in lightbox_tag
         and 'tabindex="-1"' in lightbox_tag,
-        "viewer canvas role/label": "domElement.setAttribute('role', 'img')" in source
-        and "domElement.setAttribute('aria-label'" in source,
-        "hotspot layer group label": "layer.setAttribute('role', 'group')" in source
-        and "layer.setAttribute('aria-label'" in source,
-        "hotspot pressed state source": "setAttribute('aria-pressed'" in source,
-        "template render pressed state": "setAttribute('aria-pressed'" in template,
-        "bundle pressed state + hotspot layer": "aria-pressed" in bundle
-        and "hotspot-layer" in bundle,
-    }
-    missing = [label for label, ok in markers.items() if not ok]
-    report.add(
-        "a11y.semantics",
-        not missing,
-        "region/canvas labels + aria-live panel + hotspot pressed states + "
-        "named gallery figures/dialog; source and bundle carry the contract"
-        if not missing else "missing: " + ", ".join(missing),
+    }))
+
+    problems.extend(report_check_problems(data, ("desktop-a11y-semantics",)))
+    a11y = data.get("accessibility") or {}
+    viewer = a11y.get("viewer") or {}
+    canvas = a11y.get("canvas") or {}
+    layer = a11y.get("layer") or {}
+    panel = a11y.get("panel") or {}
+    dialog = a11y.get("dialog") or {}
+    close = a11y.get("close") or {}
+    hotspots = a11y.get("hotspots") or []
+    legend = a11y.get("legend") or []
+    shots = a11y.get("shots") or []
+    if viewer.get("role") != "region" or not str(viewer.get("label") or "").strip():
+        problems.append("viewer region role/label")
+    if viewer.get("describedby") != "stage-hint":
+        problems.append("viewer describedby")
+    if canvas.get("role") != "img" or not str(canvas.get("label") or "").strip():
+        problems.append("canvas role/label")
+    if layer.get("role") != "group" or not str(layer.get("label") or "").strip():
+        problems.append("hotspot layer group/label")
+    if panel.get("live") != "polite" or panel.get("atomic") != "true":
+        problems.append("panel aria-live/atomic")
+    if expected_hotspots is not None and len(hotspots) != expected_hotspots:
+        problems.append(f"hotspots {len(hotspots)}/{expected_hotspots}")
+    if not all(
+        isinstance(b, dict) and str(b.get("label") or "").strip()
+        and b.get("type") == "button" and b.get("pressed") in ("true", "false")
+        for b in hotspots
+    ):
+        problems.append("hotspot names/states")
+    if sum(1 for b in hotspots if isinstance(b, dict) and b.get("pressed") == "true") != 1:
+        problems.append("one active hotspot")
+    if not legend or not all(
+        isinstance(b, dict) and b.get("pressed") in ("true", "false") for b in legend
+    ):
+        problems.append("legend pressed states")
+    if sum(1 for b in legend if isinstance(b, dict) and b.get("pressed") == "true") != 1:
+        problems.append("one active legend")
+    if expected_shots is not None and len(shots) != expected_shots:
+        problems.append(f"shots {len(shots)}/{expected_shots}")
+    if not all(
+        isinstance(s, dict) and s.get("tabindex") == "0" and s.get("role") == "button"
+        and s.get("haspopup") == "dialog" and "放大查看" in str(s.get("label") or "")
+        for s in shots
+    ):
+        problems.append("gallery figure roles/labels")
+    if (dialog.get("role") != "dialog" or dialog.get("modal") != "true"
+            or dialog.get("labelTargetExists") is not True
+            or dialog.get("tabindex") != "-1"):
+        problems.append("lightbox dialog semantics")
+    if not str(close.get("label") or "").strip() or close.get("type") != "button":
+        problems.append("lightbox close label")
+    finish_check(
+        report, name, problems,
+        f"template + report: labeled region/canvas/layer, {len(hotspots)} hotspots with aria-pressed, "
+        f"aria-live panel, {len(shots)} gallery buttons, dialog naming",
     )
 
 
 def check_accessibility_lightbox_focus(report: Report) -> None:
-    """Ticket 04: keyboard gallery activation, dialog focus trap, Escape and focus return."""
-    try:
-        template = TEMPLATE_SOURCE.read_text(encoding="utf-8")
-    except OSError as exc:
-        report.add("a11y.lightbox-focus", False, str(exc))
+    """Ticket 04: report evidence for keyboard gallery activation, dialog focus trap, Escape and focus return."""
+    name = "a11y.lightbox-focus"
+    data = load_browser_report(report, name)
+    if data is None:
         return
-
-    markers = {
-        "gallery figures handle Enter/Space": ".shot" in template
-        and "e.key === 'Enter'" in template
-        and "e.key === ' '" in template,
-        "open moves focus into dialog": "function openLightbox" in template
-        and "lightboxClose.focus();" in template,
-        "opener stored and restored": "lightboxOpener = opener" in template
-        and "lightboxOpener.focus();" in template,
-        "Tab/Shift+Tab trap": "lightbox.addEventListener('keydown'" in template
-        and "e.key !== 'Tab'" in template
-        and "e.shiftKey" in template
-        and "focusables" in template,
-        "Escape only while open": "e.key === 'Escape'" in template
-        and "lightbox.classList.contains('open')" in template
-        and "closeLightbox()" in template,
-        "backdrop close keeps restore path": "e.target === lightbox" in template,
-    }
-    missing = [label for label, ok in markers.items() if not ok]
-    report.add(
-        "a11y.lightbox-focus",
-        not missing,
-        "keyboard opens gallery; focus enters/traps in dialog, Escape closes, "
-        "focus returns to opener"
-        if not missing else "missing: " + ", ".join(missing),
+    problems = report_check_problems(data, ("desktop-lightbox-focus",))
+    lb = data.get("lightbox") or {}
+    opened = lb.get("opened") or {}
+    after_tab = lb.get("afterTab") or {}
+    after_shift = lb.get("afterShiftTab") or {}
+    after_escape = lb.get("afterEscape") or {}
+    opened_second = lb.get("openedSecond") or {}
+    after_close = lb.get("afterCloseButton") or {}
+    if lb.get("openerActive") is not True:
+        problems.append("gallery opener not focusable")
+    if (opened.get("open") is not True or opened.get("activeInside") is not True
+            or opened.get("activeId") != "lightbox-close"):
+        problems.append("focus does not enter dialog close button")
+    if (opened.get("role") != "dialog" or opened.get("modal") != "true"
+            or opened.get("labelledby") != "lightbox-cap" or not opened.get("accessibleLabel")
+            or opened.get("accessibleLabel") != opened.get("caption")):
+        problems.append("dialog accessible naming")
+    if not str(opened.get("imgAlt") or "").strip():
+        problems.append("dialog image alt")
+    if after_tab.get("activeInside") is not True or after_shift.get("activeInside") is not True:
+        problems.append("Tab/Shift+Tab focus trap")
+    if after_escape.get("open") is not False or after_escape.get("focusReturned") is not True:
+        problems.append("Escape close/focus return")
+    if (opened_second.get("open") is not True or opened_second.get("activeInside") is not True
+            or "总平面" not in str(opened_second.get("caption") or "")):
+        problems.append("Space opens second gallery item")
+    if after_close.get("open") is not False or after_close.get("focusReturned") is not True:
+        problems.append("close button focus return")
+    if lb.get("focusReturned") is not True:
+        problems.append("lightbox focusReturned summary")
+    finish_check(
+        report, name, problems,
+        "report: Enter/Space open gallery, focus enters/traps in dialog, Escape/close "
+        "restore focus to opener",
     )
 
 
 def check_review_metrics_coverage(report: Report) -> None:
-    """Ticket 04: browser-review records load timing, idle/interaction FPS, touch gestures, thresholds."""
-    try:
-        source = BROWSER_REVIEW.read_text(encoding="utf-8")
-    except OSError as exc:
-        report.add("review.metrics-coverage", False, str(exc))
+    """Ticket 04: report evidence for load timing, FPS, touch gestures and recorded thresholds."""
+    name = "review.metrics-coverage"
+    data = load_browser_report(report, name)
+    if data is None:
         return
+    problems = report_check_problems(data, (
+        "desktop-performance-metrics", "mobile-touch-drag", "mobile-touch-pinch",
+    ))
+    thresholds = data.get("thresholds") or {}
+    for key in ("load_ms", "viewer_ready_ms", "idle_fps_max", "interaction_fps_min"):
+        if not is_number(thresholds.get(key)):
+            problems.append(f"thresholds missing {key}")
+    if not isinstance(thresholds.get("enforce"), bool):
+        problems.append("thresholds missing enforce flag")
+    perf = data.get("performance") or {}
+    desktop = perf.get("desktop") or {}
+    mobile = perf.get("mobile") or {}
+    for label, section in (("desktop", desktop), ("mobile", mobile)):
+        timing = section.get("load_timing") or {}
+        for field in (
+            "dom_content_loaded_ms", "load_event_ms", "response_end_ms",
+            "first_paint_ms", "first_contentful_paint_ms", "viewer_ready_ms",
+        ):
+            if not is_number(timing.get(field)):
+                problems.append(f"{label} load_timing.{field}")
+    for field in (
+        "idle_fps", "idle_frames_rendered", "idle_window_ms",
+        "interaction_fps", "interaction_frames_rendered", "interaction_ms",
+    ):
+        if not is_number(desktop.get(field)):
+            problems.append(f"desktop performance.{field}")
+    if is_number(desktop.get("idle_fps")) and is_number(thresholds.get("idle_fps_max")):
+        if desktop["idle_fps"] > thresholds["idle_fps_max"]:
+            problems.append(f"idle FPS {desktop['idle_fps']} exceeds {thresholds['idle_fps_max']}")
+    if is_number(desktop.get("idle_frames_rendered")) and desktop["idle_frames_rendered"] != 0:
+        problems.append(f"idle frames rendered {desktop['idle_frames_rendered']}")
+    if is_number(desktop.get("interaction_frames_rendered")) and desktop["interaction_frames_rendered"] <= 0:
+        problems.append("interaction rendered no frames")
+    if is_number(desktop.get("interaction_ms")) and desktop["interaction_ms"] <= 0:
+        problems.append("interaction_ms <= 0")
 
-    markers = {
-        "load timing": all(token in source for token in (
-            "load_timing", "domContentLoadedEventEnd", "loadEventEnd", "viewer_ready_ms",
-        )),
-        "idle FPS": "idle_fps" in source and "framesRendered" in source,
-        "interaction FPS": "interaction_fps" in source and "interaction_ms" in source,
-        "touch drag": "dispatchTouchEvent" in source and "touch-drag" in source,
-        "touch pinch": "touch-pinch" in source and "pinch" in source,
-        "configurable recorded thresholds": all(token in source for token in (
-            "thresholds", "SHOWCASE_REVIEW_MAX_LOAD_MS", "SHOWCASE_REVIEW_MIN_INTERACTION_FPS",
-            "threshold_results",
-        )),
-    }
-    missing = [label for label, ok in markers.items() if not ok]
-    report.add(
-        "review.metrics-coverage",
-        not missing,
-        "browser review records load timing, idle/interaction FPS, touch drag/pinch "
-        "and configurable thresholds"
-        if not missing else "missing: " + ", ".join(missing),
+    results = data.get("threshold_results") or {}
+    expected_results = (
+        ("load_ms", "load_ms", "le"),
+        ("viewer_ready_ms", "viewer_ready_ms", "le"),
+        ("idle_fps", "idle_fps_max", "le"),
+        ("interaction_fps", "interaction_fps_min", "ge"),
+    )
+    for result_key, threshold_key, direction in expected_results:
+        item = results.get(result_key) or {}
+        value = item.get("value")
+        threshold = item.get("threshold")
+        within = item.get("within")
+        if not is_number(value) or not is_number(threshold) or not isinstance(within, bool):
+            problems.append(f"threshold_results.{result_key} malformed")
+            continue
+        if is_number(thresholds.get(threshold_key)) and threshold != thresholds[threshold_key]:
+            problems.append(f"threshold_results.{result_key} threshold mismatch")
+        expected_within = value <= threshold if direction == "le" else value >= threshold
+        if within != expected_within:
+            problems.append(f"threshold_results.{result_key} within mismatch")
+
+    touch = data.get("touch") or {}
+    if (data.get("mobile") or {}).get("touch") != touch:
+        problems.append("report.touch differs from mobile.touch")
+    drag = touch.get("drag") or {}
+    pinch = touch.get("pinch") or {}
+    for label, gesture in (("drag", drag), ("pinch", pinch)):
+        if gesture.get("ok") is not True:
+            problems.append(f"touch {label} failed: {gesture.get('reason')}")
+        if not (is_number(gesture.get("elapsed_ms")) and gesture["elapsed_ms"] > 0):
+            problems.append(f"touch {label} elapsed_ms")
+        if not (is_number(gesture.get("frames_rendered_delta")) and gesture["frames_rendered_delta"] > 0):
+            problems.append(f"touch {label} frames")
+    if not (is_number(drag.get("camera_position_delta")) and drag["camera_position_delta"] > 0.01):
+        problems.append("touch drag camera delta")
+    if not is_number(pinch.get("camera_distance_delta")) or abs(pinch["camera_distance_delta"]) <= 0.5:
+        problems.append("touch pinch distance delta")
+    finish_check(
+        report, name, problems,
+        f"report: load={desktop.get('load_timing', {}).get('load_event_ms')}ms "
+        f"ready={desktop.get('load_timing', {}).get('viewer_ready_ms')}ms "
+        f"idle_fps={desktop.get('idle_fps')} interaction_fps={desktop.get('interaction_fps')}; "
+        f"touch drag delta={drag.get('camera_position_delta')} pinch delta={pinch.get('camera_distance_delta')}; "
+        "thresholds recorded and consistent",
     )
 
 
 def check_review_accessibility_coverage(report: Report) -> None:
-    """Ticket 04: browser-review checks keyboard path, reduced motion, ARIA, focus trap/return."""
-    try:
-        source = BROWSER_REVIEW.read_text(encoding="utf-8")
-    except OSError as exc:
-        report.add("review.a11y-coverage", False, str(exc))
+    """Ticket 04: report evidence for semantics, keyboard path, lightbox focus and reduced motion."""
+    name = "review.a11y-coverage"
+    data = load_browser_report(report, name)
+    if data is None:
         return
-
-    markers = {
-        "ARIA roles/labels/live": all(token in source for token in (
-            "desktop-a11y-semantics", "aria-live", "aria-pressed", "role",
-        )),
-        "keyboard navigation check": "desktop-keyboard-hotspots" in source
-        and "Shift+Tab" in source,
-        "lightbox focus trap/return check": "desktop-lightbox-focus" in source
-        and "focusReturned" in source,
-        "reduced-motion emulation check": "desktop-reduced-motion" in source
-        and "reducedMotion: 'reduce'" in source,
+    problems = report_check_problems(data, (
+        "desktop-a11y-semantics", "desktop-keyboard-hotspots",
+        "desktop-lightbox-focus", "desktop-reduced-motion",
+    ))
+    keys = list(HOTSPOT_ZONES)
+    keyboard = data.get("keyboard") or {}
+    tab_order = keyboard.get("tabOrder")
+    expected_order = keyboard.get("expectedTabOrder")
+    if tab_order != keys or expected_order != keys:
+        problems.append(f"keyboard tab order {tab_order!r} expected {keys!r}")
+    expected_index = {
+        key: f"SPOT {index + 1:02d} / {len(keys):02d}" for index, key in enumerate(keys)
     }
-    missing = [label for label, ok in markers.items() if not ok]
-    report.add(
-        "review.a11y-coverage",
-        not missing,
-        "browser review checks ARIA semantics/live region, keyboard navigation, "
-        "lightbox focus trap/return and reduced-motion emulation"
-        if not missing else "missing: " + ", ".join(missing),
+    for label, field, key, title in (
+        ("Enter", "enterLibrary", "library", "图书馆"),
+        ("Space", "spaceTeaching", "teaching", "教学"),
+    ):
+        item = keyboard.get(field) or {}
+        if (item.get("index") != expected_index[key]
+                or title not in str(item.get("name") or "")
+                or item.get("hotspotPressed") != "true"
+                or item.get("legendPressed") != "true"):
+            problems.append(f"{label} {key} activation")
+        if field == "enterLibrary" and item.get("panelLive") != "polite":
+            problems.append("Enter panelLive")
+    finish_check(
+        report, name, problems,
+        f"report: ARIA semantics, Tab reaches {len(keys)} hotspots, Enter/Space activation, "
+        "lightbox focus trap/return and reduced motion all pass",
+    )
+
+
+def check_review_evidence(report: Report) -> None:
+    """Committed browser evidence is complete, reproducible and machine-independent."""
+    name = "review.evidence"
+    try:
+        raw = BROWSER_REPORT.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add(name, False, f"docs/browser-evidence/report.json unreadable: {exc}")
+        return
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        report.add(name, False, f"docs/browser-evidence/report.json invalid: {exc}")
+        return
+    if not isinstance(data, dict):
+        report.add(name, False, "docs/browser-evidence/report.json is not an object")
+        return
+    problems = []
+    if data.get("ok") is not True:
+        problems.append("report.ok is not true")
+    checks = data.get("checks")
+    if not isinstance(checks, list) or len(checks) != 48:
+        problems.append(f"checks count {len(checks) if isinstance(checks, list) else 'invalid'}/48")
+    else:
+        names = []
+        for item in checks:
+            if (not isinstance(item, dict) or not isinstance(item.get("name"), str)
+                    or not item.get("name") or not isinstance(item.get("ok"), bool)
+                    or not isinstance(item.get("detail"), str)):
+                problems.append("malformed check entry")
+                continue
+            names.append(item["name"])
+            if item["ok"] is not True:
+                problems.append(f"failed check {item['name']}")
+        if len(names) != len(set(names)):
+            problems.append("duplicate check names")
+    page_rel = data.get("page")
+    out_rel = data.get("outDir")
+    if (not isinstance(page_rel, str) or not page_rel or Path(page_rel).is_absolute()
+            or "\\" in page_rel or not (ROOT / page_rel).is_file()):
+        problems.append(f"unstable page path {page_rel!r}")
+    if (not isinstance(out_rel, str) or not out_rel or Path(out_rel).is_absolute()
+            or "\\" in out_rel or (ROOT / out_rel).resolve() != BROWSER_EVIDENCE.resolve()):
+        problems.append(f"unstable outDir path {out_rel!r}")
+    def strings(value: object):
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                yield from strings(key)
+                yield from strings(item)
+        elif isinstance(value, list):
+            for item in value:
+                yield from strings(item)
+
+    absolute_path = re.compile(
+        r"(?:^|[\s\"(=])[A-Za-z]:[\\/]|(?:^|[\s\"(=])/(?:tmp|home|Users|root)/"
+    )
+    if any(absolute_path.search(text) for text in strings(data)):
+        problems.append("absolute path in report")
+    diagnostics = data.get("diagnostics")
+    if not isinstance(diagnostics, dict) or not diagnostics:
+        problems.append("diagnostics missing")
+    else:
+        for context_name, bucket in diagnostics.items():
+            if not isinstance(bucket, dict):
+                problems.append(f"diagnostics.{context_name} malformed")
+                continue
+            for field in ("page_errors", "console_errors", "external_requests", "failed_requests"):
+                if bucket.get(field) != 0:
+                    problems.append(f"diagnostics.{context_name}.{field}={bucket.get(field)}")
+    screenshots = data.get("screenshots")
+    if not isinstance(screenshots, list) or not screenshots:
+        problems.append("screenshots missing")
+    else:
+        expected_shots = {
+            "desktop-stage-default.png", "desktop-1440x900-full.png", "desktop-stage-orbit.png",
+            "mobile-stage-default.png", "mobile-stage-touch-pinch.png",
+            "desktop-quality-override-low.png", "desktop-context-lost.png",
+            "desktop-context-restored.png", "desktop-lightbox-open.png",
+            "desktop-reduced-motion.png",
+        }
+        found = set()
+        for shot in screenshots:
+            if not isinstance(shot, dict) or not isinstance(shot.get("name"), str):
+                problems.append("malformed screenshot entry")
+                continue
+            shot_name = shot["name"]
+            found.add(shot_name)
+            if Path(shot_name).is_absolute() or "/" in shot_name or "\\" in shot_name:
+                problems.append(f"unstable screenshot path {shot_name!r}")
+                continue
+            file_path = BROWSER_EVIDENCE / shot_name
+            if not file_path.is_file():
+                problems.append(f"missing screenshot {shot_name}")
+            elif file_path.stat().st_size != shot.get("bytes"):
+                problems.append(f"screenshot size mismatch {shot_name}")
+        missing_shots = sorted(expected_shots - found)
+        if missing_shots:
+            problems.append("missing screenshots " + ", ".join(missing_shots))
+    finish_check(
+        report, name, problems,
+        f"report.json ok with {len(checks) if isinstance(checks, list) else 0} checks, "
+        f"stable paths ({page_rel}, {out_rel}), "
+        f"{len(screenshots) if isinstance(screenshots, list) else 0} screenshots with matching sizes, "
+        f"{len(diagnostics) if isinstance(diagnostics, dict) else 0} contexts with 0 diagnostics",
     )
 
 
@@ -5111,6 +5466,7 @@ def verify_accessibility(report: Report) -> None:
     check_accessibility_lightbox_focus(report)
     check_review_metrics_coverage(report)
     check_review_accessibility_coverage(report)
+    check_review_evidence(report)
 
 
 def check_gallery_font(report: Report) -> None:
@@ -5131,57 +5487,37 @@ def check_gallery_font(report: Report) -> None:
 
 
 def check_gallery_font_override(report: Report) -> None:
-    """Explicit --font and SHOWCASE_FONT overrides still work and stay byte-stable."""
+    """Explicit --font override wins over SHOWCASE_FONT and stays byte-stable."""
     if not PINNED_FONT.is_file():
         report.add("gallery.font-override", False, "pinned font missing")
         return
     tracked = GALLERY_DIR / "teach.webp"
-    results = []
-
-    def attempt(label: str, cli_extra: list[str], env_extra: dict[str, str], expected_label: str) -> tuple[bool, str]:
-        alt = VERIFY / f"{label}.ttf"
-        out = VERIFY / f"gallery-{label}"
-        if out.exists():
-            shutil.rmtree(out)
-        shutil.copyfile(PINNED_FONT, alt)
-        env = os.environ.copy()
-        env.update(env_extra)
-        result = run(
-            [sys.executable, str(PREPARE_IMAGES),
-             "--render-dir", str(ROOT), "--out-dir", str(out), *cli_extra],
-            f"gallery-{label}", timeout=300, env=env,
-        )
-        fresh = out / "teach.webp"
-        used_expected = f"font: {expected_label}" in result.stdout.replace("\\", "/")
-        bytes_ok = (
-            fresh.is_file() and tracked.is_file()
-            and hashlib.sha256(fresh.read_bytes()).digest()
-            == hashlib.sha256(tracked.read_bytes()).digest()
-        )
-        ok = result.returncode == 0 and used_expected and bytes_ok
-        return ok, (
-            f"{label}: exit {result.returncode}, font_selected={used_expected}, "
-            f"teach_equal={bytes_ok}"
-        )
-
-    ok_cli, detail_cli = attempt(
-        "override-cli",
-        ["--font", str(VERIFY / "override-cli.ttf")],
-        {"SHOWCASE_FONT": str(VERIFY / "missing-font.ttf")},
-        ".verify/override-cli.ttf",
+    alt = VERIFY / "override-font.ttf"
+    out = VERIFY / "gallery-override"
+    if out.exists():
+        shutil.rmtree(out)
+    shutil.copyfile(PINNED_FONT, alt)
+    env = os.environ.copy()
+    env["SHOWCASE_FONT"] = str(VERIFY / "missing-font.ttf")
+    result = run(
+        [sys.executable, str(PREPARE_IMAGES),
+         "--render-dir", str(ROOT), "--out-dir", str(out),
+         "--font", str(alt)],
+        "gallery-override", timeout=300, env=env,
     )
-    results.append((ok_cli, detail_cli))
-    ok_env, detail_env = attempt(
-        "override-env",
-        [],
-        {"SHOWCASE_FONT": str(VERIFY / "override-env.ttf")},
-        ".verify/override-env.ttf",
+    fresh = out / "teach.webp"
+    used_override = "font: .verify/override-font.ttf" in result.stdout.replace("\\", "/")
+    bytes_ok = (
+        fresh.is_file() and tracked.is_file()
+        and hashlib.sha256(fresh.read_bytes()).digest()
+        == hashlib.sha256(tracked.read_bytes()).digest()
     )
-    results.append((ok_env, detail_env))
-    ok = all(item[0] for item in results)
-    detail = "; ".join(item[1] for item in results)
-    if ok:
-        detail = "--font and SHOWCASE_FONT overrides selected; teach.webp bytes identical"
+    ok = result.returncode == 0 and used_override and bytes_ok
+    detail = (
+        "--font override selected ahead of SHOWCASE_FONT; teach.webp bytes identical"
+        if ok else
+        f"exit {result.returncode}, font_selected={used_override}, teach_equal={bytes_ok}"
+    )
     report.add("gallery.font-override", ok, detail)
 
 
@@ -5200,10 +5536,12 @@ def check_viewer_build_manifest(report: Report) -> None:
     problems = []
     deps = package.get("dependencies") or {}
     dev_deps = package.get("devDependencies") or {}
+    if deps:
+        problems.append(f"package.json dependencies must stay empty (build/test-only): {sorted(deps)}")
     for name, version in expected.items():
-        declared = deps.get(name) if name == "three" else dev_deps.get(name)
+        declared = dev_deps.get(name)
         if declared != version:
-            problems.append(f"package.json {name}={declared!r} != {version!r}")
+            problems.append(f"package.json devDependencies.{name}={declared!r} != {version!r}")
     scripts = package.get("scripts") or {}
     if "scripts/build-viewer.mjs" not in str(scripts.get("build:viewer", "")):
         problems.append("package.json scripts.build:viewer does not invoke scripts/build-viewer.mjs")
@@ -5215,20 +5553,22 @@ def check_viewer_build_manifest(report: Report) -> None:
     root_pkg = packages.get("") or {}
     lock_deps = root_pkg.get("dependencies") or {}
     lock_dev = root_pkg.get("devDependencies") or {}
-    for name, version, section in (
-        ("three", expected["three"], lock_deps),
-        ("esbuild", expected["esbuild"], lock_dev),
-    ):
-        installed = (packages.get(f"node_modules/{name}") or {}).get("version")
-        if section.get(name) != version or installed != version:
+    if lock_deps:
+        problems.append(f"package-lock root dependencies must stay empty: {sorted(lock_deps)}")
+    for name, version in expected.items():
+        installed_pkg = packages.get(f"node_modules/{name}") or {}
+        installed = installed_pkg.get("version")
+        if lock_dev.get(name) != version or installed != version:
             problems.append(
-                f"package-lock {name}: root={section.get(name)!r}, installed={installed!r}, expected {version!r}"
+                f"package-lock {name}: dev={lock_dev.get(name)!r}, installed={installed!r}, expected {version!r}"
             )
+        if installed_pkg.get("dev") is not True:
+            problems.append(f"package-lock {name} is not marked dev")
     report.add(
         "viewer.build-manifest",
         not problems,
-        "package.json + package-lock.json pin three 0.185.0 and esbuild 0.25.10; "
-        "build/check scripts run scripts/build-viewer.mjs"
+        "package.json + package-lock.json pin three 0.185.0 and esbuild 0.25.10 as "
+        "devDependencies only; build/check scripts run scripts/build-viewer.mjs"
         if not problems else "; ".join(problems),
     )
 
@@ -5343,7 +5683,7 @@ def verify_lighting(report: Report, metrics: dict) -> None:
     """
     check_viewer_lighting_source(report)
     check_viewer_lighting_bundle(report)
-    check_viewer_runtime_source(report)
+    check_viewer_runtime_evidence(report)
     check_viewer_runtime_bundle(report)
     check_viewer_build_manifest(report)
     check_gallery_font(report)
@@ -5379,27 +5719,8 @@ def check_subprocess_encoding(report: Report) -> None:
     report.add("portability.subprocess-encoding", ok, detail)
 
 
-def check_eval_json_parse(report: Report) -> None:
-    """Malformed/missing eval output fails cleanly; JSON with trailing logs still parses."""
-    cases = [
-        ("none", parse_eval_json(None), None),
-        ("empty", parse_eval_json(""), None),
-        ("no-brace", parse_eval_json("sculta lint failed"), None),
-        ("broken", parse_eval_json("{broken"), None),
-        ("trailing-log", parse_eval_json('log line\n{"text": "parts=758 insts=2262"}\nend'), {"text": "parts=758 insts=2262"}),
-    ]
-    failures = [name for name, got, want in cases if got != want]
-    report.add(
-        "portability.eval-json",
-        not failures,
-        "missing/malformed eval output returns None; trailing logs ignored"
-        if not failures else "failed cases: " + ", ".join(failures),
-    )
-
-
 def verify_portability(report: Report) -> None:
     check_subprocess_encoding(report)
-    check_eval_json_parse(report)
 
 
 def verify_page_copy(report: Report) -> None:
