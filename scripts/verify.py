@@ -311,7 +311,10 @@ TEACH_REQUIRED_PARTS = [
     "admin", "admin_cornice", "admin_canopy", "admin_ext_stair",
     "admin_roof_parapet", "admin_roof_tank",
     "hall_report", "hall_report_cornice", "hall_report_canopy",
+    "hall_report_roof_2", "hall_report_roof_3", "hall_report_roof_4",
+    "hall_report_louver", "hall_report_louver_n", "hall_report_louver_mid",
     "hall_report_win_frame_n1_0", "step_1_glass", "step_first",
+    "step_1_roof", "step_2_roof", "step_3_roof", "step_4_roof",
     "cor_1a_floor", "cor_1a_roof", "cor_1a_col_0",
     "cor_1_platform", "cor_1_platform_roof", "cor_1_platform_col_0",
     "cor_1b_floor", "cor_1b_col_0",
@@ -349,9 +352,11 @@ C_SLICE_REQUIRED_PARTS = [
     # lecture hall + stepped classrooms
     "hall_report_cornice", "hall_report_canopy", "hall_report_canopy_glass",
     "hall_report_step", "hall_report_door", "hall_report_louver",
-    "hall_report_roof_2", "hall_report_roof_3",
+    "hall_report_louver_n", "hall_report_louver_mid",
+    "hall_report_roof_2", "hall_report_roof_3", "hall_report_roof_4",
     "hall_report_win_frame_n1_0", "hall_report_win_glass_n1_0",
     "hall_report_mullion",
+    "step_1_roof", "step_2_roof", "step_3_roof", "step_4_roof",
     "step_1_glass", "step_2_glass", "step_3_glass",
     "step_1_louver", "step_2_louver", "step_3_louver",
     "step_1_mullion", "step_2_mullion", "step_3_mullion",
@@ -2727,6 +2732,143 @@ def verify_c_slice(report: Report, glb: dict) -> None:
     report.add("model.corridors", seg_ok, details[-1])
 
 
+def teaching_roof_signature(glb: dict) -> tuple[bool, str]:
+    """Ticket 06: report-hall stepped roof/louver rhythm + 4-band classrooms.
+
+    Shared by the main scene guard and the teaching close-up layout check so
+    the two copies of the teaching cluster cannot drift.  The report hall keeps
+    its 24x16 m body at (38,25) and the three stepped classrooms keep their
+    10x9.2 m bodies; new roof plates/bands stay inside those envelopes.
+    """
+    bounds = glb["node_bounds"]
+    mats = glb.get("node_materials", {})
+    parts = (
+        "hall_report_roof", "hall_report_roof_2", "hall_report_roof_3",
+        "hall_report_roof_4", "hall_report_louver", "hall_report_louver_n",
+        "hall_report_louver_mid",
+        "step_1_roof", "step_2_roof", "step_3_roof", "step_4_roof",
+        "step_1", "step_2", "step_3", "hall_report",
+    )
+    missing = missing_parts(bounds, parts)
+    if missing:
+        return False, "missing: " + ", ".join(missing)
+
+    hall_rect = model_xy_range(glb, "hall_report")
+    hall_cx, hall_cy = inner_centre(hall_rect)
+    hall_w, hall_d = hall_rect[1] - hall_rect[0], hall_rect[3] - hall_rect[2]
+    hall_ok = (
+        abs(hall_w - 24.0) <= 0.1 and abs(hall_d - 16.0) <= 0.1
+        and abs(hall_cx - 38.0) <= 0.15 and abs(hall_cy - 25.0) <= 0.15
+    )
+
+    roof_names = ("hall_report_roof", "hall_report_roof_2",
+                  "hall_report_roof_3", "hall_report_roof_4")
+    roof_sizes = [part_size(bounds, name) for name in roof_names]
+    roof_tops = [part_top(bounds, name) for name in roof_names]
+    roof_bottoms = [part_bottom(bounds, name) for name in roof_names]
+    roof_steps = all(
+        roof_sizes[i][0] > roof_sizes[i + 1][0] + 0.5
+        and roof_sizes[i][2] > roof_sizes[i + 1][2] + 0.5
+        and roof_tops[i] < roof_tops[i + 1] - 0.25
+        and roof_bottoms[i + 1] <= roof_tops[i] + 0.06
+        for i in range(3)
+    ) and roof_tops[-1] <= 11.6
+    roof_inside = all(
+        model_xy_range(glb, inner)[0] >= model_xy_range(glb, "hall_report")[0] - 1.0
+        and model_xy_range(glb, inner)[1] <= model_xy_range(glb, "hall_report")[1] + 1.0
+        and model_xy_range(glb, inner)[2] >= model_xy_range(glb, "hall_report")[2] - 1.0
+        and model_xy_range(glb, inner)[3] <= model_xy_range(glb, "hall_report")[3] + 1.0
+        for inner in roof_names
+    )
+    roof_mats = all("roof" in mats.get(name, set()) for name in roof_names)
+
+    louver_names = ("hall_report_louver", "hall_report_louver_n",
+                    "hall_report_louver_mid")
+    louver_ok = all(
+        "louver" in mats.get(name, set())
+        and part_size(bounds, name)[0] >= 18.0
+        and 0.3 <= part_size(bounds, name)[1] <= 1.2
+        for name in louver_names
+    ) and (
+        part_size(bounds, "hall_report_louver")[2] <= 0.6
+        and part_size(bounds, "hall_report_louver_n")[2] <= 0.6
+        and 14.0 <= part_size(bounds, "hall_report_louver_mid")[2] <= 20.0
+    )
+    south_y = _rect_centre(glb, "hall_report_louver")[1]
+    north_y = _rect_centre(glb, "hall_report_louver_n")[1]
+    louver_ok = (
+        louver_ok
+        and south_y < hall_cy - 6.0 and north_y > hall_cy + 6.0
+        and 7.5 <= part_bottom(bounds, "hall_report_louver") <= 8.4
+        and part_top(bounds, "hall_report_louver") <= 9.6
+        and 7.5 <= part_bottom(bounds, "hall_report_louver_n") <= 8.4
+        and part_top(bounds, "hall_report_louver_n") <= 9.6
+        and 4.4 <= part_bottom(bounds, "hall_report_louver_mid") <= 5.2
+        and part_top(bounds, "hall_report_louver_mid") <= 5.6
+    )
+    hall_win = instance_count(glb, "hall_report_win_frame")
+
+    wing_rect = _union_rect(glb, ["step_1", "step_2", "step_3"]) or (0, 0, 0, 0)
+    wing_w = wing_rect[1] - wing_rect[0]
+    wing_d = wing_rect[3] - wing_rect[2]
+    step_bodies = [
+        (part_size(bounds, f"step_{i}")[0], part_size(bounds, f"step_{i}")[1],
+         part_size(bounds, f"step_{i}")[2])
+        for i in (1, 2, 3)
+    ]
+    wing_ok = (
+        abs(wing_w - 10.0) <= 0.1 and abs(wing_d - 25.2) <= 0.1
+        and all(abs(s[0] - 10.0) <= 0.1 and abs(s[2] - 9.2) <= 0.1
+                for s in step_bodies)
+        and abs(part_top(bounds, "step_1") - 6.5) <= 0.15
+        and abs(part_top(bounds, "step_2") - 9.5) <= 0.15
+        and abs(part_top(bounds, "step_3") - 12.5) <= 0.15
+    )
+    step_roofs = ("step_1_roof", "step_2_roof", "step_3_roof", "step_4_roof")
+    step_tops = [part_top(bounds, name) for name in step_roofs]
+    distinct_tops = len({round(top, 2) for top in step_tops}) == 4
+    step_band_ok = (
+        distinct_tops
+        and max(step_tops) <= 12.95
+        and all("roof" in mats.get(name, set()) for name in step_roofs)
+        and all(
+            min(model_xy_range(glb, name)[0] for name in step_roofs) >= wing_rect[0] - 0.5
+            and max(model_xy_range(glb, name)[1] for name in step_roofs) <= wing_rect[1] + 0.5
+            and min(model_xy_range(glb, name)[2] for name in step_roofs) >= wing_rect[2] - 0.5
+            and max(model_xy_range(glb, name)[3] for name in step_roofs) <= wing_rect[3] + 0.5
+            for name in step_roofs
+        )
+        and part_size(bounds, "step_4_roof")[0] >= 9.0
+        and part_size(bounds, "step_4_roof")[2] >= 3.0
+    )
+
+    ok = (
+        hall_ok and roof_steps and roof_inside and roof_mats
+        and louver_ok and hall_win >= 32
+        and wing_ok and step_band_ok
+    )
+    detail = (
+        f"report hall {hall_w:.0f}x{hall_d:.0f} at ({hall_cx:.1f},{hall_cy:.1f}); "
+        f"roof plates {len(roof_names)} tops "
+        + "/".join(f"{top:.2f}" for top in roof_tops)
+        + f" steps={roof_steps} inside={roof_inside}; louver bands "
+        f"S/N/mid z {part_bottom(bounds, 'hall_report_louver'):.1f}/"
+        f"{part_bottom(bounds, 'hall_report_louver_n'):.1f}/"
+        f"{part_bottom(bounds, 'hall_report_louver_mid'):.1f}, "
+        f"windows={hall_win}; step bodies {wing_w:.1f}x{wing_d:.1f}, "
+        f"{len(step_tops)} roof bands tops "
+        + "/".join(f"{top:.2f}" for top in sorted(step_tops))
+        + f" distinct={distinct_tops}"
+    )
+    return ok, detail
+
+
+def verify_teaching_roofs(report: Report, glb: dict) -> None:
+    """Ticket 06: focused guard for report hall + stepped classroom roofs."""
+    ok, detail = teaching_roof_signature(glb)
+    report.add("model.teaching_roofs", ok, detail)
+
+
 def verify_training_center(report: Report, glb: dict) -> None:
     """Ticket 08: training centre west of the dorm row, not the activity centre.
 
@@ -3182,6 +3324,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_a_gates(report, glb)
             verify_a_landscape(report, glb)
             verify_c_slice(report, glb)
+            verify_teaching_roofs(report, glb)
             verify_all_c(report, glb)
             verify_shixun_courtyard(report, glb)
             verify_training_center(report, glb)
@@ -3198,7 +3341,8 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.c_detail", "model.corridors", "model.roof_ac",
                           "model.c_dorm", "model.c_canteen", "model.c_gym",
                           "model.c_west", "model.c_gates", "model.c_landscape",
-                          "model.c_library_hall", "model.shixun_courtyard"):
+                          "model.c_library_hall", "model.shixun_courtyard",
+                          "model.teaching_roofs"):
                 report.add(check, False, "GLB could not be parsed")
 
     # 4. top + iso renders --------------------------------------------------
@@ -3330,7 +3474,8 @@ def teach_closeup_layout(glb: dict) -> tuple[bool, str]:
     corridors = ["cor_1a_floor", "cor_1b_floor", "cor_2_floor",
                  "cor_3_floor", "cor_4_floor", "cor_5_floor"]
     corridor_parts = all(name in glb["node_bounds"] for name in corridors)
-    ok = cluster_ok and corridor_parts
+    roofs_ok, roofs_detail = teaching_roof_signature(glb)
+    ok = cluster_ok and corridor_parts and roofs_ok
     return ok, (
         f"bars aspects {aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg); "
         f"teach_1 ({bars[1][0]:.1f},{bars[1][1]:.1f}); admin "
@@ -3338,7 +3483,8 @@ def teach_closeup_layout(glb: dict) -> tuple[bool, str]:
         f"{cluster['admin_sw']}; report ({cluster['report'][0]:.1f},"
         f"{cluster['report'][1]:.1f}) SE={cluster['report_se']}; first classroom "
         f"({cluster['step'][0]:.1f},{cluster['step'][1]:.1f}) NE="
-        f"{cluster['step_ne']}; corridors={corridor_parts}"
+        f"{cluster['step_ne']}; corridors={corridor_parts}; mirrored roofs="
+        f"{roofs_ok} ({roofs_detail})"
     )
 
 
