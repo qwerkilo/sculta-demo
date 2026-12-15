@@ -112,7 +112,7 @@ npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
 - 生成本地、无随机种子的平铺 PNG 纹理（瓷砖缝、混凝土板、涂料、屋面、铺装、沥青、地面植被/场地、水面共 8 类），按材质名映射并写入盒投影 `TEXCOORD_0`；保留几何、节点/网格名称与材质基色/金属度/粗糙度因子不变。
 - 嵌入 **预烘焙**透明底中文标识 PNG（`assets/signs/tex_sign_*.png`，RGBA `BLEND` + 整面板 UV）：主场景 7 张（北门校名、综合楼左右竖排校名、体育馆、图书馆竖牌、培训中心竖牌、学生活动中心竖牌），北门/图书馆特写复用对应标识，教学切片仅平铺纹理。源场景的 7 个标识材质本身为白色因子（金色/深铜/红色由 PNG 烘焙），后处理只绑定纹理、设置 `alphaMode=BLEND`/`doubleSided`，不再改写颜色/金属度/粗糙度因子，因此换 OS 或没有 CJK 字体的机器也能逐字节重建。
 - 仅在标识文字/尺寸/颜色变化时重新烘焙 PNG（需要一次性 CJK 字体，不参与常规重建）：`python3 scripts/texture-glb.py --regen-signs --font <CJK字体>`（Windows 例如 `--font C:\Windows\Fonts\msyh.ttc`；`assets/signs/` 中 7 张 PNG 为受跟踪资产，由验证缝比对嵌入字节）。
-- 主场景 GLB 共嵌入 **15 张图像 / 374 个带 UV 的 primitive**；北门特写 10 张/52 primitive（3 标识）、图书馆特写 7 张/41 primitive（1 标识）、教学切片 6 张/60 primitive。所有图像均由脚本程序化生成/预烘焙，不裁切 `research/` 照片、不引入外部材质库；同版本下重建字节一致，由 `rebuild.py --check` 校验。
+- 主场景 GLB 共嵌入 **15 张图像 / 374 个带 UV 的 primitive**；北门特写 10 张/52 primitive（3 标识）、图书馆特写 7 张/41 primitive（1 标识）、教学切片 6 张/60 primitive。所有图像均由脚本程序化生成/预烘焙，不裁切 `research/` 照片、不引入外部材质库；同版本（Windows，Pillow 12.3.0）下重建字节一致，由 `rebuild.py --check` 校验；Linux 上 Pillow 的 PNG/zlib 压缩字节不同（解码像素完全一致，5 张 WebP 图集字节一致），所以 CI 的字节漂移门禁放在 windows-latest 的 `rebuild-drift` job。
 - `scripts/glb_json.py` 统一 GLB 头/块读写（`read_glb` / `write_glb` / `read_glb_json`），`texture-glb.py`、`compress-glb.py` 与 `verify.py` 共用，无重复魔数/分块解析。
 - **静态渲染限制**：sculta 0.4.6 的 `render` 只输出几何与纯色材质，不含位图贴图；因此 7 张正式 PNG 与 5 张图集只表现几何、配色与统一调色，程序化位图贴图与中文标识仅在 GLB/WebGL（页面 3D 查看器）中可见。真实浏览器复核见下方 ticket 10 记录。
 
@@ -194,7 +194,7 @@ ticket 10 已完成 agent 侧真实 Chromium/Playwright `file://` 视觉复核�
 ## 运行环境
 
 - **当前检出（Windows）**：仓库在 `F:\sculta-demo`，ticket 临时 worktree 在 `C:\Users\qwerkilo\AppData\Local\Temp\opencode\gzwpc-*`；Python 3.14（`python`，或 shim `python3`）、Node 24、npm 11。viewer 构建通过根目录 `npm ci` 安装到 gitignored `node_modules/`，不进交付页；Playwright 与浏览器使用临时目录并通过 `PLAYWRIGHT_PATH`/`PLAYWRIGHT_BROWSERS_PATH` 指定。本检出**没有配置 git hooks**（`core.hooksPath` 未设，无自动同步），`.git/info/exclude` 无项目条目，`assets/campus-viewer.bundle.js` 是跟踪文件而非被排除；不依赖 `/root` 或 `/mnt/sdcard`。
-- **CI / Linux（仓库级）**：`.github/workflows/verify.yml` 在 Ubuntu 24.04 上用 Python 3.12、Node 24、Pillow 12.3.0、固定 Playwright 1.58.0 Chromium，运行 `npm run check:viewer`、`verify.py`、`rebuild.py --check` 与 `browser-review.js`；不依赖机器专属 `/root/viewer-build`。该 workflow 已配置；本地验收在 Windows 完成，未在本机观测 Linux CI 运行结果。
+- **CI（仓库级）**：`.github/workflows/verify.yml` 有两条 job。`verify` 在 Ubuntu 24.04 上用 Python 3.12、Node 24、Pillow 12.3.0、固定 Playwright 1.58.0 Chromium，运行 `npm run check:viewer`、`verify.py`（160 项）与 `browser-review.js`（48 项）；`rebuild-drift` 在 windows-latest 上用 Python 3.14、Node 24、Pillow 12.3.0 运行 `rebuild.py --check`（逐字节）。2026-12-15 实测：Linux `verify.py` 160 项通过，但 `rebuild.py --check` 报 15 个 PNG 相关产物漂移（7 张调色 PNG 解码像素完全一致但 zlib 压缩字节不同；4 个嵌 PNG 纹理的 GLB、压缩 GLB、单文件页面/首页与 meta 随之不同；5 张 WebP 图集字节一致），因此字节级漂移门禁必须在生成规范产物的 Windows 工具链上运行，Linux job 不再运行它。两条 job 均不依赖机器专属 `/root/viewer-build` 或 `/mnt/sdcard`。
 - **MCP**：opencode 全局配置 `~/.config/opencode/opencode.jsonc` 的 `mcp.servers.sculta`（`npx -y -p sculta-3d sculta-mcp`），Code Mode 工具 `eval` / `inspect` / `tx` / `export`。
 - **无头浏览器限制**：无头 Chromium/SwiftShader 在截图时会丢 WebGL 上下文，`verify.py` 自动化会隐藏 canvas 只检查布局/交互/回退；真实 3D 观感与帧率需在真实浏览器走查（见 ticket 08 人工清单）。
 
