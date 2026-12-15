@@ -231,6 +231,9 @@ MAIN_REQUIRED_PARTS = [
     "gym_mullion_diag_l", "gym_mullion_diag_r", "gym_transom",
     "gym_louver_band", "gym_louver_slats", "gym_eave_frame_n",
     "gym_eave_frame_s", "gym_roof_ribs", "gym_corner_glass", "gym_corner_band",
+    # ticket 07: red-brown end-wall panels + white horizontal facade bands
+    "gym_end_panel_n", "gym_end_panel_s",
+    "gym_white_band_low", "gym_white_band_high", "gym_sign",
     "art_glass_strip_e", "art_glass_strip_s", "art_slot_window",
     "art_parapet", "art_coping", "art_roof_ac", "art_tower_glass", "art_tower_band",
     # ticket 05: projecting white circulation tower + deeper orange facade ribs
@@ -1979,6 +1982,189 @@ def verify_a_gym(report: Report, glb: dict) -> None:
         )
 
 
+def verify_gym_refinement(report: Report, glb: dict) -> None:
+    """Ticket 07: thin roof/fascia, dense trusses, red-brown ends, projecting bay.
+
+    The gym keeps its plan position, N-S long axis and height band.  Refined
+    roof, eave, mullion, corner-bay and end-panel footprints stay clear of the
+    training centre north, the pool south and the surrounding roads.
+    """
+    bounds = glb["node_bounds"]
+    verts = glb.get("node_vertices", {})
+    mats = glb.get("node_materials", {})
+    parts = (
+        "gym", "gym_sign", "gym_roof", "gym_fascia_n", "gym_fascia_s",
+        "gym_truss_top", "gym_truss", "gym_eave_truss",
+        "gym_eave_frame_n", "gym_eave_frame_s", "gym_roof_ribs",
+        "gym_mullion_diag_l", "gym_mullion_diag_r",
+        "gym_louver_band", "gym_louver_slats",
+        "gym_white_band_low", "gym_white_band_high",
+        "gym_corner_glass", "gym_corner_band",
+        "gym_end_panel_n", "gym_end_panel_s",
+    )
+    missing = missing_parts(bounds, parts)
+    if missing:
+        report.add("model.gym_refinement", False, "missing: " + ", ".join(missing))
+        return
+
+    gym_rect = model_xy_range(glb, "gym")
+    gym_cx, gym_cy = inner_centre(gym_rect)
+    gym_w = gym_rect[1] - gym_rect[0]
+    gym_d = gym_rect[3] - gym_rect[2]
+    body_ok = (
+        abs(gym_w - 55.0) <= 0.1 and abs(gym_d - 70.0) <= 0.1
+        and abs(gym_cx - 21.0) <= 0.15 and abs(gym_cy + 106.0) <= 0.15
+        and 15.8 <= part_size(bounds, "gym")[1] <= 16.2
+    )
+
+    # Thin roof slab + thin wave fascia (thickness normal to the eave is dx;
+    # the vertical span still carries the five-segment eave wave).
+    roof_size = part_size(bounds, "gym_roof")
+    fascia_n = part_size(bounds, "gym_fascia_n")
+    fascia_s = part_size(bounds, "gym_fascia_s")
+    roof_ok = (
+        0.20 <= roof_size[1] <= 0.50
+        and 17.7 <= part_top(bounds, "gym_roof") <= 18.3
+        and fascia_n[0] <= 0.60 and fascia_s[0] <= 0.60
+        and 1.50 <= fascia_n[1] <= 2.20 and 1.50 <= fascia_s[1] <= 2.20
+        and fascia_n[2] >= 70.0 and fascia_s[2] >= 70.0
+        and verts.get("gym_fascia_n", 0) >= 5 * 24
+        and verts.get("gym_fascia_s", 0) >= 5 * 24
+        and "white" in mats.get("gym_fascia_n", set())
+        and "white" in mats.get("gym_fascia_s", set())
+    )
+
+    truss_n = round(verts.get("gym_truss", 0) / 24.0)
+    truss_rect = model_xy_range(glb, "gym_truss")
+    truss_pitch = (truss_rect[3] - truss_rect[2]) / max(truss_n - 1, 1)
+    frame_n_count = round(verts.get("gym_eave_frame_n", 0) / 72.0)
+    frame_s_count = round(verts.get("gym_eave_frame_s", 0) / 72.0)
+    frame_n_rect = model_xy_range(glb, "gym_eave_frame_n")
+    frame_s_rect = model_xy_range(glb, "gym_eave_frame_s")
+    frame_n_pitch = (frame_n_rect[3] - frame_n_rect[2]) / max(frame_n_count - 1, 1)
+    frame_s_pitch = (frame_s_rect[3] - frame_s_rect[2]) / max(frame_s_count - 1, 1)
+    eave_diag_count = round(verts.get("gym_eave_truss", 0) / 24.0)
+    truss_ok = (
+        12 <= truss_n <= 14 and 4.0 <= truss_pitch <= 6.0
+        and part_size(bounds, "gym_truss")[1] <= 0.32
+        and "white" in mats.get("gym_truss", set())
+        and 12 <= frame_n_count <= 14 and 12 <= frame_s_count <= 14
+        and 4.0 <= frame_n_pitch <= 6.0 and 4.0 <= frame_s_pitch <= 6.0
+        and 20.2 <= part_top(bounds, "gym_eave_frame_n") <= 21.0
+        and 20.2 <= part_top(bounds, "gym_eave_frame_s") <= 21.0
+        and eave_diag_count >= 30
+        and "white" in mats.get("gym_eave_truss", set())
+        and 1.50 <= part_size(bounds, "gym_truss_top")[1] <= 2.10
+        and 20.5 <= part_top(bounds, "gym_truss_top") <= 21.1
+        and "white" in mats.get("gym_truss_top", set())
+    )
+
+    diag_l_count = round(verts.get("gym_mullion_diag_l", 0) / 24.0)
+    diag_r_count = round(verts.get("gym_mullion_diag_r", 0) / 24.0)
+    slat_count = round(verts.get("gym_louver_slats", 0) / 24.0)
+    louver_bottom = part_bottom(bounds, "gym_louver_band")
+    louver_top = part_top(bounds, "gym_louver_band")
+    louver_ok = (
+        diag_l_count >= 9 and diag_r_count >= 9
+        and "white" in mats.get("gym_mullion_diag_l", set())
+        and "white" in mats.get("gym_mullion_diag_r", set())
+        and "louver" in mats.get("gym_louver_band", set())
+        and part_size(bounds, "gym_louver_band")[2] >= 58.0
+        and slat_count >= 7 and "white" in mats.get("gym_louver_slats", set())
+        and part_size(bounds, "gym_white_band_low")[2] >= 58.0
+        and part_size(bounds, "gym_white_band_high")[2] >= 58.0
+        and "white" in mats.get("gym_white_band_low", set())
+        and "white" in mats.get("gym_white_band_high", set())
+        and 13.4 <= part_bottom(bounds, "gym_white_band_low") <= 13.9
+        and part_top(bounds, "gym_white_band_low") <= louver_bottom + 0.05
+        and louver_top - 0.15 <= part_bottom(bounds, "gym_white_band_high") <= 16.7
+        and part_top(bounds, "gym_white_band_high") <= 17.0
+    )
+
+    n_rect = model_xy_range(glb, "gym_end_panel_n")
+    s_rect = model_xy_range(glb, "gym_end_panel_s")
+    end_ok = (
+        "brick_red" in mats.get("gym_end_panel_n", set())
+        and "brick_red" in mats.get("gym_end_panel_s", set())
+        and part_size(bounds, "gym_end_panel_n")[1] >= 4.0
+        and part_size(bounds, "gym_end_panel_s")[1] >= 4.0
+        and (n_rect[1] - n_rect[0]) >= 20.0
+        and (s_rect[1] - s_rect[0]) >= 20.0
+        and (n_rect[3] - n_rect[2]) <= 0.60
+        and (s_rect[3] - s_rect[2]) <= 0.60
+        and n_rect[3] > gym_rect[3] and s_rect[2] < gym_rect[2]
+        and n_rect[0] >= gym_rect[0] - 0.2 and n_rect[1] <= gym_rect[1] + 0.2
+        and s_rect[0] >= gym_rect[0] - 0.2 and s_rect[1] <= gym_rect[1] + 0.2
+    )
+
+    corner_rect = model_xy_range(glb, "gym_corner_glass")
+    band_rect = model_xy_range(glb, "gym_corner_band")
+    corner_ok = (
+        "green_glass" in mats.get("gym_corner_glass", set())
+        and "white" in mats.get("gym_corner_band", set())
+        and corner_rect[1] >= gym_rect[1] + 0.8
+        and corner_rect[2] <= gym_rect[2] - 0.8
+        and corner_rect[1] <= gym_rect[1] + 2.2
+        and corner_rect[0] >= gym_rect[0]
+        and band_rect[1] > corner_rect[1] and band_rect[2] < corner_rect[2]
+        and band_rect[0] < corner_rect[0]
+        and verts.get("gym_corner_band", 0) >= 4 * 24
+    )
+
+    sign_ok = (
+        "sign_gym_cn" in mats.get("gym_sign", set())
+        and abs(part_bottom(bounds, "gym_sign") - 11.45) <= 0.15
+        and abs(part_top(bounds, "gym_sign") - 13.35) <= 0.15
+    )
+
+    obstacles = {}
+    for name in ("training_center", "pool_deck", "pool_water",
+                 "road_ew", "road_e", "road_ns", "road_w", "road_s"):
+        if name in bounds:
+            obstacles[name] = model_xy_range(glb, name)
+    refined = (
+        "gym_roof", "gym_fascia_n", "gym_fascia_s",
+        "gym_truss_top", "gym_truss", "gym_eave_truss",
+        "gym_eave_frame_n", "gym_eave_frame_s", "gym_roof_ribs",
+        "gym_mullion_diag_l", "gym_mullion_diag_r",
+        "gym_louver_band", "gym_louver_slats",
+        "gym_white_band_low", "gym_white_band_high",
+        "gym_corner_glass", "gym_corner_band",
+        "gym_end_panel_n", "gym_end_panel_s",
+    )
+
+    def overlaps(a, b) -> bool:
+        return a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
+
+    hits = []
+    for part in refined:
+        rect = model_xy_range(glb, part)
+        for obs_name, obs in obstacles.items():
+            if overlaps(rect, obs):
+                hits.append(f"{part}x{obs_name}")
+                break
+    clear_ok = not hits
+
+    ok = (
+        body_ok and roof_ok and truss_ok and louver_ok and end_ok
+        and corner_ok and sign_ok and clear_ok
+    )
+    detail = (
+        f"gym {gym_w:.0f}x{gym_d:.0f} m at ({gym_cx:.1f},{gym_cy:.1f}); "
+        f"roof {roof_size[1]:.2f} m / fascia {fascia_n[0]:.2f} m; "
+        f"{truss_n} trusses @ {truss_pitch:.1f} m, eave frames "
+        f"{frame_n_count}/{frame_s_count} @ {frame_n_pitch:.1f} m, "
+        f"{eave_diag_count} eave diagonals; diag mullions "
+        f"{diag_l_count}+{diag_r_count}, slats {slat_count}; "
+        f"corner bay projects E+{corner_rect[1] - gym_rect[1]:.1f} "
+        f"S{gym_rect[2] - corner_rect[2]:.1f} m; brick-red end panels "
+        f"{n_rect[1] - n_rect[0]:.0f}/{s_rect[1] - s_rect[0]:.0f} m; "
+        f"clear of training/pool/roads={clear_ok}"
+        + (f" hits: {', '.join(hits[:4])}" if hits else "")
+    )
+    report.add("model.gym_refinement", ok, detail)
+
+
 def verify_a_west(report: Report, glb: dict) -> None:
     """Ticket 02: art / shixun / training-centre facade and roof detail."""
     bounds = glb["node_bounds"]
@@ -3319,6 +3505,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_dorm_facade(report, glb)
             verify_a_canteen(report, glb)
             verify_a_gym(report, glb)
+            verify_gym_refinement(report, glb)
             verify_a_west(report, glb)
             verify_art_tower(report, glb)
             verify_a_gates(report, glb)
@@ -3336,7 +3523,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             for check in ("model.greenery", "model.props", "model.landscape",
                           "model.title_compass", "model.a_detail",
                           "model.a_dorm", "model.dorm_corridor",
-                          "model.a_canteen", "model.a_gym",
+                          "model.a_canteen", "model.a_gym", "model.gym_refinement",
                           "model.a_west", "model.art_tower", "model.a_gates", "model.a_landscape",
                           "model.c_detail", "model.corridors", "model.roof_ac",
                           "model.c_dorm", "model.c_canteen", "model.c_gym",
