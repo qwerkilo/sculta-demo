@@ -19,3 +19,8 @@
 - `verify`（Ubuntu）：**success**（160 项）。
 - `rebuild-drift`（Windows）：只剩 **`gzwpc.svg`** 漂移。原因：仓库里 `gzwpc-showcase.html`/`index.html`/`showcase-meta.json` 的 blob 是 CRLF（Windows Python 文本模式写出），而 `gzwpc.svg` 的 blob 是 LF（Node `fs.writeFile` 不转换换行）；GitHub Windows runner 的 checkout 开了 `core.autocrlf=true`，把 SVG 工作树转成 CRLF，与 sculta 生成的 LF 不一致。修复：Windows 重建 job 在 checkout 前执行 `git config --global core.autocrlf false`，保持仓库存储的换行。
 - `browser-review`（Windows runner，D3D11）：WebGL 正常，上下文丢失恢复、可访问性/键盘/灯箱、触控、减弱动效、诊断（0 页面/控制台/外部错误）等检查通过；仍有失败项，但旧 annotation 只截到最后 30 行 name/detail，看不到失败项。修复：annotation 解析 `"ok": false` 的每个检查并输出 `name: detail`，重跑定位。
+
+### 2026-12-15 — 第三次 CI（85a6ce3）
+- `verify`（Ubuntu）：**success**。
+- `rebuild-drift`（Windows）：**success**（`core.autocrlf=false` 后 `gzwpc.svg` 不再漂移）。
+- `browser-review`（Windows）：42 秒即失败且未产生自定义 annotation（PowerShell 行解析在早退/空日志场景下未输出失败列表）。改为 `scripts/annotate-browser-review.mjs`：读取 stdout JSON 报告，逐项输出 `ok:false` 的 `name: detail`（超过 2400 字符截断并转义 `%`/换行），无 JSON 时输出 stdout/stderr 末尾 12 行；本地用 Linux 失败日志验证可正确提取 6 个失败检查。重跑定位 Windows 失败项。

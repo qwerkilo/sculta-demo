@@ -116,26 +116,14 @@ jobs:
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}\pw\node_modules\playwright
         run: |
-          $log = Join-Path $env:RUNNER_TEMP 'browser-review.log'
+          $outLog = Join-Path $env:RUNNER_TEMP 'browser-review.out.log'
+          $errLog = Join-Path $env:RUNNER_TEMP 'browser-review.err.log'
           $shots = Join-Path $env:RUNNER_TEMP 'browser-evidence'
-          node scripts/browser-review.js gzwpc-showcase.html --shots="$shots" *> $log
+          node scripts/browser-review.js gzwpc-showcase.html --shots="$shots" > $outLog 2> $errLog
           $rc = $LASTEXITCODE
-          Get-Content $log
+          Get-Content $errLog
+          Get-Content $outLog
           if ($rc -ne 0) {
-            $lines = Get-Content $log
-            $fails = @()
-            for ($i = 0; $i -lt $lines.Count; $i++) {
-              if ($lines[$i] -match '"ok":\s*false') {
-                $name = '?'
-                if ($i -ge 1 -and $lines[$i-1] -match '"name":\s*"([^"]+)"') { $name = $Matches[1] }
-                $detail = ''
-                if ($i + 1 -lt $lines.Count -and $lines[$i+1] -match '"detail":\s*"(.*)"') { $detail = $Matches[1] }
-                $fails += "$name: $detail"
-              }
-            }
-            if ($fails.Count -eq 0) { $fails = $lines | Select-Object -Last 20 | ForEach-Object { $_.Trim() } }
-            $msg = ($fails -join ' | ')
-            if ($msg.Length -gt 2400) { $msg = $msg.Substring(0, 2400) }
-            Write-Output "::error title=browser review failed::$msg"
+            node scripts/annotate-browser-review.mjs $outLog $errLog
           }
           exit $rc
