@@ -97,6 +97,9 @@
   .loading-fail{max-width:320px;padding:0 22px;text-align:center;font-family:var(--sans);font-size:12.5px;line-height:1.85;letter-spacing:.02em;color:var(--ink-2)}
   .loading-fail b{color:var(--brick-2)}
   .viewer-failed .stage-hint{display:none}
+  .viewer-notice{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:rgba(251,248,241,.94);color:var(--ink-2);font-family:var(--sans);font-size:12.5px;line-height:1.75}
+  .viewer-notice[hidden]{display:none}
+  .viewer-notice p{margin:0;max-width:340px}
   .v-btn:disabled{opacity:.45;cursor:not-allowed}
   .v-btn:disabled:hover{background:#fffdf8;color:var(--ink-2)}
   @keyframes spin{to{transform:rotate(360deg)}}
@@ -440,6 +443,7 @@ if (window.CampusViewer) {
         failViewer('模型载入失败。请使用支持 <b>WebGL</b> 的浏览器打开；下方图集仍可正常查看。');
       }
     });
+    window.viewerApi = viewerApi;
   } catch (err) {
     console.error(err);
     failViewer('查看器初始化失败。请使用支持 <b>WebGL</b> 的浏览器打开；下方图集仍可正常查看。');

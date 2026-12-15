@@ -16,6 +16,59 @@ const HOTSPOTS = [
   { key: 'track', label: '田径场', pos: [-69, 0.8, 130] }
 ];
 
+// Adaptive quality: desktop keeps the 2048² PCFSoft shadow and DPR 2 cap;
+// mobile/narrow/low-memory devices use a 1024² PCF shadow and DPR 1.5 cap.
+// Review scripts may force a preset with window.CAMPUS_VIEWER_QUALITY or
+// ?quality=low|high on the page URL.
+const QUALITY_OVERRIDE_GLOBAL = 'CAMPUS_VIEWER_QUALITY';
+const QUALITY_PRESETS = {
+  high: { mode: 'high', maxPixelRatio: 2, shadowMapSize: 2048, shadowType: THREE.PCFSoftShadowMap },
+  low: { mode: 'low', maxPixelRatio: 1.5, shadowMapSize: 1024, shadowType: THREE.PCFShadowMap },
+};
+
+function normalizeQualityChoice(value) {
+  const choice = String(value || '').trim().toLowerCase();
+  return choice === 'high' || choice === 'low' ? choice : 'auto';
+}
+
+function readQualityOverride() {
+  try {
+    if (typeof window !== 'undefined') {
+      const globalChoice = normalizeQualityChoice(window[QUALITY_OVERRIDE_GLOBAL]);
+      if (globalChoice !== 'auto') return globalChoice;
+      const queryChoice = normalizeQualityChoice(
+        new URLSearchParams(window.location.search).get('quality'),
+      );
+      if (queryChoice !== 'auto') return queryChoice;
+    }
+  } catch (err) {
+    // Ignore malformed overrides and fall back to automatic detection.
+  }
+  return 'auto';
+}
+
+function isConstrainedDevice() {
+  try {
+    const nav = typeof navigator !== 'undefined' ? navigator : {};
+    const coarsePointer = typeof window.matchMedia === 'function'
+      && window.matchMedia('(pointer: coarse)').matches;
+    const narrow = typeof window.innerWidth === 'number' && window.innerWidth <= 768;
+    const lowMemory = typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 2;
+    const lowCores = typeof nav.hardwareConcurrency === 'number'
+      && nav.hardwareConcurrency > 0 && nav.hardwareConcurrency <= 2;
+    const mobileUa = !!(nav.userAgentData && nav.userAgentData.mobile);
+    return coarsePointer || narrow || lowMemory || lowCores || mobileUa;
+  } catch (err) {
+    return false;
+  }
+}
+
+function resolveQuality() {
+  const override = readQualityOverride();
+  const useLow = override === 'low' || (override !== 'high' && isConstrainedDevice());
+  return useLow ? QUALITY_PRESETS.low : QUALITY_PRESETS.high;
+}
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -82,19 +135,27 @@ function makeStageBackdrop() {
 function init({ container, glbBase64, onSelect, onReady, onError }) {
   const width = () => container.clientWidth || 1;
   const height = () => container.clientHeight || 1;
+  const quality = resolveQuality();
+  const targetPixelRatio = () => Math.min(window.devicePixelRatio || 1, quality.maxPixelRatio);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(targetPixelRatio());
   renderer.setSize(width(), height());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   renderer.domElement.style.display = 'block';
   renderer.domElement.style.width = '100%';
   renderer.domElement.style.height = '100%';
   container.appendChild(renderer.domElement);
+  container.dataset.viewerQuality = quality.mode;
+  container.dataset.viewerDprCap = String(quality.maxPixelRatio);
+  container.dataset.viewerShadowSize = String(quality.shadowMapSize);
+  container.dataset.viewerDpr = String(renderer.getPixelRatio());
+  container.dataset.contextState = 'active';
 
   const scene = new THREE.Scene();
   scene.background = makeStageBackdrop();
@@ -110,6 +171,10 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   key.position.set(280, 520, -240);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
+  if (quality.mode === 'low') {
+    renderer.shadowMap.type = quality.shadowType;
+    key.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
+  }
   key.shadow.camera.left = -360;
   key.shadow.camera.right = 360;
   key.shadow.camera.top = 360;
@@ -136,11 +201,28 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   controls.minPolarAngle = 0.12;
   controls.maxPolarAngle = Math.PI * 0.485;
   controls.screenSpacePanning = false;
-  controls.addEventListener('start', () => { interacted = true; });
+  controls.addEventListener('start', () => { interacted = true; requestRender(); });
+  controls.addEventListener('change', () => requestRender());
+  controls.addEventListener('end', () => requestRender());
 
   const layer = document.createElement('div');
   layer.className = 'hotspot-layer';
   container.appendChild(layer);
+
+  const notice = document.createElement('div');
+  notice.className = 'viewer-notice';
+  notice.hidden = true;
+  notice.setAttribute('role', 'alert');
+  notice.setAttribute('aria-live', 'assertive');
+  const noticeText = document.createElement('p');
+  const reloadButton = document.createElement('button');
+  reloadButton.type = 'button';
+  reloadButton.className = 'v-btn primary';
+  reloadButton.textContent = '重新载入页面';
+  reloadButton.addEventListener('click', () => { window.location.reload(); });
+  notice.appendChild(noticeText);
+  notice.appendChild(reloadButton);
+  container.appendChild(notice);
 
   const buttons = HOTSPOTS.map((h) => {
     const b = document.createElement('button');
@@ -164,6 +246,14 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   let hotspotsVisible = true;
   let interacted = false;
   let modelBox = null;
+  let disposed = false;
+  let contextLost = false;
+  let restoreTimer = 0;
+  let raf = 0;
+  let needsRender = false;
+  let framesRendered = 0;
+  let shadowInvalidations = 0;
+  let contextRestores = 0;
   const HOME_ELEVATION = THREE.MathUtils.degToRad(38);
   const HOME_MARGIN = 1.10;
 
@@ -210,6 +300,8 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     applyHome();
 
     ready = true;
+    markShadowsDirty();
+    requestRender();
     if (onReady) onReady();
   }, (err) => {
     if (onError) onError(err);
@@ -258,6 +350,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     camera.position.copy(homePos);
     controls.target.copy(homeTarget);
     controls.update();
+    requestRender();
   }
 
   function project() {
@@ -274,37 +367,160 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     }
   }
 
-  let raf = 0;
-  function tick() {
-    raf = requestAnimationFrame(tick);
+  function markShadowsDirty() {
+    renderer.shadowMap.needsUpdate = true;
+    shadowInvalidations += 1;
+  }
+
+  function scheduleFrame() {
+    if (raf || disposed || contextLost || document.hidden) return;
+    raf = requestAnimationFrame(frame);
+  }
+
+  function requestRender() {
+    needsRender = true;
+    scheduleFrame();
+  }
+
+  function frame() {
+    raf = 0;
+    if (disposed || contextLost) return;
+    const hadPendingRender = needsRender;
+    needsRender = false;
     controls.update();
+    if (!ready || (!hadPendingRender && !needsRender)) return;
     renderer.render(scene, camera);
     project();
+    framesRendered += 1;
+    needsRender = false;
   }
-  tick();
 
-  const ro = new ResizeObserver(() => {
+  function updateRendererSize() {
     const w = width();
     const h = height();
+    const ratio = targetPixelRatio();
+    if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    container.dataset.viewerDpr = String(renderer.getPixelRatio());
     if (ready && !interacted) applyHome();
-  });
+    requestRender();
+  }
+
+  function onVisibilityChange() {
+    if (document.hidden) {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    } else {
+      requestRender();
+    }
+  }
+
+  function onPageShow() {
+    requestRender();
+  }
+
+  function onContextLost(event) {
+    event.preventDefault();
+    contextLost = true;
+    needsRender = false;
+    if (raf) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    clearTimeout(restoreTimer);
+    container.dataset.contextState = 'lost';
+    noticeText.textContent = '3D 查看器上下文已丢失，正在尝试自动恢复。下方图集仍可查看。';
+    notice.hidden = false;
+    restoreTimer = window.setTimeout(() => {
+      if (!contextLost || disposed) return;
+      noticeText.textContent = '3D 查看器暂时无法自动恢复，请点击下方按钮重新载入页面；图集仍可查看。';
+    }, 6000);
+  }
+
+  function onContextRestored() {
+    contextLost = false;
+    contextRestores += 1;
+    clearTimeout(restoreTimer);
+    restoreTimer = 0;
+    notice.hidden = true;
+    container.dataset.contextState = 'active';
+    renderer.setPixelRatio(targetPixelRatio());
+    renderer.setSize(width(), height());
+    container.dataset.viewerDpr = String(renderer.getPixelRatio());
+    markShadowsDirty();
+    requestRender();
+  }
+
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost, false);
+  renderer.domElement.addEventListener('webglcontextrestored', onContextRestored, false);
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  window.addEventListener('pageshow', onPageShow);
+
+  const ro = new ResizeObserver(() => updateRendererSize());
   ro.observe(container);
+  window.addEventListener('resize', updateRendererSize);
 
   function resetView() {
     if (!ready) return;
     interacted = false;
     applyHome();
+    requestRender();
   }
 
   function setHotspotsVisible(v) {
     hotspotsVisible = !!v;
     if (!hotspotsVisible) buttons.forEach(({ b }) => { b.style.display = 'none'; });
+    project();
+    requestRender();
   }
 
-  return { resetView, setHotspotsVisible, dispose() { cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); } };
+  function refreshShadows() {
+    if (disposed || contextLost) return;
+    markShadowsDirty();
+    requestRender();
+  }
+
+  function getRuntimeStats() {
+    return {
+      quality: {
+        mode: quality.mode,
+        maxPixelRatio: quality.maxPixelRatio,
+        shadowMapSize: quality.shadowMapSize,
+        shadowType: quality.mode === 'low' ? 'PCF' : 'PCFSoft',
+      },
+      pixelRatio: renderer.getPixelRatio(),
+      shadowAutoUpdate: renderer.shadowMap.autoUpdate,
+      contextLost,
+      contextRestores,
+      framesRendered,
+      shadowInvalidations,
+    };
+  }
+
+  return {
+    resetView,
+    setHotspotsVisible,
+    refreshShadows,
+    getRuntimeStats,
+    dispose() {
+      disposed = true;
+      if (raf) cancelAnimationFrame(raf);
+      clearTimeout(restoreTimer);
+      ro.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pageshow', onPageShow);
+      window.removeEventListener('resize', updateRendererSize);
+      renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
+      renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored, false);
+      controls.dispose();
+      notice.remove();
+      renderer.dispose();
+    },
+  };
 }
 
 export { init };

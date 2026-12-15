@@ -4822,6 +4822,68 @@ def check_viewer_lighting_bundle(report: Report) -> None:
     )
 
 
+def check_viewer_runtime_source(report: Report) -> None:
+    """Ticket 03: on-demand rendering, static shadows, context-loss recovery, adaptive quality."""
+    try:
+        source = VIEWER_SOURCE.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("runtime.viewer-source", False, str(exc))
+        return
+
+    markers = {
+        "on-demand rAF": "requestAnimationFrame" in source and "cancelAnimationFrame" in source,
+        "visibility resume": "visibilitychange" in source,
+        "static shadow map": (
+            "shadowMap.autoUpdate = false" in source
+            and "shadowMap.needsUpdate = true" in source
+        ),
+        "context lost/restored": (
+            "webglcontextlost" in source and "webglcontextrestored" in source
+        ),
+        "context preventDefault": "preventDefault()" in source,
+        "reload fallback": "重新载入页面" in source and "location.reload()" in source,
+        "adaptive quality": (
+            "CAMPUS_VIEWER_QUALITY" in source
+            and "maxPixelRatio" in source
+            and "shadowMapSize" in source
+        ),
+        "constrained-device detection": (
+            "pointer: coarse" in source or "deviceMemory" in source
+        ),
+    }
+    missing = [label for label, ok in markers.items() if not ok]
+    report.add(
+        "runtime.viewer-source",
+        not missing,
+        "on-demand rAF + static shadow map + context loss/restore + adaptive DPR/shadow quality"
+        if not missing else "missing: " + ", ".join(missing),
+    )
+
+
+def check_viewer_runtime_bundle(report: Report) -> None:
+    """The shipped viewer bundle carries the context-loss UI and quality override."""
+    try:
+        bundle = VIEWER_BUNDLE.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add("runtime.viewer-bundle", False, str(exc))
+        return
+
+    markers = (
+        "viewer-notice",
+        "contextState",
+        "contextRestores",
+        "CAMPUS_VIEWER_QUALITY",
+        "viewerQuality",
+    )
+    missing = [marker for marker in markers if marker not in bundle]
+    report.add(
+        "runtime.viewer-bundle",
+        not missing,
+        "bundle carries context-loss notice/reload UI and adaptive quality diagnostics"
+        if not missing else "missing from bundle: " + ", ".join(missing),
+    )
+
+
 def check_gallery_font(report: Report) -> None:
     """The gallery text font is a tracked, pinned development fixture."""
     rel = PINNED_FONT.relative_to(ROOT).as_posix()
@@ -5052,6 +5114,8 @@ def verify_lighting(report: Report, metrics: dict) -> None:
     """
     check_viewer_lighting_source(report)
     check_viewer_lighting_bundle(report)
+    check_viewer_runtime_source(report)
+    check_viewer_runtime_bundle(report)
     check_viewer_build_manifest(report)
     check_gallery_font(report)
     check_gallery_font_override(report)
