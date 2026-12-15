@@ -18,42 +18,44 @@ Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Commands
 
-- Rebuild all tracked artifacts: `python3 scripts/rebuild.py` — the only supported way to refresh `gzwpc.glb`, renders, gallery, page and `showcase-meta.json`.
-- Full acceptance: `python3 scripts/verify.py` (model + page seams, writes `.verify/`). `--skip-page` is the fast model/layout loop; `--skip-model` is the page seam only; `--page FILE` tests an existing page.
-- Drift check: `python3 scripts/rebuild.py --check` must be `MATCH`. It stages in `.rebuild/` and never writes tracked files.
-- Page only: `python3 scripts/build-showcase.py --out gzwpc-showcase.html`.
-- GLB compression only: `python3 scripts/compress-glb.py` (pinned gltf-transform meshopt; deterministic).
-- Page smoke: `node scripts/verify-page.js <page> --parts=N --insts=N --glb-kb=N --source-glb-kb=N`. Playwright defaults to `/root/pw/node_modules/playwright`; override `PLAYWRIGHT_PATH`.
-- Real-browser evidence: `node scripts/browser-review.js gzwpc-showcase.html --shots=docs/browser-evidence` (same `PLAYWRIGHT_PATH`); Chromium D3D11 flags live in `scripts/chromium-launch.js` (Windows-only default, opt out with `SHOWCASE_DISABLE_D3D11=1`, extra flags via `SHOWCASE_CHROMIUM_GPU_ARGS`).
-- Sign PNGs are pre-baked in `assets/signs/`; regenerate only when sign text/size/colour changes: `python3 scripts/texture-glb.py --regen-signs --font <CJK font>`.
-- Viewer bundle: edit `scripts/campus-viewer.js`, then esbuild from `/root/viewer-build` (commands in README). Keep node_modules and executables off `/mnt/sdcard` — the mount has no exec bits.
-- CI: `.github/workflows/verify.yml` runs the full `verify.py` on push to `main`/`integration/**` and PRs (Playwright, Droid CJK font, Pillow 12.3.0, npx sculta).
+- This checkout is on Windows at `F:\sculta-demo`; ticket worktrees live under `C:\Users\qwerkilo\AppData\Local\Temp\opencode\gzwpc-*`. Use `python` (or the shim `python3`) on Windows; CI runs Ubuntu 24.04 and uses `python3`. Commands below run from the repo/worktree root.
+- Rebuild all tracked artifacts: `python scripts/rebuild.py` — the only supported way to refresh `gzwpc.glb`, renders, gallery, page and `showcase-meta.json`.
+- Full acceptance: `python scripts/verify.py` (model + light/gallery + page seams, writes `.verify/`; currently **160 checks**). `--skip-page` is the fast model/layout loop; `--skip-model` is the page seam only; `--page FILE` tests an existing page.
+- Drift check: `python scripts/rebuild.py --check` must be `MATCH`. It stages in `.rebuild/` and never writes tracked files.
+- Page only: `python scripts/build-showcase.py --out gzwpc-showcase.html`.
+- GLB compression only: `python scripts/compress-glb.py` (pinned gltf-transform meshopt; deterministic).
+- Viewer bundle (repo-owned, pinned `three` 0.185.0 / `esbuild` 0.25.10): `npm ci`, then `npm run build:viewer` to write the tracked `assets/campus-viewer.bundle.js`, or `npm run check:viewer` to rebuild in a temp dir and compare bytes (currently `661105 bytes sha256=4f3c2f3f...`). `node_modules/` is gitignored build-time tooling and never enters the page; do not rely on `/root/viewer-build` or an external build dir.
+- Page smoke: `node scripts/verify-page.js <page> --parts=N --insts=N --glb-kb=N --source-glb-kb=N`. Playwright defaults to `/root/pw/node_modules/playwright` in the script for legacy Linux use; on this machine set `PLAYWRIGHT_PATH=C:\Users\qwerkilo\AppData\Local\Temp\opencode\pw\node_modules\playwright` and `PLAYWRIGHT_BROWSERS_PATH=C:\Users\qwerkilo\AppData\Local\Temp\opencode\pw-browsers`.
+- Real-browser evidence: `node scripts/browser-review.js gzwpc-showcase.html --shots=docs/browser-evidence` (same `PLAYWRIGHT_PATH`/`PLAYWRIGHT_BROWSERS_PATH`; currently **48 checks**, writes `report.json` + screenshots). Chromium D3D11/ANGLE flags live in `scripts/chromium-launch.js` (Windows-only default, opt out with `SHOWCASE_DISABLE_D3D11=1`, extra flags via `SHOWCASE_CHROMIUM_GPU_ARGS`).
+- Gallery font: `scripts/prepare-images.py` uses the tracked build-time fixture `scripts/fonts/DroidSansFallbackFull-subset.ttf` (14,596 bytes, 75 glyphs, Droid Sans Fallback subset, Apache-2.0; source/regeneration in `scripts/fonts/README.md`, license in `scripts/fonts/LICENSE-Apache-2.0.txt`). `--font PATH` or `SHOWCASE_FONT` still overrides for local experiments. The font is never loaded by the delivered page; the subset renders byte-identically across Windows/Linux/CI (Pillow 12.3.0 pinned in CI).
+- Sign PNGs are pre-baked in `assets/signs/`; regenerate only when sign text/size/colour changes: `python scripts/texture-glb.py --regen-signs --font <CJK font>`. Normal rebuilds need no CJK font.
+- CI: `.github/workflows/verify.yml` runs on Ubuntu 24.04 with Python 3.12, Node 24, Pillow 12.3.0, `npm ci`, `npm run check:viewer`, Playwright 1.58.0 Chromium, then `verify.py`, `rebuild.py --check` and `browser-review.js`.
 
 ## Model and tooling
 
 - `npx -y sculta-3d@0.4.6` is pinned (0.4.7 changed GLB bytes/determinism); it is only the Node launcher, and eval/export/render run in the sculta-3d 0.4.6 Rust/WASM engine (or the equivalent sculta MCP tools). Never reimplement the DSL, eval, export or render in JS/Python.
 - `gzwpc.sculta` is the campus scene. `gate.sculta`, `library.sculta` and `teach-closeup.sculta` are independent close-ups; sculta has no include, so shared C-kit changes must be mirrored in every scene that copies them.
 - `scripts/showcase-meta.json` is the single source for parts/instances/GLB/page/hotspot/gallery stats; read it instead of hardcoding counts.
-- Never hand-edit generated artifacts: `gzwpc.glb`, `gzwpc.compressed.glb`, `gzwpc-*.png`, `gzwpc.svg`, close-up GLB/PNG files, `assets/gallery/*.webp`, `gzwpc-showcase.html`, `index.html`.
-- Static sculta renders use a fixed studio light (only `--view`/`--size`); `scripts/grade-renders.py` is the only colour bridge and must cover all 7 formal PNGs, including `gzwpc-quad.png`. Do not claim light-position parity with the WebGL viewer.
-- CJK gallery text needs a font: `prepare-images.py` auto-discovers one; override with `--font` or `SHOWCASE_FONT`.
+- Never hand-edit generated artifacts: `gzwpc.glb`, `gzwpc.compressed.glb`, `gzwpc-*.png`, `gzwpc.svg`, close-up GLB/PNG files, `assets/gallery/*.webp`, `gzwpc-showcase.html`, `index.html`, `docs/browser-evidence/*` (regenerate via the scripts).
+- Static sculta renders use a fixed studio light (only `--view`/`--size`); `scripts/grade-renders.py` is the only colour bridge and must cover all 7 formal PNGs, including `gzwpc-quad.png`. Do not claim light-position parity with the WebGL viewer. Static renders/gallery show geometry and solid colours only; bitmap textures and CJK signs are GLB/WebGL-only.
+- Viewer runtime/accessibility facts: on-demand rendering (no idle rAF), static shadow maps refreshed only on load/lighting changes, WebGL context-loss notice + restore/reload fallback, adaptive quality (desktop high DPR cap 2 / 2048² PCFSoft; constrained/mobile low DPR cap 1.5 / 1024 PCF; override `CAMPUS_VIEWER_QUALITY=low`). Page respects `prefers-reduced-motion`, exposes viewer region/canvas/hotspot ARIA with `aria-live` panel, keyboard-operable hotspots/gallery and a focus-trapped lightbox with focus return. Keep these when touching `scripts/campus-viewer.js` or `scripts/showcase-template.html`, then rebuild the viewer bundle/page and browser evidence.
+- `research/` photos are reference-only, not redistributed in the page and not cropped into textures; provenance/usage note for the 17 root research images is in `research/README.md`. Keep image bytes unchanged. Do not touch legacy `flange.*` files without separate confirmation.
 
 ## Layout and page facts
 
 - Sole layout sources: `research/gzwpc-photos/campus-plan-official-correct.jpg` (right-north, read north-up) and `research/gzwpc-photos/campus-3d-map-official.jpg` (official 3D map labels). The real campus is ~300×480 m portrait; ADR 0005 records the correction; the old 420×320 landscape and web-research zone positions are obsolete. Read relative directions from the maps themselves — a summary's NE/SE is not evidence, and a missing label is not absence (the 3D map added the training centre). Compare against `docs/plan-correction-0*-compare.png`.
-- Keep unverified items marked, never asserted: admin facade, east/west gate form, canteen exterior, corridor elevation/openness, statue identity. Research gaps are listed in `research/gzwpc-campus-plan-corrections.md`.
-- The page is one offline file, ≤10 MiB, with a Meshopt GLB and embedded decoder, 7 hotspots, 5 gallery images, 0 external requests; acceptance runs over `file://`. Keep the 示意 · 非测绘 statement and the statue/pond caveats when editing copy.
-- GitHub Pages homepage: root `index.html` mirrors `gzwpc-showcase.html`, with `.nojekyll`; Pages has no build step.
-- Headless Chromium/SwiftShader can lose WebGL, so `verify.py` hides the 3D canvas for layout screenshots. Headless 3D pixels are not acceptance; the 08 real-browser walkthrough (`docs/gzwpc-walkthrough-08.md`) is. For the 3D pass, open the page in the user's real browser (Kimi WebBridge) and capture screenshots/console; the human still judges visuals and fps.
+- Keep unverified items marked, never asserted: admin facade, east/west gate form, canteen exterior, corridor elevation/openness, statue identity, etc. Research gaps are listed in `research/gzwpc-campus-plan-corrections.md` and README's evidence-grades table; keep `[V]`/`[I]`/`[?]` grades.
+- The page is one offline file, ≤10 MiB (currently 6.84 MiB; ADR 0006 relaxed the old hard cap but current size stays below 10 MiB), with a Meshopt GLB and embedded decoder, 7 hotspots, 5 gallery images, 0 external requests; acceptance runs over `file://`. Keep the 示意 · 非测绘 statement and the statue/pond caveats when editing copy. Do not replace the static sculta gallery with WebGL screenshots.
+- GitHub Pages homepage: root `index.html` mirrors `gzwpc-showcase.html` byte-for-byte, with `.nojekyll`; Pages has no build step.
+- Headless Chromium/SwiftShader can lose WebGL, so `verify.py` hides the 3D canvas for layout screenshots. Headless 3D pixels are not acceptance; the 08 real-browser walkthrough (`docs/gzwpc-walkthrough-08.md`, `.scratch/gzwpc-showcase-delivery/issues/08-real-browser-walkthrough.md`) remains `ready-for-human`. Automated browser-review checks (48) are evidence, not human signoff; the human still judges visuals and fps in a real desktop/phone browser.
 
 ## Git and delivery
 
-- `origin` is `git@github.com:qwerkilo/sculta-demo.git`; `main` is the Pages branch. Work lands on `integration/gzwpc-showcase-delivery` through `ticket/*` branches in worktrees under `/tmp/opencode/gzwpc-*`, merged `--no-ff`; then point `main` at integration and push both.
-- After pushing `main`, GitHub Pages can keep serving the previous build for minutes; compare the live page's byte size/sha with `index.html` before handing a walkthrough.
-- Keep build tools in `/root` (`/root/viewer-build`, `/root/pw`, `/root/.cache/ms-playwright`), not in the repo.
+- `origin` is `https://github.com/qwerkilo/sculta-demo` (HTTPS, not SSH); `main` is the Pages branch. Work lands on the feature integration branch (currently `integration/local-mcp-skills-optimization`; previous deliveries used `integration/gzwpc-showcase-delivery`) through `ticket/*` branches in temp worktrees under `C:\Users\qwerkilo\AppData\Local\Temp\opencode\gzwpc-*`, merged `--no-ff`; then point `main` at integration and push both. No force-push or history rewrite.
+- This checkout has **no configured git hooks** (`core.hooksPath` unset; no post-commit/post-merge/post-checkout auto-sync automation). `.git/info/exclude` has no project entries; `assets/campus-viewer.bundle.js` is **tracked**, not excluded. `.gitignore` already ignores `node_modules/`, `.verify/`, `.rebuild/`, `__pycache__/`, `.codegraph/`. After bulk edits, run `codegraph sync` manually if you use CodeGraph.
+- After pushing `main`, GitHub Pages can keep serving the previous build for minutes; compare the live page's byte size/sha with local `index.html` before handing a walkthrough or claiming delivery complete.
+- Keep build tools out of the repo tree: npm packages live in gitignored `node_modules/` (repo root) for this checkout; Playwright and browser binaries live in temp dirs (`PLAYWRIGHT_PATH`, `PLAYWRIGHT_BROWSERS_PATH` on Windows; runner temp in CI). Do not assume Linux-only `/mnt/sdcard` or `/root` paths exist on this checkout.
 
 ## CodeGraph
 
-Indexed at `.codegraph/` (9 code files under `scripts/`). Prefer `codegraph_explore` with `projectPath: /mnt/sdcard/Download/sculta-demo`, or `codegraph explore "<query>"`, over grep/read loops.
-
-This working copy auto-syncs: a 5-minute automation plus `post-commit`/`post-merge`/`post-checkout` hooks (`core.hooksPath=/root/.config/sculta-demo-hooks`). After bulk edits outside git, run `codegraph sync`. The minified `assets/campus-viewer.bundle.js` is excluded via `.git/info/exclude`.
+- The main checkout `F:\sculta-demo` is indexed at `.codegraph/` (9 code files under `scripts/`). Temp worktrees do not carry the gitignored index; prefer `codegraph_explore` with `projectPath: F:\sculta-demo`, or run `codegraph explore "<query>"` from the main checkout, over grep/read loops. Run `codegraph sync` from the main checkout after edits made outside git.

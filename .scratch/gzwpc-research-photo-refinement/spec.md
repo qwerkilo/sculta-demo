@@ -1,10 +1,11 @@
 # 基于研究照片的校园建模精修（第二轮收口）
 
-Status: ready-for-agent
+Status: completed
 Created: 2026-12-15
 Tracker: local markdown
 Feature slug: gzwpc-research-photo-refinement
 Related: design doc `docs/modeling-research-refinement-design.md`, ADR 0006
+Completion: all 10 tickets resolved/accepted (design doc and ADR 0006 accepted final); final acceptance recorded at 758 parts / 2262 instances, page 6.84 MiB, verify 160 PASS, browser-review 48 checks, rebuild --check MATCH. The later local-MCP/skills optimization round changed runtime, accessibility, build tooling, docs and research evidence only; no model geometry changes. Human walkthrough 08 remains `ready-for-human` and is not closed by automated checks.
 
 ## Problem Statement
 
