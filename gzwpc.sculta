@@ -1748,19 +1748,24 @@ hall_report_glass = box(14, 0.24, 2.8)
   | move(-36, -48.12, 0)
   | mat("glass", color=(0.34, 0.48, 0.54), roughness=0.45) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
 
-hall_report_roof = box(25, 17, 0.5)
+hall_report_roof = box(25, 17, 0.4)
   | align_z0(9.5)
   | move(-36, -40, 0)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
 
-hall_report_roof_2 = box(21, 14, 0.4)
-  | align_z0(10.0)
-  | move(-36, -40, 0)
+hall_report_roof_2 = box(21, 13.5, 0.45)
+  | align_z0(9.9)
+  | move(-35.4, -40, 0)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
 
-hall_report_roof_3 = box(15, 10, 0.4)
-  | align_z0(10.4)
-  | move(-36, -40, 0)
+hall_report_roof_3 = box(16, 10, 0.45)
+  | align_z0(10.35)
+  | move(-34.9, -40, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
+
+hall_report_roof_4 = box(10, 6, 0.45)
+  | align_z0(10.8)
+  | move(-34.4, -40, 0)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
 
 # entrance + canopy on the north face, where corridor 4 lands
@@ -1805,16 +1810,35 @@ hall_report_mullion = box(0.16, 0.10, 2.8)
   | add(box(0.16, 14.0, 0.08) | align_z0(1.85) | move(-23.96, -40, 0), at=(0, 0, 0))
   | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
 
-# louver exhaust band on the south face
-hall_report_louver = box(18, 0.2, 0.7)
-  | align_z0(8.3)
-  | move(-36, -48.05, 0)
-  | add(box(17.4, 0.26, 0.08) | align_z0(8.45) | move(-36, -48.08, 0), at=(0, 0, 0))
-  | add(box(17.4, 0.26, 0.08) | align_z0(8.75) | move(-36, -48.08, 0), at=(0, 0, 0))
+# louver/high-window band rhythm on both long faces + mid transom band
+hall_report_louver = box(20, 0.24, 1.0)
+  | align_z0(7.9)
+  | move(-36, -48.07, 0)
+  | add(box(19.4, 0.30, 0.08) | align_z0(8.08) | move(-36, -48.10, 0), at=(0, 0, 0))
+  | add(box(19.4, 0.30, 0.08) | align_z0(8.43) | move(-36, -48.10, 0), at=(0, 0, 0))
+  | add(box(19.4, 0.30, 0.08) | align_z0(8.78) | move(-36, -48.10, 0), at=(0, 0, 0))
   | mat("louver", color=(0.72, 0.73, 0.72), roughness=0.6) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
 
-# roof vents
-inst(cyl(0.45, 0.7, segs=14) | align_z0(10.8) | mat("white", color=(0.9,0.9,0.88)), at=[(32, 23, 0), (40, 27, 0), (35, 20, 0)], name="hall_report_vent")
+hall_report_louver_n = box(20, 0.24, 1.0)
+  | align_z0(7.9)
+  | move(-36, -31.93, 0)
+  | add(box(19.4, 0.30, 0.08) | align_z0(8.08) | move(-36, -31.90, 0), at=(0, 0, 0))
+  | add(box(19.4, 0.30, 0.08) | align_z0(8.43) | move(-36, -31.90, 0), at=(0, 0, 0))
+  | add(box(19.4, 0.30, 0.08) | align_z0(8.78) | move(-36, -31.90, 0), at=(0, 0, 0))
+  | mat("louver", color=(0.72, 0.73, 0.72), roughness=0.6) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
+
+hall_report_louver_mid = box(22, 0.20, 0.5)
+  | align_z0(4.55)
+  | move(-36, -48.06, 0)
+  | add(box(21.4, 0.26, 0.07) | align_z0(4.66) | move(-36, -48.09, 0), at=(0, 0, 0))
+  | add(box(21.4, 0.26, 0.07) | align_z0(4.86) | move(-36, -48.09, 0), at=(0, 0, 0))
+  | add(box(22, 0.20, 0.5) | align_z0(4.55) | move(-36, -31.94, 0), at=(0, 0, 0))
+  | add(box(21.4, 0.26, 0.07) | align_z0(4.66) | move(-36, -31.91, 0), at=(0, 0, 0))
+  | add(box(21.4, 0.26, 0.07) | align_z0(4.86) | move(-36, -31.91, 0), at=(0, 0, 0))
+  | mat("louver", color=(0.72, 0.73, 0.72), roughness=0.6) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
+
+# roof vents on the third terrace, clear of the top plate
+inst(cyl(0.45, 0.7, segs=14) | align_z0(10.8) | mat("white", color=(0.9,0.9,0.88)), at=[(32.2, 21.2, 0), (46.0, 29.0, 0), (46.0, 21.2, 0)], name="hall_report_vent")
 
 # stepped classrooms 1-3: glass strips + louvers + parapets
 step_1 = box(10, 9.2, 6)
@@ -1841,6 +1865,11 @@ step_2_roof = box(10.6, 9.8, 0.4)
 step_3_roof = box(10.6, 9.8, 0.4)
   | align_z0(12.5)
   | move(-26, -28, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(47, 67.6, 0)
+# fourth parallel roof band stepped between step_2 and step_3 (inside envelope)
+step_4_roof = box(10.4, 3.6, 0.55)
+  | align_z0(9.9)
+  | move(-26, -34.7, 0)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(47, 67.6, 0)
 
 _step_glass_row = box(0.14, 8.0, 2.0) | align_z0(0)
