@@ -155,6 +155,7 @@ SIGNS = {
     "sign_library_vertical": ("图书馆", "vertical", (256, 1024), 138, 36),
     "sign_gym_cn": ("体育馆", "horizontal", (640, 160), 120, 24),
     "sign_training_vertical": ("培训中心", "vertical", (224, 1024), 200, 38),
+    "sign_activity_vertical": ("学生活动中心", "vertical", (224, 1024), 168, 22),
 }
 SIGN_MATERIALS = set(SIGNS)
 
