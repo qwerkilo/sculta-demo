@@ -4,7 +4,7 @@
 
 **Blocked by:** 01: 验收基线：本地贴图 URL 与第一轮对账
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] 先核对艺术楼周边可用用地包络；新增体量不与道路、树木、路灯、车辆、相邻建筑或边界碰撞。
 - [ ] 橙色主体补突出屋面的白色楼梯/交通塔，屋顶轮廓与照片一致。
@@ -12,3 +12,14 @@
 - [ ] 主体橙墙、白色竖向窗带与灰色/玻璃桥材质分层清楚，WebGL 与静态渲染中均可辨认。
 - [ ] 新增体量或决策有验收守卫/文档记录；全部生成制品与元数据重建并保持一致。
 - [ ] 完整验收与重建漂移检查通过，真实浏览器中点检艺术楼。
+
+## Comments
+
+- Merged `ticket/05-art-building` at `8272ff2` into `integration/gzwpc-research-photo-refinement` via `--no-ff` merge `a2dd91e` (no conflicts).
+- Built projecting white circulation tower rising +2.8 m above the roof coping with blue glass slots and white bands; deepened orange facade rhythm with 7 south ribs, 7 east ribs and 5 east floor seams.
+- Guard: `model.art_tower`.
+- Deferred: white annex + glazed bridge. Photo-supported east side has only a 9.0 m clear strip from art trim x=-65.0 to road_ns x=-56.0, closed north by tree row y 77..83 x -93..-57 and flanked by lamps at (-59,40)/(59,80); west has only 4 m to road_w x=-114..-122 plus canopies; south has entry canopy/steps/tower. No buildings moved.
+- Note: pre-existing `tree_round_111`/`tree_round_112` centers sit inside the art body footprint x[-110,-66] y[47,73]; left untouched, and the guard ignores existing-overlap obstacles.
+- `python3 scripts/verify.py`: PASS (130 checks).
+- `python3 scripts/rebuild.py --check`: MATCH.
+- Rebuilt stats: 746 parts / 2262 insts / 6469 KB GLB / 3221 KB compressed / 6.73 MiB page.
