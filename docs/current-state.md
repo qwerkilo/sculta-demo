@@ -1,0 +1,26 @@
+# 当前模型状态
+
+日期：2026-12-16  
+决策依据：[ADR 0007](adr/0007-remove-unconfirmed-buildings.md)  
+统计唯一来源：`scripts/showcase-meta.json`
+
+## 当前保留
+
+- 北门、扇形广场、弧形综合楼、圆形展厅、图书馆。
+- 三栋约 33° 斜置教学楼、学术报告厅、阶梯课室。
+- 8 栋宿舍、主食堂、11 块球场、田径场、体育馆、泳池、医务室。
+- 艺术楼、实训楼、东西校门、道路、绿化与景观小件。
+
+## 已移除
+
+行政楼、图书馆侧学生活动中心、宿舍排西侧培训中心、第三食堂、全部连廊。  
+它们只出现在历史记录与旧 ADR 中，不属于当前模型。
+
+## 页面与验收
+
+- 单文件页面：`gzwpc-showcase.html`，首页副本：`index.html`。
+- 模型/页面验收：`python scripts/verify.py`。
+- 产物字节漂移：`python scripts/rebuild.py --check`。
+- 行尾策略：`python scripts/check-eol.py`。
+
+体量、实例、GLB、页面与纹理计数从 `scripts/showcase-meta.json` 读取，本文不复制数值。

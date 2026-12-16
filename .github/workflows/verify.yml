@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -22,6 +24,10 @@ jobs:
           node-version: '24'
       - name: Python deps
         run: python3 -m pip install 'pillow==12.3.0'
+      - name: Line-ending policy (.gitattributes)
+        run: |
+          git fetch --no-tags origin main
+          python3 scripts/check-eol.py --base origin/main
       - name: Viewer build deps (pinned package-lock.json)
         run: npm ci --no-audit --no-fund
       - name: Viewer bundle reproducibility (three 0.185.0 / esbuild 0.25.10)
