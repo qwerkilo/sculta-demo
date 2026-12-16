@@ -57,3 +57,13 @@ Ticket 05 closes the automated acceptance:
 - 漫游页 `file://` 桌面 load 139 ms / 就绪 621 ms（≤5 s），手机 load 118 ms / 就绪 374 ms（≤8 s），键盘步行 50.58 fps（≥30）；阈值随报告记录，headless GPU 数值为记录型。
 - 漫游页直开 `file://` 需允许本地文件读取（静态服务器或 `--allow-file-access-from-files`）；这是交付限制，页面自身给出提示。
 - ticket 08 的真机视觉/fps 人工门禁保持 `ready-for-human`，自动化证据不替代它。
+
+## Accepted deviations (2026-12-16)
+
+交付后按“记录而非重设计”收口的 5 条已接受偏差（与设计文档 `docs/first-person-jolteon-bake-design.md` 一致）：
+
+- **整树 AABB 碰撞**：树冠框是整棵树的 AABB（地面到树顶，含树干占地与树冠水平投影），比决策 2/3 的「树冠」措辞更粗；不做枝干级碰撞，精细碰撞留待后续。
+- **`mode='walk'` 分支而非独立入口模块**：步行控制器以 `mode:'walk'` 分支落在共享 `scripts/campus-viewer.js`，而非决策 7 的“新增漫游入口模块”；展示页 bundle 因此也携带步行代码（两页共用同一 bundle）。
+- **光照预设只换灯光参数**：三套光照只换灯光/曝光/雾/背景，不换 AO/ORM/albedo 贴图（AO/ORM 三套共用、同一 box-UV 烘焙），GLB 只请求一次；比决策 5「只换贴图与灯光参数」更窄。
+- **`?spawn=x,z&yaw=deg` 调试起点**：spec 未枚举；只用于复现检查，`#walk-reset`/`R` 永远回北门。
+- **HUD 多出「回到北门」重置按钮**：spec HUD 清单之外还有 `#walk-reset`（`R` 等价），用于一键回北门。

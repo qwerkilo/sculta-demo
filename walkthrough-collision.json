@@ -50,17 +50,31 @@
       "name": "canteen_c",
       "kind": "building",
       "nodes": [
-        "canteen_c_wall_seam"
+        "canteen_c_downpipe",
+        "canteen_c_entry_canopy",
+        "canteen_c_entry_portal",
+        "canteen_c_roof_vent",
+        "canteen_c_step_rail",
+        "canteen_c_wall_seam",
+        "canteen_c_window_mullion_e",
+        "canteen_c_window_mullion_s",
+        "canteen_c_window_mullion_wing",
+        "canteen_c_window_sill_e",
+        "canteen_c_window_sill_s",
+        "canteen_c_window_sill_wing",
+        "canteen_c_window_transom_e",
+        "canteen_c_window_transom_s",
+        "canteen_c_window_transom_wing"
       ],
       "min": [
-        34.9,
+        34.61,
         0.5,
-        180.9
+        173.814
       ],
       "max": [
-        70.18,
-        9.4,
-        209.18
+        71.24,
+        11.25,
+        209.386
       ]
     },
     {

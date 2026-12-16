@@ -70,6 +70,16 @@ Date: 2026-12-16
 - 验收结果（Windows + Chromium 148 ANGLE/D3D11，`file://`）：`verify.py` **217 项 PASS**；`rebuild.py --check` **MATCH**（含 `walkthrough.html`、碰撞清单、baked GLB、展示页与首页逐字节一致）；`verify-walkthrough.js` 41 项通过；`browser-review.js` 展示页 48 项 + 漫游页 33 项通过（证据 `docs/browser-evidence/`）；`npm run check:viewer` MATCH。
 - 加载与帧率：桌面 load 139 ms / 就绪 621 ms（≤5 s），手机 load 118 ms / 就绪 374 ms（≤8 s），键盘步行 50.58 fps（≥30）；阈值与实测写入 `walkthrough-report.json`，人工视觉/fps 判断仍属 ticket 08 的真机门禁。
 
+## Accepted deviations (2026-12-16)
+
+交付后按“记录而非重设计”收口的 5 条已接受偏差（spec 的措辞保持最小澄清，不再回改设计）：
+
+- **整树 AABB 碰撞**：`walkthrough-collision.json` 的树冠框是**整棵树**的 AABB（从地面到树顶，覆盖树干占地与树冠水平投影），比 D3/spec 的「树冠」措辞更粗：它同时挡住树干占地与树冠水平投影，不做枝干级碰撞。这是「胶囊半径与楼梯近似按主要体量处理」的诚实收口；精细碰撞仍在 Out of Scope。
+- **`mode='walk'` 分支而非独立入口模块**：步行控制器（步行相机、输入、胶囊碰撞、HUD 接线、光照预设）以 `mode:'walk'` 分支落在共享 `scripts/campus-viewer.js` 内，而不是 D7/spec 写的“新增漫游入口模块”。因此展示页用的 viewer bundle 也携带步行代码（两页共用同一 `assets/campus-viewer.bundle.js`，由 `npm run build:viewer` 从同一源生成）。接口经 `getRuntimeStats().mode` / `resetWalk()` / `cycleLighting()` 暴露；独立入口模块留作后续重构项。
+- **光照预设只换灯光参数**：三套光照（day/dusk/night）只换灯光参数、曝光、雾与背景色，**不换 AO/ORM/albedo 贴图**——AO/ORM 是同一套 box-UV 烘焙、三套共用；GLB 始终只请求一次。这比 D5/spec「只换贴图与灯光参数」收口为「只换灯光参数（AO/ORM 是三套共用的静态资产）」。
+- **`?spawn=x,z&yaw=deg` 调试起点**：深链覆盖起点只用于复现检查（如碰撞探针 `?spawn=104,-190&yaw=0`），spec 未枚举该参数；`#walk-reset`/`R` 永远回北门，起点覆盖不影响正常使用。
+- **HUD 多出「回到北门」重置按钮**：HUD 除准星、操作提示、7 个底部热点按钮、光照切换、返回按钮外，还有 `#walk-reset` 重置按钮（`R` 键等价），用于“一键回到北门”（user story 4 的验收项），见 spec 的 HUD 最小清单注释。
+
 ## Open threads
 
 - 三套光照的具体太阳角度、色温与强度未定；属于实现参数，按 Jolteon 参考图调。

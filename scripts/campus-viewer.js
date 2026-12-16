@@ -807,26 +807,44 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     requestRender();
   }
 
-  function loadCollision(url) {
+  // Shared XHR reader for the walkthrough page's local siblings. file:// pages
+  // cannot use fetch(), so the collision manifest (text) and the compressed GLB
+  // (bytes) are both read with XHR, which a browser may allow for local files.
+  function readLocal(url, { responseType, onLoad, onEmpty, onError }) {
     if (!url) return;
     const xhr = new XMLHttpRequest();
     xhr.open('GET', url, true);
-    xhr.responseType = 'text';
+    xhr.responseType = responseType;
     xhr.onload = () => {
       if (!xhr.response) {
-        if (window.console) console.warn(`collision manifest ${url} is empty`);
+        if (onEmpty) onEmpty(xhr.status);
         return;
       }
-      try {
-        applyCollision(JSON.parse(xhr.response));
-      } catch (err) {
-        if (window.console) console.warn(err);
-      }
+      onLoad(xhr.response);
     };
     xhr.onerror = () => {
-      if (window.console) console.warn(`cannot read ${url}`);
+      if (onError) onError(xhr.status);
     };
     xhr.send();
+  }
+
+  function loadCollision(url) {
+    readLocal(url, {
+      responseType: 'text',
+      onLoad: (text) => {
+        try {
+          applyCollision(JSON.parse(text));
+        } catch (err) {
+          if (window.console) console.warn(err);
+        }
+      },
+      onEmpty: () => {
+        if (window.console) console.warn(`collision manifest ${url} is empty`);
+      },
+      onError: () => {
+        if (window.console) console.warn(`cannot read ${url}`);
+      },
+    });
   }
 
   let homePos = null;
@@ -896,7 +914,19 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     if (onReady) onReady();
   }
 
+  // GLB parse/read failures must never be silent. Walk mode surfaces the error
+  // (console warning + load-error state + the same .viewer-notice the
+  // context-loss path uses); orbit mode keeps its exact previous behaviour
+  // (only the onError callback), so the showcase is unchanged.
   function loadFailed(err) {
+    if (walkMode) {
+      const message = String((err && err.message) || err || 'unknown error');
+      if (window.console) console.warn(`GLB load failed: ${message}`);
+      container.dataset.loadError = 'true';
+      container.dataset.loadErrorMessage = message;
+      noticeText.textContent = `3D 模型载入失败：${message}`;
+      notice.hidden = false;
+    }
     if (onError) onError(err);
   }
 
@@ -905,20 +935,18 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
   // XHR (which a browser may allow for local files) and parse them with the
   // same Meshopt decoder path the embedded showcase page uses.
   function loadGlbFromUrl(url, onLoad) {
-    const xhr = new XMLHttpRequest();
-    xhr.open('GET', url, true);
-    xhr.responseType = 'arraybuffer';
-    xhr.onload = () => {
-      if (!xhr.response) {
-        loadFailed(new Error(`empty response for ${url} (status ${xhr.status})`));
-        return;
-      }
-      loader.parse(xhr.response, '', onLoad, loadFailed);
-    };
-    xhr.onerror = () => {
-      loadFailed(new Error(`cannot read ${url}; a file:// page needs a browser that allows local file access`));
-    };
-    xhr.send();
+    readLocal(url, {
+      responseType: 'arraybuffer',
+      onLoad: (bytes) => {
+        loader.parse(bytes, '', onLoad, loadFailed);
+      },
+      onEmpty: (status) => {
+        loadFailed(new Error(`empty response for ${url} (status ${status})`));
+      },
+      onError: () => {
+        loadFailed(new Error(`cannot read ${url}; a file:// page needs a browser that allows local file access`));
+      },
+    });
   }
 
   if (glbUrl) {

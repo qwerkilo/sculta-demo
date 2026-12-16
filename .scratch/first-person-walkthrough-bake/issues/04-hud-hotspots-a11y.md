@@ -26,3 +26,9 @@
 - **上下文丢失**：复用 viewer 的 `.viewer-notice`（自动恢复提示 + `重新载入页面`）；恢复后通知隐藏、`data-context-state=active` 并继续渲染。
 - **验收**：`verify.py` 新增 `page.walkthrough-hud` 1 项；`scripts/verify-walkthrough.js` 由 28 → 41 项（新增 13：准星、操作提示、热点行、逐按钮面板、键盘面板、键盘光照、返回链接、无多余面板、上下文丢失、HUD 离线、手机布局、减弱动效及其无错误项）。
 - **留待 05**：`browser-review.js` 的漫游页真实浏览器 HUD/无障碍检查与 `docs/browser-evidence/report.json` 刷新按 ticket 05 统一接入；本轮不改 `browser-review.js`，其 48 项展示页检查与已提交证据保持不变。
+
+## Answer（2026-12-16）
+
+- **实现**：`scripts/walkthrough-template.html` 只在 `main` 内新增准星（`pointer-events:none` 居中）、顶部左操作提示、顶部右光照/回到北门按钮、底部居中 7 个热点按钮与按钮上方说明面板；7 条地标文案收敛为漫游页常量（与 `scripts/campus-viewer.js` 的 `HOTSPOTS` 同 key 同序），`#walk-panel`（`aria-live=polite`、`aria-atomic=true`）按热点序显示 `SPOT 01/07`+名称+说明，再次点击同一按钮收起；`aria-pressed`/`aria-controls` 同步。键盘：页面 `keydown` 处理 `L`（循环光照）与 `Esc`（关闭面板回焦），按钮/光照/重置/返回均为原生可聚焦控件（Enter/Space 直接激活），`R` 仍由 viewer 处理。`prefers-reduced-motion` 下 HUD 过渡与加载动画关闭，viewer `data-reduced-motion`/统计随系统设置实时更新。WebGL 上下文丢失复用 `.viewer-notice`（`role=alert`、`aria-live=assertive`、自动恢复提示、重新载入页面按钮）。无图集/小地图/罗盘/帧率面板。
+- **检查**：`verify.py` 新增 `page.walkthrough-hud` 1 项；`scripts/verify-walkthrough.js` 28→41 项（准星、操作提示、热点行、逐按钮面板、键盘面板、键盘光照、返回链接、无多余面板、上下文丢失、HUD 离线、手机布局、减弱动效及其无错误项）。`python scripts/verify.py` 216 项全部通过；`rebuild.py --check` MATCH；`check-eol.py` OK；`npm run check:viewer` MATCH。展示页 157 项不回归。
+- **提交**：`e3b473d`（`ticket/04-hud-hotspots-a11y`，经 `5ede1a1` 合入 `integration/first-person-walkthrough-bake`）。
