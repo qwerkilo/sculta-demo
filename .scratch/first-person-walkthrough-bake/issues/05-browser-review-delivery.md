@@ -23,3 +23,11 @@
 - 实测（Windows + Chromium 148 ANGLE/D3D11，`file://`）：桌面 load 139 ms / 就绪 621 ms，手机 load 118 ms / 就绪 374 ms，键盘步行 50.58 fps；碰撞停在 `hall_body` 墙外 0.35 m，`inside=0`；三套光照只换参数、GLB 仅请求一次。
 - 已知限制：`file://` 直开漫游页需允许读取同目录文件（本地静态服务器或 `--allow-file-access-from-files`），页面自身提示；ticket 08 真机视觉/fps 人工门禁仍为 `ready-for-human`。
 - **提交**：`beca300`（`ticket/05-browser-review-delivery`，经 `bcf5685` 合入 `integration/first-person-walkthrough-bake`）。
+
+## Remote delivery
+
+- Delivered commit: `d79e6965543cad5f8abd4329c95c3064ee27694b`（`integration/first-person-walkthrough-bake` 顶端）。Pushed fast-forward to `main`（`0473916` -> `d79e696`，22 commits）与新建 `origin/integration/first-person-walkthrough-bake`；无 force-push、无历史改写。`git ls-remote`/fetch 确认 `origin/main` 与 `origin/integration/first-person-walkthrough-bake` 均在 `d79e696`。
+- Local/live page: local tracked `index.html` = 6,433,962 bytes sha256 `b9e240e8f11ecdaf20c9686d85d54ae6bb8e1d45d06f8352cdd9f7efe9b5d501`。GitHub Pages（https://qwerkilo.github.io/sculta-demo/index.html）返回 HTTP 200，6,433,962 bytes，sha256 `b9e240e8f11ecdaf20c9686d85d54ae6bb8e1d45d06f8352cdd9f7efe9b5d501` —— 字节一致（`match=true`），首次检查即命中，无部署延迟。
+- Viewer bundle: `assets/campus-viewer.bundle.js` 673,822 bytes sha256 `f0870fec7b6004041815279ad31e934a3f1181619ec4c649912dbd719024aa65`。
+- Verification（交付树）：`python scripts/verify.py` PASS 217 项；`python scripts/rebuild.py --check` MATCH；`python scripts/check-eol.py` OK；`node scripts/verify-walkthrough.js walkthrough.html` ok；`node scripts/browser-review.js --both` 展示页 48/48 + 漫游页 33/33 ok；`npm run check:viewer` MATCH。
+- Tracker-only follow-up commit carries this comment and changes no artifacts；pushed fast-forward to `main` 与 `integration/first-person-walkthrough-bake`，本地 `main` 更新；live 页字节/sha 保持不变。ticket 08 真机视觉/fps 人工门禁仍为 `ready-for-human`，未触碰。
