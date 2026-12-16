@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
 import os
 import random
 import struct
@@ -38,6 +39,8 @@ from glb_json import GlbFormatError, read_glb, write_glb
 
 ROOT = Path(__file__).resolve().parent.parent
 SIGN_ASSETS = ROOT / "assets" / "signs"
+BAKE_ASSETS = ROOT / "assets" / "bake"
+BAKE_MANIFEST = BAKE_ASSETS / "bake-manifest.json"
 FLOAT = 5126
 ARRAY_BUFFER = 34962
 
@@ -422,7 +425,53 @@ def texture_for_primitive(name: str, positions: list[tuple[float, float, float]]
     return uvs
 
 
-def process(src: Path, dst: Path) -> dict:
+def apply_bake(js: dict, builder: BinBuilder, mats: list, mat_names: list[str],
+               manifest_path: Path) -> tuple[int, int]:
+    """Wire the committed AO/ORM maps into the metallicRoughness + occlusion channels.
+
+    The maps are baked in the same box-projected ``TEXCOORD_0`` space as the
+    base-colour patterns, so they reuse the existing UVs.  Each map packs glTF's
+    ORM convention into one RGB PNG (R = AO, G = roughness, B = metallic), so a
+    single image feeds both ``occlusionTexture`` (R) and
+    ``metallicRoughnessTexture`` (G, B).
+    """
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"texture-glb: cannot read bake manifest {manifest_path}: {exc}") from exc
+    js.setdefault("samplers", [])
+    if not js["samplers"]:
+        js["samplers"].append({
+            "magFilter": 9729, "minFilter": 9987, "wrapS": 10497, "wrapT": 10497,
+        })
+    sampler_idx = 0
+    js.setdefault("textures", [])
+    js.setdefault("images", [])
+    material_family: dict[str, int] = {}
+    families = 0
+    for family, spec in (manifest.get("textures") or {}).items():
+        png_path = BAKE_ASSETS / str(spec.get("file", ""))
+        if not png_path.is_file():
+            raise SystemExit(f"texture-glb: bake texture missing: {png_path}")
+        img_idx = builder.add_image(f"bake_{family}", png_path.read_bytes())
+        t_idx = len(js["textures"])
+        js["textures"].append({"name": f"bake_{family}", "sampler": sampler_idx, "source": img_idx})
+        families += 1
+        for name in spec.get("materials") or []:
+            material_family[str(name)] = t_idx
+    wired = 0
+    for mat, name in zip(mats, mat_names):
+        t_idx = material_family.get(name)
+        if t_idx is None:
+            continue
+        pbr = mat.setdefault("pbrMetallicRoughness", {})
+        pbr["metallicRoughnessTexture"] = {"index": t_idx}
+        mat["occlusionTexture"] = {"index": t_idx, "strength": 1.0}
+        wired += 1
+    return families, wired
+
+
+def process(src: Path, dst: Path, bake_manifest: Path | None = None) -> dict:
     try:
         js, blob = read_glb(src)
     except (OSError, GlbFormatError) as exc:
@@ -475,6 +524,13 @@ def process(src: Path, dst: Path) -> dict:
         elif name in PATTERN_FOR:
             pbr["baseColorTexture"] = {"index": tex_index[PATTERN_FOR[name]]}
 
+    bake_families = 0
+    bake_wired = 0
+    if bake_manifest is not None:
+        bake_families, bake_wired = apply_bake(
+            js, builder, mats, mat_names, Path(bake_manifest),
+        )
+
     uv_added = 0
     sign_uv_added = 0
     for mesh in js.get("meshes", []):
@@ -515,6 +571,8 @@ def process(src: Path, dst: Path) -> dict:
         "textures": len(js.get("textures", [])),
         "uv_primitives": uv_added,
         "sign_primitives": sign_uv_added,
+        "bake_families": bake_families,
+        "bake_materials": bake_wired,
         "bytes": dst.stat().st_size,
     }
 
@@ -523,6 +581,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--bake", type=Path, default=None,
+                        help="wire AO/ORM maps from this manifest into the "
+                             "metallicRoughness and occlusion channels (walkthrough GLB)")
     parser.add_argument("--regen-signs", action="store_true",
                         help="regenerate committed assets/signs/*.png from SIGNS")
     parser.add_argument("--font", default=None,
@@ -540,10 +601,13 @@ def main() -> int:
     dst = dst if dst.is_absolute() else Path.cwd() / dst
     if not src.exists():
         raise SystemExit(f"texture-glb: input not found: {src}")
-    info = process(src, dst)
+    info = process(src, dst, args.bake)
+    bake = ""
+    if args.bake is not None:
+        bake = f", {info['bake_families']} bake maps on {info['bake_materials']} materials"
     print(
         f"[texture] {src.name}: {info['textures']} textures, "
-        f"{info['uv_primitives']} UV primitives ({info['sign_primitives']} signs), "
+        f"{info['uv_primitives']} UV primitives ({info['sign_primitives']} signs){bake}, "
         f"{info['bytes'] / 1024:.0f} KB"
     )
     return 0

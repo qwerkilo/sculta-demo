@@ -3,6 +3,7 @@
   "insts": 1665,
   "glb_kb": 5540,
   "glb_compressed_kb": 2770,
+  "glb_walk_compressed_kb": 5129,
   "glb_ratio_pct": 50.0,
   "textures": 13,
   "uv_primitives": 313,

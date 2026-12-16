@@ -46,6 +46,9 @@ BUILD_SCRIPT = ROOT / "scripts" / "build-showcase.py"
 PAGE_SCRIPT = ROOT / "scripts" / "verify-page.js"
 META = ROOT / "scripts" / "showcase-meta.json"
 COMPRESSED_GLB = ROOT / "gzwpc.compressed.glb"
+WALK_GLB = ROOT / "gzwpc-walk.compressed.glb"
+BAKE_DIR = ROOT / "assets" / "bake"
+BAKE_MANIFEST = BAKE_DIR / "bake-manifest.json"
 VIEWER_SOURCE = ROOT / "scripts" / "campus-viewer.js"
 VIEWER_BUNDLE = ROOT / "assets" / "campus-viewer.bundle.js"
 PREPARE_IMAGES = ROOT / "scripts" / "prepare-images.py"
@@ -5417,19 +5420,19 @@ def verify_walkthrough(report: Report) -> None:
     problems: list[str] = []
     if "assets/campus-viewer.bundle.js" not in html:
         problems.append("viewer bundle not referenced")
-    if "gzwpc.compressed.glb" not in html:
-        problems.append("shared compressed GLB not referenced")
-    if config.get("glb") != "gzwpc.compressed.glb":
+    if WALK_GLB.name not in html:
+        problems.append(f"{WALK_GLB.name} not referenced")
+    if config.get("glb") != WALK_GLB.name:
         problems.append(f"config glb={config.get('glb')!r}")
     if not VIEWER_BUNDLE.exists():
         problems.append("assets/campus-viewer.bundle.js missing")
-    if not COMPRESSED_GLB.exists():
-        problems.append("gzwpc.compressed.glb missing")
+    if not WALK_GLB.exists():
+        problems.append(f"{WALK_GLB.name} missing")
     else:
-        glb_kb = round(COMPRESSED_GLB.stat().st_size / 1024)
-        if meta.get("glb_compressed_kb") != glb_kb:
+        glb_kb = round(WALK_GLB.stat().st_size / 1024)
+        if meta.get("glb_walk_compressed_kb") != glb_kb:
             problems.append(
-                f"meta glb_compressed_kb={meta.get('glb_compressed_kb')} != {glb_kb} KB"
+                f"meta glb_walk_compressed_kb={meta.get('glb_walk_compressed_kb')} != {glb_kb} KB"
             )
         if config.get("glbKb") not in (None, glb_kb):
             problems.append(f"config glbKb={config.get('glbKb')} != {glb_kb} KB")
@@ -5437,7 +5440,7 @@ def verify_walkthrough(report: Report) -> None:
         report,
         "page.walkthrough-resources",
         problems,
-        "page loads the shared viewer bundle and the same compressed GLB as the showcase page",
+        "page loads the shared viewer bundle and its baked walkthrough GLB",
     )
 
     return_problems: list[str] = []
@@ -5542,6 +5545,7 @@ def verify_walkthrough(report: Report) -> None:
     )
 
     verify_walkthrough_collision(report, html, config)
+    verify_walkthrough_bake(report, html, config)
 
     entry_problems: list[str] = []
     try:
@@ -5833,6 +5837,181 @@ def verify_walkthrough_collision(report: Report, html: str, config: dict) -> Non
         "page.walkthrough-collision-start",
         start,
         "north-gate spawn is walkable and the manifest blocks something nearby",
+    )
+
+
+def verify_walkthrough_bake(report: Report, html: str, config: dict) -> None:
+    """Ticket 03: baked AO/ORM assets, hash manifest and three lighting presets.
+
+    The walkthrough GLB carries AO/ORM maps baked in the existing box-projected
+    UV space.  The committed PNGs are guarded by a sha256 manifest; the GLB wires
+    them into the metallicRoughness and occlusion channels; the viewer exposes a
+    three-preset lighting cycle that never reloads the GLB.  The showcase GLB
+    (``gzwpc.compressed.glb``) is deliberately left untouched.
+    """
+    problems: list[str] = []
+    manifest: dict = {}
+    try:
+        manifest = json.loads(BAKE_MANIFEST.read_text(encoding="utf-8"))
+    except OSError as exc:
+        problems.append(str(exc))
+    except ValueError as exc:
+        problems.append(f"bake-manifest.json not JSON: {exc}")
+    families = manifest.get("textures") if isinstance(manifest.get("textures"), dict) else {}
+    glb_materials: set[str] = set()
+    try:
+        glb_materials = {
+            str(m.get("name", "")) for m in read_glb_json(ROOT / "gzwpc.glb").get("materials", [])
+        }
+    except (OSError, GlbFormatError, ValueError) as exc:
+        problems.append(f"gzwpc.glb unreadable: {exc}")
+    if not families:
+        problems.append("bake-manifest.json has no textures")
+    else:
+        if manifest.get("version") != 1:
+            problems.append(f"bake manifest version={manifest.get('version')!r} is not 1")
+        if manifest.get("channels") != {"R": "ambient-occlusion", "G": "roughness", "B": "metallic"}:
+            problems.append(f"bake channels={manifest.get('channels')!r}")
+        expected_families = {"tile", "panel", "paint", "roof", "paving", "asphalt", "ground", "water"}
+        missing = expected_families - set(families)
+        if missing:
+            problems.append("missing bake families: " + ", ".join(sorted(missing)))
+        for family, spec in families.items():
+            path = BAKE_DIR / str(spec.get("file", ""))
+            if not path.is_file():
+                problems.append(f"{family}: {spec.get('file')!r} missing")
+                continue
+            data = path.read_bytes()
+            if hashlib.sha256(data).hexdigest() != spec.get("sha256"):
+                problems.append(f"{family}: sha256 mismatch")
+            if spec.get("size") not in (1024, 2048):
+                problems.append(f"{family}: size={spec.get('size')!r}")
+            if spec.get("bucket") == "building" and spec.get("size") != 1024:
+                problems.append(f"{family}: building size is not 1024")
+            if spec.get("bucket") == "ground" and spec.get("size") != 2048:
+                problems.append(f"{family}: ground size is not 2048")
+            mats = [str(n) for n in spec.get("materials") or []]
+            unknown = [n for n in mats if n not in glb_materials]
+            if unknown:
+                problems.append(f"{family}: unknown materials {', '.join(unknown[:3])}")
+            if not mats:
+                problems.append(f"{family}: no materials")
+        # Coverage: walls (panel), canopies (ground), buildings (tile/paint/roof).
+        canopy = {"tree", "pine", "palm", "lily", "hedge", "lawn", "field"}
+        if not canopy & set(families.get("ground", {}).get("materials") or []):
+            problems.append("ground bake family does not cover tree canopies")
+        wall = {"wall_gray", "wall_seam", "concrete", "stone_grey", "black_stone", "planter"}
+        if not wall & set(families.get("panel", {}).get("materials") or []):
+            problems.append("panel bake family does not cover walls")
+        building = {"wall_white", "tile", "dorm_wall", "hall_white", "stone_white"}
+        if not building & set(families.get("tile", {}).get("materials") or []):
+            problems.append("tile bake family does not cover buildings")
+    finish_check(
+        report,
+        "page.walkthrough-bake-assets",
+        problems,
+        "assets/bake: building 1024 / ground 2048 AO/ORM maps, sha256 manifest, wall+canopy coverage",
+    )
+
+    channels: list[str] = []
+    doc: dict | None = None
+    try:
+        doc = read_glb_json(WALK_GLB)
+    except (OSError, GlbFormatError, ValueError) as exc:
+        channels.append(f"{WALK_GLB.name} unreadable: {exc}")
+    if doc is not None:
+        mats = doc.get("materials", [])
+        textures = doc.get("textures", [])
+        images = doc.get("images", [])
+
+        def image_name(index):
+            if not isinstance(index, int) or not (0 <= index < len(textures)):
+                return ""
+            source = textures[index].get("source")
+            if not isinstance(source, int) or not (0 <= source < len(images)):
+                return ""
+            return str(images[source].get("name", ""))
+
+        bake_tex = {index for index in range(len(textures)) if image_name(index).startswith("bake_")}
+        if len(bake_tex) != 8:
+            channels.append(f"{len(bake_tex)} bake maps embedded (expected 8 families)")
+        occ = [m for m in mats if isinstance(m.get("occlusionTexture"), dict)]
+        mr = [
+            m for m in mats
+            if isinstance(m.get("pbrMetallicRoughness", {}).get("metallicRoughnessTexture"), dict)
+        ]
+        if len(occ) < 20:
+            channels.append(f"only {len(occ)} materials carry occlusionTexture")
+        if len(mr) < 20:
+            channels.append(f"only {len(mr)} materials carry metallicRoughnessTexture")
+        occ_indices = set()
+        for mat in occ:
+            index = mat["occlusionTexture"].get("index")
+            occ_indices.add(index)
+            if index not in bake_tex:
+                channels.append(f"{mat.get('name')}: occlusionTexture is not a bake map")
+                break
+        mr_indices = set()
+        for mat in mr:
+            index = mat["pbrMetallicRoughness"]["metallicRoughnessTexture"].get("index")
+            mr_indices.add(index)
+            if index not in bake_tex:
+                channels.append(f"{mat.get('name')}: metallicRoughnessTexture is not a bake map")
+                break
+        if occ_indices != mr_indices:
+            channels.append("occlusionTexture and metallicRoughnessTexture do not share maps")
+        base_indices = {
+            m.get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index")
+            for m in mats
+        }
+        if occ_indices & base_indices:
+            channels.append("an AO/ORM channel reuses a base-colour texture")
+        # Every baked primitive must have UVs for the maps to land.
+        baked_materials = {
+            index for index, mat in enumerate(mats) if isinstance(mat.get("occlusionTexture"), dict)
+        }
+        for mesh in doc.get("meshes", []):
+            for prim in mesh.get("primitives", []):
+                if prim.get("material") in baked_materials:
+                    if "TEXCOORD_0" not in (prim.get("attributes") or {}):
+                        channels.append("a baked primitive has no TEXCOORD_0")
+                        break
+    finish_check(
+        report,
+        "page.walkthrough-bake-channels",
+        channels,
+        "walk GLB writes AO/ORM into the metallicRoughness + occlusion channels on the box UVs",
+    )
+
+    wiring: list[str] = []
+    try:
+        viewer = VIEWER_SOURCE.read_text(encoding="utf-8")
+    except OSError as exc:
+        viewer = ""
+        wiring.append(str(exc))
+    for marker in ("LIGHTING_ORDER", "LIGHT_PRESETS", "applyLighting", "cycleLighting", "getLighting"):
+        if marker not in viewer:
+            wiring.append(f"viewer source has no {marker!r}")
+    for marker in ('id="walk-lighting"', "walk-lighting-name", "cycleLighting"):
+        if marker not in html:
+            wiring.append(f"page has no {marker!r}")
+    if "assets/bake/bake-manifest.json" not in html:
+        wiring.append("page does not reference assets/bake/bake-manifest.json")
+    if config.get("glb") != WALK_GLB.name:
+        wiring.append(f"config glb={config.get('glb')!r} is not the baked walk GLB")
+    try:
+        bundle = VIEWER_BUNDLE.read_bytes().decode("utf-8", "replace")
+    except OSError as exc:
+        bundle = ""
+        wiring.append(str(exc))
+    for marker in ("cycleLighting", "setLightingPreset"):
+        if marker not in bundle:
+            wiring.append(f"viewer bundle has no {marker!r} export")
+    finish_check(
+        report,
+        "page.walkthrough-lighting-wiring",
+        wiring,
+        "viewer + page expose a three-preset lighting cycle that never reloads the GLB",
     )
 
 

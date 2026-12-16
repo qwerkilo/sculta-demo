@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "scripts" / "walkthrough-template.html"
 OUT = ROOT / "walkthrough.html"
-GLB = ROOT / "gzwpc.compressed.glb"
+GLB = ROOT / "gzwpc-walk.compressed.glb"
 BUNDLE = ROOT / "assets" / "campus-viewer.bundle.js"
 META = ROOT / "scripts" / "showcase-meta.json"
 PLACEHOLDERS = ("__GLB_KB__", "__BUNDLE_KB__")
@@ -33,7 +33,7 @@ REQUIRED_MARKERS = (
     'href="index.html"',
     "示意 · 非测绘",
     "assets/campus-viewer.bundle.js",
-    "gzwpc.compressed.glb",
+    "gzwpc-walk.compressed.glb",
 )
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -49,9 +49,9 @@ out.parent.mkdir(parents=True, exist_ok=True)
 
 meta = json.loads(args.meta.read_text(encoding="utf-8"))
 glb_kb = round(args.glb.stat().st_size / 1024)
-if meta.get("glb_compressed_kb") != glb_kb:
+if meta.get("glb_walk_compressed_kb") != glb_kb:
     raise SystemExit(
-        f"{args.meta}: glb_compressed_kb {meta.get('glb_compressed_kb')} does not match "
+        f"{args.meta}: glb_walk_compressed_kb {meta.get('glb_walk_compressed_kb')} does not match "
         f"{args.glb} ({glb_kb} KB); run scripts/rebuild.py to refresh the metadata"
     )
 bundle_kb = round(args.bundle.stat().st_size / 1024)

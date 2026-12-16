@@ -5,13 +5,13 @@
  * Usage: node scripts/verify-walkthrough.js /absolute/path/to/walkthrough.html
  *
  * The walkthrough page is a second offline entry: it loads the shared
- * `assets/campus-viewer.bundle.js`, the same `gzwpc.compressed.glb` and the
- * build-time `walkthrough-collision.json` as the showcase page, starts at 1.6 m
- * eye height inside the north gate facing the campus axis, walks with WASD and
- * mouse look (fixed left joystick + right-half drag on touch), stops at the
- * manifest's buildings/walls/tree canopies, resets to the north gate, and
- * returns to `index.html` in the same tab. Baked lighting and the HUD belong to
- * later tickets and are not asserted here.
+ * `assets/campus-viewer.bundle.js`, the baked `gzwpc-walk.compressed.glb` and
+ * the build-time `walkthrough-collision.json`, starts at 1.6 m eye height inside
+ * the north gate facing the campus axis, walks with WASD and mouse look (fixed
+ * left joystick + right-half drag on touch), stops at the manifest's
+ * buildings/walls/tree canopies, resets to the north gate, cycles the three
+ * lighting presets (day/dusk/night) without reloading the GLB, and returns to
+ * `index.html` in the same tab. The HUD hotspots belong to ticket 04.
  *
  * Emits one JSON object on stdout (checks + metrics) and exits 1 if any check
  * fails. Chromium runs with --allow-file-access-from-files so a `file://` page
@@ -76,7 +76,7 @@ function attachDiagnostics(page, bucket) {
   page.on('request', (request) => {
     const url = request.url();
     if (!isLocalResourceUrl(url)) bucket.external_requests.push(url);
-    if (/gzwpc\.compressed\.glb(\?|$)/.test(url)) bucket.glb_requests.push(url);
+    if (/gzwpc-walk\.compressed\.glb(\?|$)/.test(url)) bucket.glb_requests.push(url);
     if (/walkthrough-collision\.json(\?|$)/.test(url)) bucket.manifest_requests.push(url);
   });
   page.on('websocket', (ws) => {
@@ -137,6 +137,9 @@ async function runWalkthrough(browser, metrics) {
       return_target: back ? (back.getAttribute('target') || '') : '',
       return_text: back ? (back.textContent || '').replace(/\s+/g, '').trim() : '',
       disclaimer: (document.body.innerText || '').includes('示意 · 非测绘'),
+      lighting_button: !!document.getElementById('walk-lighting'),
+      lighting_label: (document.getElementById('walk-lighting-name')?.textContent || '').trim(),
+      lighting_dataset: view?.dataset.lightingPreset || '',
       resources: performance.getEntriesByType('resource').map((entry) => entry.name),
     };
   });
@@ -222,6 +225,11 @@ async function runWalkthrough(browser, metrics) {
     'walkthrough-disclaimer',
     state.disclaimer,
     state.disclaimer ? '示意 · 非测绘 kept on the page' : 'missing 示意 · 非测绘 statement',
+  );
+  check(
+    'walkthrough-lighting-button',
+    state.lighting_button && state.lighting_label === '白天' && state.lighting_dataset === 'day',
+    `button=${state.lighting_button}, label=${state.lighting_label || 'n/a'}, preset=${state.lighting_dataset || 'n/a'}`,
   );
 
   await context.close();
@@ -478,6 +486,77 @@ async function runWalkBehaviour(browser, metrics) {
   }
 }
 
+async function runLighting(browser, metrics) {
+  // Ticket 03: the page button cycles day/dusk/night. Switching a preset only
+  // changes light colours, intensities and exposure; the GLB is loaded once and
+  // must not be re-requested.
+  const opened = await openWalkPage(browser);
+  try {
+    const read = () => opened.page.evaluate(() => {
+      const api = window.walkthroughApi;
+      const stats = api && typeof api.getRuntimeStats === 'function' ? api.getRuntimeStats() : null;
+      const lighting = (stats && stats.lighting) || null;
+      return {
+        lighting,
+        preset: (lighting && lighting.preset) || '',
+        dataset: document.getElementById('walk-view')?.dataset.lightingPreset || '',
+        label: (document.getElementById('walk-lighting-name')?.textContent || '').trim(),
+        frames: (stats && stats.framesRendered) || 0,
+      };
+    });
+
+    const samples = [await read()];
+    for (let i = 0; i < 3; i += 1) {
+      await opened.page.click('#walk-lighting');
+      await opened.page.waitForTimeout(120);
+      samples.push(await read());
+    }
+
+    const cycle = samples.slice(0, 4).map((item) => item.preset);
+    const order = samples[0].lighting && Array.isArray(samples[0].lighting.order)
+      ? samples[0].lighting.order
+      : ['day', 'dusk', 'night'];
+    const expected = [order[0], order[1], order[2], order[0]];
+    check(
+      'walkthrough-lighting-cycle',
+      cycle.join(',') === expected.join(',')
+        && samples.slice(0, 3).every((item) => item.dataset === item.preset),
+      `cycle ${cycle.join(' -> ')} (expected ${expected.join(' -> ')}), dataset follows preset`,
+    );
+
+    const distinct = samples.slice(0, 3);
+    const exposures = distinct.map((item) => Number(item.lighting && item.lighting.exposure));
+    const keyIntensity = distinct.map((item) => Number(item.lighting && item.lighting.presets[item.preset].keyIntensity));
+    const hemiIntensity = distinct.map((item) => Number(item.lighting && item.lighting.presets[item.preset].hemiIntensity));
+    const labels = distinct.map((item) => item.label);
+    const distinctExposure = new Set(exposures.map((value) => value.toFixed(3))).size;
+    const distinctKey = new Set(keyIntensity.map((value) => value.toFixed(3))).size;
+    const allLit = exposures.every((value) => Number.isFinite(value) && value > 0.5)
+      && keyIntensity.every((value) => Number.isFinite(value) && value > 0.3);
+    check(
+      'walkthrough-lighting-distinct',
+      distinctExposure === 3 && distinctKey === 3 && allLit
+        && labels.join(',') === '白天,黄昏,夜晚',
+      `exposure ${exposures.map((v) => v.toFixed(2)).join('/')}, key ${keyIntensity.map((v) => v.toFixed(2)).join('/')}, `
+        + `hemi ${hemiIntensity.map((v) => v.toFixed(2)).join('/')}, labels ${labels.join('/')}`,
+    );
+
+    check(
+      'walkthrough-lighting-no-reload',
+      opened.bucket.glb_requests.length === 1 && opened.bucket.external_requests.length === 0,
+      `${opened.bucket.glb_requests.length} GLB request(s), ${opened.bucket.external_requests.length} external request(s) across 3 switches`,
+    );
+    check(
+      'walkthrough-lighting-renders',
+      samples[samples.length - 1].frames >= samples[0].frames,
+      `frames ${samples[0].frames} -> ${samples[samples.length - 1].frames} across preset switches`,
+    );
+    metrics.walk_lighting = opened.bucket;
+  } finally {
+    await opened.context.close();
+  }
+}
+
 async function runFallback(browser, metrics) {
   const bucket = makeBucket();
   const context = await browser.newContext({
@@ -553,6 +632,7 @@ async function main() {
     });
     await runWalkthrough(browser, metrics);
     await runWalkBehaviour(browser, metrics);
+    await runLighting(browser, metrics);
     await runFallback(browser, metrics);
   } catch (err) {
     check('runner', false, String((err && err.stack) || err));
