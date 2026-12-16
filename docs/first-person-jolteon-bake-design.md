@@ -1,6 +1,6 @@
 # 第一人称漫游与 Jolteon 烘焙光照设计
 
-Status: ready-for-agent
+Status: delivered (tickets 01–05, 2026-12-16)
 Date: 2026-12-16
 
 ## Summary
@@ -41,9 +41,9 @@ Date: 2026-12-16
 
 - `scripts/campus-viewer.js` 只有 `OrbitControls`；没有第一人称、pointer lock、WASD、眼高、碰撞、raycast 或 BVH。相机 `PerspectiveCamera(35, …, 1, 6000)`，单位为米。
 - 运行时只有整体 `Box3`；GLB 节点/网格名称保留，但没有逐节点碰撞数据。
-- `scripts/showcase-meta.json`：644 个命名部件、1665 个实例、GLB 5540 KB、压缩 2770 KB、页面 6.12 MiB、13 张位图、313 个 UV primitive、7 热点、5 图集。viewer bundle 661,067 B。
+- `scripts/showcase-meta.json`：644 个命名部件、1665 个实例、GLB 5540 KB、压缩 2770 KB、页面 6.14 MiB、13 张位图、313 个 UV primitive、7 热点、5 图集。viewer bundle 661,067 B。
 - Jolteon 可出 realtime/fast/pt 渲染与 PNG/EXR/contact sheet；没有 lightmap、UV 或贴图写入。Hullyeah 有 `bake_maps`，可出 AO/ORM/albedo；没有证据会写回 GLB。`texture-glb.py` 目前只写 `baseColorTexture`。
-- 展示页约束：离线单文件、0 外部请求、10 MiB 上限、157 项 verify、48 项 browser review、`rebuild.py --check` 字节一致；手工改产物禁止。
+- 展示页约束：离线单文件、0 外部请求、10 MiB 上限、217 项 verify、48 项展示页 browser review + 33 项漫游页 browser review、`rebuild.py --check` 字节一致；手工改产物禁止。
 
 ## Risks
 
@@ -57,9 +57,18 @@ Date: 2026-12-16
 
 ## Deferred
 
-- 漫游页单文件内嵌 GLB：当前 spec 收口为引用同目录 `gzwpc.compressed.glb`；单文件作为后续可选项。
+- 漫游页单文件内嵌 GLB：当前收口为引用同目录 `gzwpc-walk.compressed.glb`（漫游专用 baked GLB，5129 KB）；单文件作为后续可选项。
 - 楼梯/坡道的精细碰撞；当前按 AABB 近似。
 - 手柄支持；当前桌面 + 手机。
+- 漫游页 `file://` 直开需要浏览器允许读取同目录文件（本地静态服务器或 `--allow-file-access-from-files`）；页面自身给出提示，验收脚本按该限制运行。
+
+## Delivery (ticket 05, 2026-12-16)
+
+- 入口：`index.html` / 展示页页首「进入第一人称漫游」同标签进入；漫游页「返回展示页」同标签回到 `index.html`。
+- 共享与独立资产：两页共用 `assets/campus-viewer.bundle.js`（673435 B，sha256 `18ae3c96…`）；展示页仍用 `gzwpc.compressed.glb`（2770 KB，未改），漫游页用 `gzwpc-walk.compressed.glb`（5129 KB，同几何 + box-UV 烘焙 AO/ORM）+ `walkthrough-collision.json`（253 AABB）。烘焙贴图与清单在 `assets/bake/`（sha256 清单 + Jolteon 三套参考图），手工产物不进入 `rebuild.py` 自动重建，由哈希校验覆盖。
+- 三套光照：day/dusk/night 只换灯光参数与曝光（1.00/1.08/1.18，主光 2.65/2.10/0.95），不重载 GLB。
+- 验收结果（Windows + Chromium 148 ANGLE/D3D11，`file://`）：`verify.py` **217 项 PASS**；`rebuild.py --check` **MATCH**（含 `walkthrough.html`、碰撞清单、baked GLB、展示页与首页逐字节一致）；`verify-walkthrough.js` 41 项通过；`browser-review.js` 展示页 48 项 + 漫游页 33 项通过（证据 `docs/browser-evidence/`）；`npm run check:viewer` MATCH。
+- 加载与帧率：桌面 load 139 ms / 就绪 621 ms（≤5 s），手机 load 118 ms / 就绪 374 ms（≤8 s），键盘步行 50.58 fps（≥30）；阈值与实测写入 `walkthrough-report.json`，人工视觉/fps 判断仍属 ticket 08 的真机门禁。
 
 ## Open threads
 

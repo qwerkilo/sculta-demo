@@ -1,0 +1,447 @@
+{
+  "page": "walkthrough.html",
+  "outDir": "docs/browser-evidence",
+  "browserVersion": "148.0.7778.96",
+  "checks": [
+    {
+      "name": "walkthrough-entry",
+      "ok": true,
+      "detail": "head link \"进入第一人称漫游\" (aria-label=yes, target=same tab); click -> walkthrough.html in same tab, walk ready in 767 ms"
+    },
+    {
+      "name": "walkthrough-load",
+      "ok": true,
+      "detail": "file:// walkthrough.html loaded"
+    },
+    {
+      "name": "walkthrough-webgl-ready",
+      "ok": true,
+      "detail": "ready=true, canvas=1440x840, renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11), file:// ready in 621 ms"
+    },
+    {
+      "name": "walkthrough-eye-height",
+      "ok": true,
+      "detail": "mode=walk, eyeHeight=1.6 m, camera y=2.1, expected 2.10 m"
+    },
+    {
+      "name": "walkthrough-start-gate",
+      "ok": true,
+      "detail": "camera=(46, 2.1, -208) vs gate spawn (46, -208), direction=(0, 0, 1), orbit target=null"
+    },
+    {
+      "name": "walkthrough-collision-manifest",
+      "ok": true,
+      "detail": "1 local manifest request, available=true, boxes=253, radius=0.35 m, height=1.8 m, source=gzwpc.glb"
+    },
+    {
+      "name": "walkthrough-hud",
+      "ok": true,
+      "detail": "crosshair + hint, 7 bottom hotspots with aria-pressed, panel aria-live, lighting/reset buttons, same-tab back link, 示意 · 非测绘, no gallery/minimap/compass/fps"
+    },
+    {
+      "name": "walkthrough-render-nonblank",
+      "ok": true,
+      "detail": "walk-stage screenshot 974115 bytes"
+    },
+    {
+      "name": "walkthrough-lighting-cycle",
+      "ok": true,
+      "detail": "cycle day -> dusk -> night -> day, dataset follows preset, labels 白天/黄昏/夜晚"
+    },
+    {
+      "name": "walkthrough-lighting-distinct",
+      "ok": true,
+      "detail": "exposure 1.00/1.08/1.18, key 2.65/2.10/0.95, labels 白天/黄昏/夜晚"
+    },
+    {
+      "name": "walkthrough-lighting-visuals",
+      "ok": true,
+      "detail": "day/dusk/night screenshots are non-blank and pairwise different (974115/813260/805448 bytes)"
+    },
+    {
+      "name": "walkthrough-lighting-key",
+      "ok": true,
+      "detail": "L key: day/白天 -> dusk/黄昏"
+    },
+    {
+      "name": "walkthrough-lighting-no-reload",
+      "ok": true,
+      "detail": "1 baked-GLB request(s), 0 external request(s) across button + key preset switches"
+    },
+    {
+      "name": "walkthrough-keyboard-forward",
+      "ok": true,
+      "detail": "W held 1028 ms: z -208.00 -> -204.90 (delta 3.10 m), 52 frames (50.58 fps)"
+    },
+    {
+      "name": "walkthrough-keyboard-strafe",
+      "ok": true,
+      "detail": "D held 600 ms: x 46.00 -> 44.20 (delta 1.80 m)"
+    },
+    {
+      "name": "walkthrough-mouse-look",
+      "ok": true,
+      "detail": "drag look: yaw 180.0 -> -149.8 deg (delta 30.3), canvas drag ok"
+    },
+    {
+      "name": "walkthrough-reset-north-gate",
+      "ok": true,
+      "detail": "reset: (46.0, -208.0) vs gate (46, -208), yaw 180.0 deg"
+    },
+    {
+      "name": "walkthrough-hotspots",
+      "ok": true,
+      "detail": "7 bottom hotspots each open its panel (SPOT 01-07, one aria-pressed)"
+    },
+    {
+      "name": "walkthrough-keyboard-controls",
+      "ok": true,
+      "detail": "Esc closed the panel and returned focus to \"田径场\"; lighting/reset/hotspots/back are tabbable (0/0)"
+    },
+    {
+      "name": "walkthrough-back-link",
+      "ok": true,
+      "detail": "back link -> index.html (same tab, #stage present)"
+    },
+    {
+      "name": "walkthrough-no-external-requests",
+      "ok": true,
+      "detail": "only file:/data:/blob: requests"
+    },
+    {
+      "name": "walkthrough-no-page-errors",
+      "ok": true,
+      "detail": "0 unhandled page errors"
+    },
+    {
+      "name": "walkthrough-no-console-errors",
+      "ok": true,
+      "detail": "0 console errors"
+    },
+    {
+      "name": "walkthrough-no-failed-requests",
+      "ok": true,
+      "detail": "0 failed requests"
+    },
+    {
+      "name": "walkthrough-collision-blocks",
+      "ok": true,
+      "detail": "walk into hall_body from (104, -190): z -190.00 -> -196.05 (wall at -196.40), blocked 63 contact(s), inside=0"
+    },
+    {
+      "name": "walkthrough-mobile-joystick",
+      "ok": true,
+      "detail": "left joystick 900 ms: z delta 2.80 m forward, joystick=active (0.00, 1.00)"
+    },
+    {
+      "name": "walkthrough-mobile-look",
+      "ok": true,
+      "detail": "right-half drag: yaw 180.0 -> 145.3 deg (delta -34.7)"
+    },
+    {
+      "name": "walkthrough-mobile-offline",
+      "ok": true,
+      "detail": "mobile context: one local GLB + one local manifest request, no external requests or errors"
+    },
+    {
+      "name": "walkthrough-reduced-motion",
+      "ok": true,
+      "detail": "reduce: dataset=true, stats=true, HUD transitions=0s/0s/0s/0s; live change -> dataset=false, stats=false"
+    },
+    {
+      "name": "walkthrough-fallback-message",
+      "ok": true,
+      "detail": "漫游初始化失败。请使用支持 WebGL 的浏览器打开本页。 (canvas=0)"
+    },
+    {
+      "name": "walkthrough-fallback-no-page-errors",
+      "ok": true,
+      "detail": "0 unhandled page errors"
+    },
+    {
+      "name": "walkthrough-performance",
+      "ok": true,
+      "detail": "desktop load=139 ms / walk-ready=621 ms (<=5000), mobile load=118 ms / walk-ready=374 ms (<=8000), interaction=50.58 fps (>=30); thresholds recorded/advisory, within=true"
+    },
+    {
+      "name": "walkthrough-diagnostics",
+      "ok": true,
+      "detail": "0 page/console/external/failed errors across 6 walkthrough contexts"
+    }
+  ],
+  "entry": {
+    "text": "进入第一人称漫游",
+    "label": "进入第一人称漫游，从北门内侧步行浏览校园",
+    "target": "",
+    "visible": true,
+    "navigated": true,
+    "ready": true,
+    "sameTab": true,
+    "entry_ready_ms": 767,
+    "url": "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-05/walkthrough.html"
+  },
+  "desktop": {
+    "info": {
+      "title": "第一人称漫游 · 番禺主校区校园沙盘",
+      "canvas": {
+        "width": 1440,
+        "height": 840
+      },
+      "webgl": true,
+      "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "config": {
+        "glb": "gzwpc-walk.compressed.glb",
+        "glbKb": 5129,
+        "bundle": "assets/campus-viewer.bundle.js",
+        "bundleKb": 658,
+        "mode": "walk",
+        "eyeHeight": 1.6,
+        "groundY": 0.5,
+        "spawn": {
+          "x": 46,
+          "z": -208
+        },
+        "yawDeg": 180,
+        "collision": {
+          "url": "walkthrough-collision.json",
+          "radius": 0.35,
+          "height": 1.8
+        }
+      }
+    },
+    "load_timing": {
+      "dom_content_loaded_ms": 139,
+      "load_event_ms": 139,
+      "response_end_ms": 1,
+      "first_paint_ms": 92,
+      "first_contentful_paint_ms": 92,
+      "viewer_ready_ms": 621
+    },
+    "performance": {
+      "load_ms": 139,
+      "walk_ready_ms": 621,
+      "interaction_ms": 1028,
+      "interaction_frames": 52,
+      "interaction_fps": 50.58
+    },
+    "walk": {
+      "eye_height_m": 1.6,
+      "spawn": [
+        46,
+        -208
+      ],
+      "yaw_deg": 180,
+      "collision": {
+        "boxes": 253,
+        "radius": 0.35,
+        "height": 1.8,
+        "source": "gzwpc.glb"
+      }
+    },
+    "lighting": {
+      "cycle": [
+        "day",
+        "dusk",
+        "night",
+        "day"
+      ],
+      "exposures": [
+        1,
+        1.08,
+        1.18
+      ],
+      "key_intensity": [
+        2.65,
+        2.1,
+        0.95
+      ],
+      "labels": [
+        "白天",
+        "黄昏",
+        "夜晚"
+      ]
+    },
+    "bucket": {
+      "page_errors": [],
+      "console_errors": [],
+      "external_requests": [],
+      "failed_requests": [],
+      "glb_requests": [
+        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-05/gzwpc-walk.compressed.glb"
+      ],
+      "manifest_requests": [
+        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-05/walkthrough-collision.json"
+      ]
+    }
+  },
+  "collision": {
+    "from_z": -190,
+    "to_z": -196.05,
+    "blocked": 63,
+    "inside": 0,
+    "hit": "hall"
+  },
+  "mobile": {
+    "load_timing": {
+      "dom_content_loaded_ms": 118,
+      "load_event_ms": 118,
+      "response_end_ms": 1,
+      "first_paint_ms": 72,
+      "first_contentful_paint_ms": 72,
+      "viewer_ready_ms": 374
+    },
+    "performance": {
+      "load_ms": 118,
+      "walk_ready_ms": 374
+    },
+    "bucket": {
+      "page_errors": [],
+      "console_errors": [],
+      "external_requests": [],
+      "failed_requests": [],
+      "glb_requests": [
+        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-05/gzwpc-walk.compressed.glb"
+      ],
+      "manifest_requests": [
+        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-05/walkthrough-collision.json"
+      ]
+    }
+  },
+  "reducedMotion": {
+    "matches": true,
+    "dataset": "true",
+    "stats": true,
+    "durations": [
+      "0s",
+      "0s",
+      "0s",
+      "0s"
+    ],
+    "crosshairAnimation": "none",
+    "live": {
+      "matches": false,
+      "dataset": "false",
+      "stats": false
+    }
+  },
+  "fallback": {
+    "message": "漫游初始化失败。请使用支持 WebGL 的浏览器打开本页。",
+    "done": false,
+    "canvas": 0
+  },
+  "thresholds": {
+    "desktop_load_ms": 5000,
+    "mobile_load_ms": 8000,
+    "interaction_fps_min": 30,
+    "enforce": false
+  },
+  "threshold_results": {
+    "desktop_load_ms": {
+      "value": 139,
+      "threshold": 5000,
+      "within": true
+    },
+    "desktop_walk_ready_ms": {
+      "value": 621,
+      "threshold": 5000,
+      "within": true
+    },
+    "mobile_load_ms": {
+      "value": 118,
+      "threshold": 8000,
+      "within": true
+    },
+    "mobile_walk_ready_ms": {
+      "value": 374,
+      "threshold": 8000,
+      "within": true
+    },
+    "interaction_fps": {
+      "value": 50.58,
+      "threshold": 30,
+      "within": true
+    }
+  },
+  "performance": {
+    "desktop": {
+      "load_ms": 139,
+      "walk_ready_ms": 621,
+      "interaction_ms": 1028,
+      "interaction_frames": 52,
+      "interaction_fps": 50.58
+    },
+    "mobile": {
+      "load_ms": 118,
+      "walk_ready_ms": 374
+    }
+  },
+  "diagnostics": {
+    "entry": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "desktop": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "collision": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "mobile": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "reducedMotion": {
+      "page_errors": 0,
+      "console_errors": 0,
+      "external_requests": 0,
+      "failed_requests": 0
+    },
+    "fallback": {
+      "page_errors": 0,
+      "console_errors": 2,
+      "external_requests": 0,
+      "failed_requests": 0
+    }
+  },
+  "screenshots": [
+    {
+      "name": "walkthrough-desktop-day.png",
+      "bytes": 974115
+    },
+    {
+      "name": "walkthrough-desktop-dusk.png",
+      "bytes": 813260
+    },
+    {
+      "name": "walkthrough-desktop-night.png",
+      "bytes": 805448
+    },
+    {
+      "name": "walkthrough-desktop-panel.png",
+      "bytes": 775613
+    },
+    {
+      "name": "walkthrough-desktop-collision.png",
+      "bytes": 240865
+    },
+    {
+      "name": "walkthrough-mobile-390x844.png",
+      "bytes": 269871
+    },
+    {
+      "name": "walkthrough-fallback-no-webgl.png",
+      "bytes": 22129
+    }
+  ],
+  "ok": true
+}

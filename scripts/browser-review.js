@@ -10,6 +10,20 @@
  * Usage:
  *   PLAYWRIGHT_PATH=... node scripts/browser-review.js \
  *     [gzwpc-showcase.html] [--shots=DIR] [--meta=scripts/showcase-meta.json]
+ *   PLAYWRIGHT_PATH=... node scripts/browser-review.js --walkthrough [--shots=DIR]
+ *   PLAYWRIGHT_PATH=... node scripts/browser-review.js --both [--shots=DIR]
+ *
+ * `--walkthrough` reviews walkthrough.html instead of the showcase page: the
+ * same real-browser harness (D3D11/ANGLE on Windows, file://, screenshots +
+ * report) drives the first-person page's desktop keyboard, mobile joystick and
+ * look, the three lighting presets, AABB collision, north-gate reset, the back
+ * link, HUD/ARIA, reduced motion, the no-WebGL fallback, file:// load time and
+ * interaction frame rate.  It writes `walkthrough-report.json` beside the
+ * showcase `report.json`, so the committed 48-check showcase evidence stays
+ * untouched.  `--both` runs the showcase pass first, then the walkthrough pass.
+ * The walkthrough is a second file:// entry that reads its sibling GLB with
+ * XHR, so the harness adds --allow-file-access-from-files (the page itself
+ * stays offline and says so when the browser blocks local reads).
  *
  * Playwright path defaults to /root/pw/node_modules/playwright; override with
  * PLAYWRIGHT_PATH.  On Windows the shared launcher uses D3D11/ANGLE by default
@@ -79,6 +93,24 @@ const thresholds = {
   idle_fps_max: numericOption('max-idle-fps', 'SHOWCASE_REVIEW_MAX_IDLE_FPS', 0.5),
   interaction_fps_min: numericOption('min-interaction-fps', 'SHOWCASE_REVIEW_MIN_INTERACTION_FPS', 30),
   enforce: option('enforce-thresholds', process.env.SHOWCASE_REVIEW_ENFORCE_THRESHOLDS || '0') === '1',
+};
+
+// ---- Walkthrough review (ticket 05) -------------------------------------
+// The walkthrough is a second offline entry, reviewed by the same harness and
+// written to its own report so the committed showcase evidence keeps its shape.
+const walkthroughPath = path.resolve(option('walkthrough', path.join(ROOT, 'walkthrough.html')));
+const walkMode = rawArgs.includes('--walkthrough');
+const bothMode = rawArgs.includes('--both');
+const walkChecks = [];
+function walkCheck(name, ok, detail) {
+  walkChecks.push({ name, ok: !!ok, detail: String(detail == null ? '' : detail) });
+}
+// Ticket 05 thresholds: file:// desktop <= 5 s, mobile <= 8 s, interaction >= 30 fps.
+const walkThresholds = {
+  desktop_load_ms: numericOption('max-walk-load-ms', 'WALK_REVIEW_MAX_LOAD_MS', 5000),
+  mobile_load_ms: numericOption('max-walk-mobile-load-ms', 'WALK_REVIEW_MAX_MOBILE_LOAD_MS', 8000),
+  interaction_fps_min: numericOption('min-walk-fps', 'WALK_REVIEW_MIN_FPS', 30),
+  enforce: option('enforce-thresholds', process.env.WALK_REVIEW_ENFORCE_THRESHOLDS || '0') === '1',
 };
 
 const playwrightPath = process.env.PLAYWRIGHT_PATH || '/root/pw/node_modules/playwright';
@@ -1274,249 +1306,1024 @@ async function runReducedMotion(browser, shots) {
   };
 }
 
+// ---- Walkthrough page review (ticket 05) ---------------------------------
+// Real-browser evidence for the second offline entry. Unlike the headless DOM
+// seam in verify-walkthrough.js these checks run the page with a real GPU
+// context and commit screenshots + a report beside the showcase evidence.
+const WALK_SPOTS = ['gate', 'plaza', 'library', 'teaching', 'dorms', 'gym', 'track'];
+const WALK_SPOT_NAMES = ['北门', '扇形广场', '图书馆', '教学楼群', '宿舍群', '体育馆 / 泳池', '田径场'];
+
+function makeWalkBucket() {
+  return {
+    page_errors: [], console_errors: [], external_requests: [], failed_requests: [],
+    glb_requests: [], manifest_requests: [],
+  };
+}
+
+function attachWalkDiagnostics(page, bucket) {
+  page.on('pageerror', (err) => bucket.page_errors.push(String((err && err.message) || err)));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') bucket.console_errors.push(msg.text());
+  });
+  page.on('request', (request) => {
+    const url = request.url();
+    if (!localUrl(url)) bucket.external_requests.push(url);
+    if (/gzwpc-walk\.compressed\.glb(\?|$)/.test(url)) bucket.glb_requests.push(url);
+    if (/walkthrough-collision\.json(\?|$)/.test(url)) bucket.manifest_requests.push(url);
+  });
+  page.on('websocket', (ws) => {
+    if (!localUrl(ws.url())) bucket.external_requests.push(ws.url());
+  });
+  page.on('requestfailed', (request) => {
+    const failure = request.failure();
+    bucket.failed_requests.push(`${request.url()} :: ${failure ? failure.errorText : 'failed'}`);
+  });
+}
+
+async function openWalkReviewPage(browser, {
+  viewport = { width: 1440, height: 900 },
+  touch = false,
+  reducedMotion = null,
+  query = '',
+  initScripts = [],
+} = {}) {
+  const bucket = makeWalkBucket();
+  const options = { viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch };
+  if (reducedMotion) options.reducedMotion = reducedMotion;
+  const context = await browser.newContext(options);
+  const page = await context.newPage();
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(60000);
+  attachWalkDiagnostics(page, bucket);
+  await page.addInitScript(installRuntimeProbe);
+  for (const script of initScripts) await page.addInitScript(script);
+  const startedAt = Date.now();
+  await page.goto(pathToFileURL(walkthroughPath).href + query, { waitUntil: 'load', timeout: 60000 });
+  let ready = false;
+  try {
+    await page.waitForFunction(
+      () => document.getElementById('walk-view')?.dataset.walkReady === 'true',
+      { timeout: 30000 },
+    );
+    ready = true;
+  } catch (err) {
+    ready = false;
+  }
+  const readyMs = Date.now() - startedAt;
+  // The loading overlay fades out with a 0.45 s visibility transition; while it
+  // is still hit-testable it would swallow the first touch (joystick).
+  await page.waitForFunction(() => {
+    const el = document.getElementById('walk-loading');
+    return !el || getComputedStyle(el).visibility === 'hidden';
+  }, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(150);
+  return { context, page, bucket, ready, readyMs };
+}
+
+async function walkState(page) {
+  return page.evaluate(() => {
+    const api = window.walkthroughApi;
+    const stats = api && typeof api.getRuntimeStats === 'function' ? api.getRuntimeStats() : null;
+    const view = document.getElementById('walk-view');
+    const loading = document.getElementById('walk-loading');
+    const probe = window.__runtimeProbe || null;
+    return {
+      ready: !!view && view.dataset.walkReady === 'true',
+      mode: view ? view.dataset.viewerMode : '',
+      lighting: view ? view.dataset.lightingPreset : '',
+      loading_done: !!loading && loading.classList.contains('done'),
+      stats,
+      walk: (stats && stats.walk) || {},
+      camera: (stats && stats.camera) || {},
+      frames: stats ? stats.framesRendered : null,
+      probe: probe ? { scheduled: probe.rafScheduled, fired: probe.rafFired, offscreen: probe.offscreenBinds } : null,
+      label: (document.getElementById('walk-lighting-name')?.textContent || '').trim(),
+    };
+  });
+}
+
+async function walkShot(page, name, shots) {
+  const file = path.join(outDir, name);
+  await page.locator('#walk-stage').screenshot({ path: file });
+  const bytes = fs.existsSync(file) ? fs.statSync(file).size : 0;
+  shots.push({ name, bytes });
+  return { file, bytes };
+}
+
+async function runWalkthroughReview(browser, shots) {
+  const out = {};
+  const buckets = {};
+
+  // 1. Entry: the showcase head links to the walkthrough and stays in the tab.
+  {
+    const bucket = makeWalkBucket();
+    buckets.entry = bucket;
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    page.setDefaultTimeout(20000);
+    attachWalkDiagnostics(page, bucket);
+    await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href, { waitUntil: 'load', timeout: 60000 });
+    const entry = await page.evaluate(() => {
+      const link = document.querySelector('a[href="walkthrough.html"]');
+      return link ? {
+        text: (link.textContent || '').replace(/\s+/g, '').trim(),
+        label: link.getAttribute('aria-label') || '',
+        target: link.getAttribute('target') || '',
+        visible: link.getBoundingClientRect().width > 0 && link.getBoundingClientRect().height > 0,
+      } : null;
+    });
+    const pagesBefore = context.pages().length;
+    let navigated = false;
+    let ready = false;
+    let entryReadyMs = null;
+    try {
+      if (entry) {
+        const startedAt = Date.now();
+        await page.click('a[href="walkthrough.html"]');
+        await page.waitForURL(/walkthrough\.html(\?|$)/, { timeout: 30000 });
+        navigated = true;
+        await page.waitForFunction(
+          () => document.getElementById('walk-view')?.dataset.walkReady === 'true',
+          { timeout: 30000 },
+        );
+        ready = true;
+        entryReadyMs = Date.now() - startedAt;
+      }
+    } catch (err) {
+      navigated = navigated || /walkthrough\.html/.test(page.url());
+    }
+    const sameTab = context.pages().length === pagesBefore;
+    walkCheck('walkthrough-entry',
+      !!entry && entry.visible && entry.target === '' && entry.text.includes('第一人称')
+        && navigated && ready && sameTab,
+      entry
+        ? `head link "${entry.text}" (aria-label=${entry.label ? 'yes' : 'no'}, target=${entry.target || 'same tab'}); `
+          + `click -> ${page.url().replace(/^file:\/\/\/.*\//, '')} in ${sameTab ? 'same tab' : 'new tab'}, `
+          + `walk ready in ${entryReadyMs == null ? 'n/a' : `${entryReadyMs} ms`}`
+        : 'index.html has no a[href="walkthrough.html"]');
+    out.entry = { ...entry, navigated, ready, sameTab, entry_ready_ms: entryReadyMs, url: page.url() };
+    await context.close();
+  }
+
+  // 2. Desktop: spawn, eye height, HUD, lighting, keyboard, collision, reset, back.
+  const desktop = await openWalkReviewPage(browser, {});
+  try {
+    const loadTiming = await collectLoadTiming(desktop.page, desktop.readyMs);
+    const info = await desktop.page.evaluate(() => {
+      const canvas = document.querySelector('#walk-view canvas');
+      const gl = canvas ? (canvas.getContext('webgl2') || canvas.getContext('webgl')) : null;
+      let renderer = '';
+      if (gl) {
+        const ext = gl.getExtension('WEBGL_debug_renderer_info');
+        if (ext) renderer = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '';
+      }
+      let config = null;
+      try { config = JSON.parse(document.getElementById('walkthrough-config').textContent); } catch (err) { config = null; }
+      return {
+        title: document.title,
+        canvas: canvas ? { width: canvas.width, height: canvas.height } : null,
+        webgl: !!gl,
+        renderer,
+        config,
+      };
+    });
+    walkCheck('walkthrough-load', true, 'file:// walkthrough.html loaded');
+    walkCheck('walkthrough-webgl-ready',
+      desktop.ready && info.webgl && !!info.canvas,
+      `ready=${desktop.ready}, canvas=${info.canvas ? `${info.canvas.width}x${info.canvas.height}` : 'none'}, `
+        + `renderer=${info.renderer || 'n/a'}, file:// ready in ${desktop.readyMs} ms`);
+
+    const config = info.config || {};
+    const first = await walkState(desktop.page);
+    const pos = first.camera.position || [];
+    const expectedY = Number(config.groundY) + Number(config.eyeHeight);
+    walkCheck('walkthrough-eye-height',
+      first.stats && first.stats.mode === 'walk' && Number(first.walk.eyeHeight) === 1.6
+        && pos.length === 3 && Math.abs(Number(pos[1]) - expectedY) < 0.02,
+      `mode=${first.stats ? first.stats.mode : 'n/a'}, eyeHeight=${first.walk.eyeHeight} m, `
+        + `camera y=${pos[1]}, expected ${expectedY.toFixed(2)} m`);
+
+    const spawn = config.spawn || {};
+    const dir = first.camera.direction || [];
+    walkCheck('walkthrough-start-gate',
+      pos.length === 3 && Math.abs(Number(pos[0]) - Number(spawn.x)) < 0.02
+        && Math.abs(Number(pos[2]) - Number(spawn.z)) < 0.02
+        && dir.length === 3 && Number(dir[2]) > 0.98 && first.camera.target === null,
+      `camera=(${pos[0]}, ${pos[1]}, ${pos[2]}) vs gate spawn (${spawn.x}, ${spawn.z}), `
+        + `direction=(${dir.join(', ')}), orbit target=${JSON.stringify(first.camera.target)}`);
+
+    const collision = first.walk.collision || {};
+    walkCheck('walkthrough-collision-manifest',
+      desktop.bucket.manifest_requests.length === 1 && collision.available === true
+        && Number(collision.boxes) > 190,
+      `${desktop.bucket.manifest_requests.length} local manifest request, available=${collision.available}, `
+        + `boxes=${collision.boxes}, radius=${collision.radius} m, height=${collision.height} m, source=${collision.source || 'n/a'}`);
+
+    const hud = await desktop.page.evaluate(() => {
+      const spots = [...document.querySelectorAll('#walk-hotspots .walk-spot')];
+      const panel = document.getElementById('walk-panel');
+      const crosshair = document.getElementById('walk-crosshair');
+      const hint = document.getElementById('walk-hint');
+      const back = document.querySelector('a[href="index.html"]');
+      const text = document.body.innerText || '';
+      const absent = (selector) => !document.querySelector(selector);
+      return {
+        spots: spots.map((b) => ({
+          key: b.dataset.landmark || '',
+          label: b.getAttribute('aria-label') || '',
+          pressed: b.getAttribute('aria-pressed') || '',
+          controls: b.getAttribute('aria-controls') || '',
+        })),
+        crosshair: !!crosshair && crosshair.getAttribute('aria-hidden') === 'true',
+        hint: (hint?.textContent || '').replace(/\s+/g, ' ').trim(),
+        hint_visible: !!hint && !hint.hidden,
+        panel: panel ? { hidden: panel.hidden, live: panel.getAttribute('aria-live'), atomic: panel.getAttribute('aria-atomic'), role: panel.getAttribute('role') } : null,
+        lighting: !!document.getElementById('walk-lighting'),
+        lighting_label: (document.getElementById('walk-lighting')?.getAttribute('aria-label') || '').trim(),
+        reset: !!document.getElementById('walk-reset'),
+        back: back ? { href: back.getAttribute('href'), target: back.getAttribute('target') || '', text: (back.textContent || '').replace(/\s+/g, '').trim() } : null,
+        disclaimer: text.includes('示意 · 非测绘'),
+        no_gallery: absent('.gallery-grid'),
+        no_minimap: absent('[class*="minimap"]') && absent('[class*="compass"]') && absent('[class*="fps"]'),
+        stage: !!document.getElementById('walk-stage'),
+      };
+    });
+    const hudProblems = [];
+    if (hud.spots.length !== WALK_SPOTS.length) hudProblems.push(`spots ${hud.spots.length}/${WALK_SPOTS.length}`);
+    if (hud.spots.some((s, i) => s.key !== WALK_SPOTS[i] || s.label !== WALK_SPOT_NAMES[i]
+      || s.pressed !== 'false' || s.controls !== 'walk-panel')) hudProblems.push('spot keys/labels/aria-pressed');
+    if (!hud.crosshair) hudProblems.push('crosshair');
+    if (!hud.hint_visible || !/WASD/.test(hud.hint)) hudProblems.push('control hint');
+    if (!hud.panel || !hud.panel.hidden || hud.panel.live !== 'polite' || hud.panel.atomic !== 'true' || hud.panel.role !== 'region') {
+      hudProblems.push('panel region/aria-live');
+    }
+    if (!hud.lighting || !hud.lighting_label.includes('当前白天')) hudProblems.push('lighting button');
+    if (!hud.reset) hudProblems.push('reset button');
+    if (!hud.back || hud.back.href !== 'index.html' || hud.back.target !== '' || !hud.back.text.includes('返回展示页')) {
+      hudProblems.push('back link');
+    }
+    if (!hud.disclaimer) hudProblems.push('示意 · 非测绘');
+    if (!hud.no_gallery || !hud.no_minimap) hudProblems.push('unexpected gallery/minimap/compass/fps panel');
+    walkCheck('walkthrough-hud', hudProblems.length === 0,
+      hudProblems.length === 0
+        ? `crosshair + hint, ${hud.spots.length} bottom hotspots with aria-pressed, panel aria-live, `
+          + `lighting/reset buttons, same-tab back link, 示意 · 非测绘, no gallery/minimap/compass/fps`
+        : hudProblems.join('; '));
+
+    const defaultShot = await walkShot(desktop.page, 'walkthrough-desktop-day.png', shots);
+    walkCheck('walkthrough-render-nonblank', defaultShot.bytes > 20000,
+      `walk-stage screenshot ${defaultShot.bytes} bytes`);
+
+    // Three lighting presets: cycle by button, then by the L key. Presets only
+    // change light colours/intensities/exposure; the GLB must load once.
+    const samples = [first];
+    const presetShots = [];
+    const presetShotNames = ['walkthrough-desktop-dusk.png', 'walkthrough-desktop-night.png', null];
+    for (let i = 0; i < 3; i += 1) {
+      await desktop.page.click('#walk-lighting');
+      await desktop.page.waitForTimeout(200);
+      samples.push(await walkState(desktop.page));
+      if (presetShotNames[i]) presetShots.push(await walkShot(desktop.page, presetShotNames[i], shots));
+    }
+    const cycle = samples.slice(0, 4).map((s) => s.lighting);
+    const order = (first.stats && first.stats.lighting && first.stats.lighting.order) || ['day', 'dusk', 'night'];
+    walkCheck('walkthrough-lighting-cycle',
+      cycle.join(',') === [order[0], order[1], order[2], order[0]].join(',')
+        && samples.slice(0, 3).every((s) => s.stats && s.stats.lighting.preset === s.lighting),
+      `cycle ${cycle.join(' -> ')}, dataset follows preset, labels ${samples.slice(0, 3).map((s) => s.label).join('/')}`);
+
+    const presets = samples.slice(0, 3).map((s) => (s.stats && s.stats.lighting) || {});
+    const exposures = presets.map((p) => Number(p.exposure));
+    const keys = presets.map((p) => Number(p.presets && p.presets[p.preset] && p.presets[p.preset].keyIntensity));
+    walkCheck('walkthrough-lighting-distinct',
+      new Set(exposures.map((v) => v.toFixed(3))).size === 3
+        && new Set(keys.map((v) => v.toFixed(3))).size === 3
+        && exposures.every((v) => Number.isFinite(v) && v > 0.5)
+        && keys.every((v) => Number.isFinite(v) && v > 0.3)
+        && samples.slice(0, 3).map((s) => s.label).join(',') === '白天,黄昏,夜晚',
+      `exposure ${exposures.map((v) => v.toFixed(2)).join('/')}, key ${keys.map((v) => v.toFixed(2)).join('/')}, `
+        + `labels ${samples.slice(0, 3).map((s) => s.label).join('/')}`);
+
+    const distinctShots = [defaultShot, ...presetShots];
+    const visualProblems = [];
+    for (let i = 0; i < distinctShots.length; i += 1) {
+      if (distinctShots[i].bytes <= 20000) visualProblems.push(`${path.basename(distinctShots[i].file)} blank`);
+      for (let j = i + 1; j < distinctShots.length; j += 1) {
+        if (fs.readFileSync(distinctShots[i].file).equals(fs.readFileSync(distinctShots[j].file))) {
+          visualProblems.push(`${path.basename(distinctShots[i].file)} == ${path.basename(distinctShots[j].file)}`);
+        }
+      }
+    }
+    walkCheck('walkthrough-lighting-visuals', visualProblems.length === 0,
+      visualProblems.length === 0
+        ? `day/dusk/night screenshots are non-blank and pairwise different (${distinctShots.map((s) => s.bytes).join('/')} bytes)`
+        : visualProblems.join('; '));
+
+    const keyStart = await walkState(desktop.page);
+    await desktop.page.keyboard.press('KeyL');
+    await desktop.page.waitForTimeout(200);
+    const keyAfter = await walkState(desktop.page);
+    walkCheck('walkthrough-lighting-key',
+      keyAfter.lighting !== keyStart.lighting && keyAfter.label !== keyStart.label,
+      `L key: ${keyStart.lighting}/${keyStart.label} -> ${keyAfter.lighting}/${keyAfter.label}`);
+
+    walkCheck('walkthrough-lighting-no-reload',
+      desktop.bucket.glb_requests.length === 1 && desktop.bucket.external_requests.length === 0,
+      `${desktop.bucket.glb_requests.length} baked-GLB request(s), ${desktop.bucket.external_requests.length} external `
+        + 'request(s) across button + key preset switches');
+
+    // Keyboard walk + interaction frame rate measured while walking forward.
+    const walkStart = await walkState(desktop.page);
+    const walkStartedAt = Date.now();
+    await desktop.page.keyboard.down('KeyW');
+    await desktop.page.waitForTimeout(1000);
+    const walkMid = await walkState(desktop.page);
+    await desktop.page.keyboard.up('KeyW');
+    const walkMs = Math.max(1, Date.now() - walkStartedAt);
+    const walkFrames = walkMid.frames - walkStart.frames;
+    const walkFps = Number((walkFrames / (walkMs / 1000)).toFixed(2));
+    const walkedZ = Number(walkMid.camera.position[2]) - Number(walkStart.camera.position[2]);
+    walkCheck('walkthrough-keyboard-forward',
+      Number.isFinite(walkedZ) && walkedZ > 1.0 && walkFps > 0,
+      `W held ${walkMs} ms: z ${Number(walkStart.camera.position[2]).toFixed(2)} -> `
+        + `${Number(walkMid.camera.position[2]).toFixed(2)} (delta ${walkedZ.toFixed(2)} m), `
+        + `${walkFrames} frames (${walkFps} fps)`);
+
+    const beforeStrafe = (await walkState(desktop.page)).camera.position;
+    await desktop.page.keyboard.down('KeyD');
+    await desktop.page.waitForTimeout(600);
+    await desktop.page.keyboard.up('KeyD');
+    await desktop.page.waitForTimeout(120);
+    const afterStrafe = (await walkState(desktop.page)).camera.position;
+    const strafe = Math.abs(Number(afterStrafe[0]) - Number(beforeStrafe[0]));
+    walkCheck('walkthrough-keyboard-strafe',
+      Number.isFinite(strafe) && strafe > 0.6,
+      `D held 600 ms: x ${Number(beforeStrafe[0]).toFixed(2)} -> ${Number(afterStrafe[0]).toFixed(2)} (delta ${strafe.toFixed(2)} m)`);
+
+    const box = await desktop.page.locator('#walk-view canvas').boundingBox();
+    const beforeLook = await walkState(desktop.page);
+    if (box) {
+      await desktop.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await desktop.page.mouse.down();
+      await desktop.page.mouse.move(box.x + box.width / 2 + 220, box.y + box.height / 2 + 40, { steps: 12 });
+      await desktop.page.mouse.up();
+      await desktop.page.waitForTimeout(150);
+    }
+    const afterLook = await walkState(desktop.page);
+    let yawDelta = (Number(afterLook.walk.headingDeg) - Number(beforeLook.walk.headingDeg)) % 360;
+    if (yawDelta > 180) yawDelta -= 360;
+    if (yawDelta < -180) yawDelta += 360;
+    walkCheck('walkthrough-mouse-look',
+      Math.abs(yawDelta) > 10 && box !== null,
+      `drag look: yaw ${Number(beforeLook.walk.headingDeg).toFixed(1)} -> `
+        + `${Number(afterLook.walk.headingDeg).toFixed(1)} deg (delta ${yawDelta.toFixed(1)}), canvas drag ${box ? 'ok' : 'missing'}`);
+
+    // Reset returns to the north gate and facing the axis.
+    await desktop.page.click('#walk-reset');
+    await desktop.page.waitForTimeout(200);
+    const reset = await walkState(desktop.page);
+    const resetPos = reset.camera.position || [];
+    walkCheck('walkthrough-reset-north-gate',
+      Math.abs(Number(resetPos[0]) - Number(spawn.x)) < 0.02
+        && Math.abs(Number(resetPos[2]) - Number(spawn.z)) < 0.02
+        && Math.abs(Number(reset.walk.headingDeg) - Number(config.yawDeg)) < 0.5,
+      `reset: (${Number(resetPos[0]).toFixed(1)}, ${Number(resetPos[2]).toFixed(1)}) vs gate `
+        + `(${spawn.x}, ${spawn.z}), yaw ${Number(reset.walk.headingDeg).toFixed(1)} deg`);
+
+    // HUD hotspots: click each, then Enter/Space/Escape keyboard control.
+    const spotAudit = [];
+    for (let i = 0; i < WALK_SPOTS.length; i += 1) {
+      const key = WALK_SPOTS[i];
+      await desktop.page.locator(`#walk-hotspots .walk-spot[data-landmark="${key}"]`).click();
+      await desktop.page.waitForTimeout(90);
+      spotAudit.push(await desktop.page.evaluate((k) => ({
+        key: k,
+        index: (document.getElementById('walk-panel-index')?.textContent || '').trim(),
+        name: (document.getElementById('walk-panel-name')?.textContent || '').trim(),
+        hidden: document.getElementById('walk-panel')?.hidden,
+        pressed: document.querySelectorAll(`#walk-hotspots .walk-spot[aria-pressed="true"]`).length,
+        active: document.querySelector(`#walk-hotspots .walk-spot[data-landmark="${k}"]`)?.getAttribute('aria-pressed'),
+      }), key));
+    }
+    const spotProblems = spotAudit.filter((item, i) => (
+      item.index !== `SPOT ${String(i + 1).padStart(2, '0')} / 07`
+      || !item.name || item.hidden !== false || item.pressed !== 1 || item.active !== 'true'
+    ));
+    walkCheck('walkthrough-hotspots',
+      spotAudit.length === WALK_SPOTS.length && spotProblems.length === 0,
+      spotProblems.length === 0
+        ? `${spotAudit.length} bottom hotspots each open its panel (SPOT 01-07, one aria-pressed)`
+        : spotProblems.map((item) => `${item.key}:${item.index}/${item.name}/${item.hidden}/${item.pressed}`).join('; '));
+
+    const panelShot = await walkShot(desktop.page, 'walkthrough-desktop-panel.png', shots);
+    await desktop.page.keyboard.press('Escape');
+    await desktop.page.waitForTimeout(150);
+    const keyboardAudit = await desktop.page.evaluate(() => {
+      const panel = document.getElementById('walk-panel');
+      const focusables = ['#walk-lighting', '#walk-reset', '.walk-spot', 'a[href="index.html"]'];
+      return {
+        panelHidden: panel.hidden,
+        pressed: document.querySelectorAll('#walk-hotspots .walk-spot[aria-pressed="true"]').length,
+        active: document.activeElement ? (document.activeElement.getAttribute('aria-label') || document.activeElement.textContent || '').trim().slice(0, 24) : '',
+        focusable: focusables.every((selector) => {
+          const el = document.querySelector(selector);
+          return !!el && el.tabIndex >= 0 && !el.disabled;
+        }),
+        lightingTabindex: document.getElementById('walk-lighting')?.tabIndex,
+        resetTabindex: document.getElementById('walk-reset')?.tabIndex,
+      };
+    });
+    walkCheck('walkthrough-keyboard-controls',
+      keyboardAudit.panelHidden && keyboardAudit.pressed === 0 && keyboardAudit.focusable
+        && panelShot.bytes > 20000,
+      `Esc closed the panel and returned focus to "${keyboardAudit.active}"; `
+        + `lighting/reset/hotspots/back are tabbable (${keyboardAudit.lightingTabindex}/${keyboardAudit.resetTabindex})`);
+
+    // Back link: same tab, lands on the showcase page.
+    let backOk = false;
+    let backDetail = '';
+    try {
+      await desktop.page.click('a[href="index.html"]');
+      await desktop.page.waitForURL(/index\.html(\?|$)/, { timeout: 30000 });
+      await desktop.page.waitForSelector('#stage', { timeout: 30000 });
+      backOk = true;
+      backDetail = `back link -> ${desktop.page.url().replace(/^file:\/\/\/.*\//, '')} (same tab, #stage present)`;
+    } catch (err) {
+      backDetail = `back link failed: ${String((err && err.message) || err).slice(0, 160)}`;
+    }
+    walkCheck('walkthrough-back-link', backOk, backDetail);
+
+    walkCheck('walkthrough-no-external-requests', desktop.bucket.external_requests.length === 0,
+      desktop.bucket.external_requests.length ? desktop.bucket.external_requests.slice(0, 4).join(', ') : 'only file:/data:/blob: requests');
+    walkCheck('walkthrough-no-page-errors', desktop.bucket.page_errors.length === 0,
+      desktop.bucket.page_errors.length ? desktop.bucket.page_errors.slice(0, 3).join(' | ') : '0 unhandled page errors');
+    walkCheck('walkthrough-no-console-errors', desktop.bucket.console_errors.length === 0,
+      desktop.bucket.console_errors.length ? desktop.bucket.console_errors.slice(0, 3).join(' | ') : '0 console errors');
+    walkCheck('walkthrough-no-failed-requests', desktop.bucket.failed_requests.length === 0,
+      desktop.bucket.failed_requests.length ? desktop.bucket.failed_requests.slice(0, 3).join(' | ') : '0 failed requests');
+
+    out.desktop = {
+      info,
+      load_timing: loadTiming,
+      performance: {
+        load_ms: loadTiming.load_event_ms,
+        walk_ready_ms: desktop.readyMs,
+        interaction_ms: walkMs,
+        interaction_frames: walkFrames,
+        interaction_fps: walkFps,
+      },
+      walk: {
+        eye_height_m: first.walk.eyeHeight,
+        spawn: [Number(spawn.x), Number(spawn.z)],
+        yaw_deg: Number(config.yawDeg),
+        collision: {
+          boxes: collision.boxes, radius: collision.radius, height: collision.height, source: collision.source,
+        },
+      },
+      lighting: { cycle, exposures, key_intensity: keys, labels: samples.slice(0, 3).map((s) => s.label) },
+      bucket: desktop.bucket,
+    };
+    buckets.desktop = desktop.bucket;
+  } finally {
+    await desktop.context.close();
+  }
+
+  // 3. Collision probe: walk straight into hall_body from a deep link.
+  {
+    const probe = await openWalkReviewPage(browser, { query: '?spawn=104,-190&yaw=0' });
+    try {
+      const before = await walkState(probe.page);
+      await probe.page.keyboard.down('KeyW');
+      await probe.page.waitForTimeout(3000);
+      await probe.page.keyboard.up('KeyW');
+      await probe.page.waitForTimeout(150);
+      const after = await walkState(probe.page);
+      const z = Number(after.camera.position[2]);
+      const blocked = Number((after.walk.collision || {}).blocked);
+      const inside = Number((after.walk.collision || {}).inside);
+      const shot = await walkShot(probe.page, 'walkthrough-desktop-collision.png', shots);
+      walkCheck('walkthrough-collision-blocks',
+        Number.isFinite(z) && z > -196.15 && z < -195.0 && blocked > 0 && inside === 0 && shot.bytes > 20000,
+        `walk into hall_body from (104, -190): z ${Number(before.camera.position[2]).toFixed(2)} -> ${z.toFixed(2)} `
+          + `(wall at -196.40), blocked ${blocked} contact(s), inside=${inside}`);
+      out.collision = { from_z: Number(before.camera.position[2]), to_z: z, blocked, inside, hit: after.walk.collision.hit };
+      buckets.collision = probe.bucket;
+    } finally {
+      await probe.context.close();
+    }
+  }
+
+  // 4. Mobile: left joystick walks, right-half drag looks.
+  {
+    const mobile = await openWalkReviewPage(browser, { viewport: { width: 390, height: 844 }, touch: true });
+    try {
+      const mobileLoad = await collectLoadTiming(mobile.page, mobile.readyMs);
+      const before = await walkState(mobile.page);
+      const cdp = await mobile.page.context().newCDPSession(mobile.page);
+      const rect = await mobile.page.evaluate(() => {
+        const r = document.querySelector('#walk-view canvas').getBoundingClientRect();
+        const joy = document.querySelector('.walk-joystick');
+        const jr = joy ? joy.getBoundingClientRect() : null;
+        return {
+          left: r.left, top: r.top, width: r.width, height: r.height,
+          joy: jr && jr.width ? { x: jr.left + jr.width / 2, y: jr.top + jr.height / 2 } : null,
+        };
+      });
+      const pt = (x, y, id = 1) => ({ x: Math.round(x), y: Math.round(y), id, radiusX: 4, radiusY: 4, force: 1 });
+      const joyX = rect.joy ? rect.joy.x : rect.left + 144;
+      const joyY = rect.joy ? rect.joy.y : rect.top + rect.height - 144;
+      try {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(joyX, joyY)] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt(joyX, joyY - 70)] });
+        await mobile.page.waitForTimeout(900);
+        const moved = await walkState(mobile.page);
+        const joystick = (moved.walk.input || {}).joystick || {};
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        const walked = Number(moved.camera.position[2]) - Number(before.camera.position[2]);
+        walkCheck('walkthrough-mobile-joystick',
+          Number.isFinite(walked) && walked > 1.0 && joystick.active === true && Number(joystick.y) > 0.9,
+          `left joystick 900 ms: z delta ${walked.toFixed(2)} m forward, `
+            + `joystick=${joystick.active ? 'active' : 'idle'} (${Number(joystick.x || 0).toFixed(2)}, ${Number(joystick.y || 0).toFixed(2)})`);
+
+        const lookBefore = await walkState(mobile.page);
+        const lookX = rect.left + rect.width * 0.75;
+        const lookY = rect.top + rect.height * 0.5;
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(lookX, lookY)] });
+        for (let step = 1; step <= 8; step += 1) {
+          await cdp.send('Input.dispatchTouchEvent', {
+            type: 'touchMove',
+            touchPoints: [pt(lookX - step * 18, lookY)],
+          });
+          await mobile.page.waitForTimeout(16);
+        }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await mobile.page.waitForTimeout(150);
+        const lookAfter = await walkState(mobile.page);
+        let lookYaw = (Number(lookAfter.walk.headingDeg) - Number(lookBefore.walk.headingDeg)) % 360;
+        if (lookYaw > 180) lookYaw -= 360;
+        if (lookYaw < -180) lookYaw += 360;
+        walkCheck('walkthrough-mobile-look',
+          Math.abs(lookYaw) > 10,
+          `right-half drag: yaw ${Number(lookBefore.walk.headingDeg).toFixed(1)} -> `
+            + `${Number(lookAfter.walk.headingDeg).toFixed(1)} deg (delta ${lookYaw.toFixed(1)})`);
+      } finally {
+        await cdp.detach().catch(() => {});
+      }
+      const shot = await walkShot(mobile.page, 'walkthrough-mobile-390x844.png', shots);
+      const mobileProblems = [];
+      if (mobile.bucket.page_errors.length) mobileProblems.push('page_errors');
+      if (mobile.bucket.console_errors.length) mobileProblems.push('console_errors');
+      if (mobile.bucket.external_requests.length) mobileProblems.push('external_requests');
+      if (mobile.bucket.manifest_requests.length !== 1) mobileProblems.push('manifest requests');
+      if (mobile.bucket.glb_requests.length !== 1) mobileProblems.push('baked-GLB requests');
+      if (shot.bytes <= 20000) mobileProblems.push('blank screenshot');
+      walkCheck('walkthrough-mobile-offline', mobileProblems.length === 0,
+        mobileProblems.length === 0
+          ? 'mobile context: one local GLB + one local manifest request, no external requests or errors'
+          : mobileProblems.join(', '));
+      out.mobile = {
+        load_timing: mobileLoad,
+        performance: { load_ms: mobileLoad.load_event_ms, walk_ready_ms: mobile.readyMs },
+        bucket: mobile.bucket,
+      };
+      buckets.mobile = mobile.bucket;
+    } finally {
+      await mobile.context.close();
+    }
+  }
+
+  // 5. Reduced motion: HUD transitions off, viewer follows the media query.
+  {
+    const opened = await openWalkReviewPage(browser, { reducedMotion: 'reduce' });
+    try {
+      const reduced = await opened.page.evaluate(() => {
+        const view = document.getElementById('walk-view');
+        const stats = window.walkthroughApi ? window.walkthroughApi.getRuntimeStats() : null;
+        const durations = ['#walk-hotspots button', '#walk-lighting', '#walk-panel', '#walk-reset']
+          .map((selector) => {
+            const el = document.querySelector(selector);
+            return el ? getComputedStyle(el).transitionDuration : '';
+          });
+        const crosshair = document.getElementById('walk-crosshair');
+        return {
+          matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          dataset: view ? view.dataset.reducedMotion : '',
+          stats: stats ? stats.reducedMotion : null,
+          durations,
+          crosshairAnimation: crosshair ? getComputedStyle(crosshair).animationName : '',
+        };
+      });
+      await opened.page.emulateMedia({ reducedMotion: 'no-preference' });
+      await opened.page.waitForTimeout(150);
+      const live = await opened.page.evaluate(() => {
+        const view = document.getElementById('walk-view');
+        const stats = window.walkthroughApi ? window.walkthroughApi.getRuntimeStats() : null;
+        return {
+          matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          dataset: view ? view.dataset.reducedMotion : '',
+          stats: stats ? stats.reducedMotion : null,
+        };
+      });
+      const noTransitions = reduced.durations.every((value) => value === '0s' || value === '');
+      walkCheck('walkthrough-reduced-motion',
+        reduced.matches && reduced.dataset === 'true' && reduced.stats === true && noTransitions
+          && live.matches === false && live.dataset === 'false' && live.stats === false,
+        `reduce: dataset=${reduced.dataset}, stats=${reduced.stats}, HUD transitions=${reduced.durations.join('/')}; `
+          + `live change -> dataset=${live.dataset}, stats=${live.stats}`);
+      out.reducedMotion = { ...reduced, live };
+      buckets.reducedMotion = opened.bucket;
+    } finally {
+      await opened.context.close();
+    }
+  }
+
+  // 6. No-WebGL fallback: a clear message, no canvas, no page errors.
+  {
+    const opened = await openWalkReviewPage(browser, {
+      initScripts: [() => {
+        const original = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          if (typeof type === 'string' && type.toLowerCase().includes('webgl')) return null;
+          return original.call(this, type, ...args);
+        };
+      }],
+    });
+    try {
+      await opened.page.waitForFunction(() => {
+        const el = document.getElementById('walk-loading');
+        return !!el && /失败|未载入|WebGL/.test(el.textContent || '');
+      }, { timeout: 15000 }).catch(() => {});
+      const fallback = await opened.page.evaluate(() => ({
+        message: (document.getElementById('walk-loading')?.textContent || '').replace(/\s+/g, ' ').trim(),
+        done: !!document.getElementById('walk-loading')?.classList.contains('done'),
+        canvas: document.querySelectorAll('#walk-view canvas').length,
+      }));
+      const shot = await walkShot(opened.page, 'walkthrough-fallback-no-webgl.png', shots);
+      walkCheck('walkthrough-fallback-message',
+        !fallback.done && /WebGL/i.test(fallback.message) && fallback.canvas === 0 && shot.bytes > 10000,
+        `${fallback.message || 'no failure message'} (canvas=${fallback.canvas})`);
+      walkCheck('walkthrough-fallback-no-page-errors', opened.bucket.page_errors.length === 0,
+        opened.bucket.page_errors.length === 0 ? '0 unhandled page errors' : opened.bucket.page_errors.slice(0, 3).join(' | '));
+      out.fallback = fallback;
+      buckets.fallback = opened.bucket;
+    } finally {
+      await opened.context.close();
+    }
+  }
+
+  // 7. Recorded acceptance thresholds: file:// load and interaction frame rate.
+  const desktopPerf = out.desktop ? out.desktop.performance : {};
+  const mobilePerf = out.mobile ? out.mobile.performance : {};
+  const thresholdResults = {
+    desktop_load_ms: {
+      value: desktopPerf.load_ms,
+      threshold: walkThresholds.desktop_load_ms,
+      within: typeof desktopPerf.load_ms === 'number' && desktopPerf.load_ms <= walkThresholds.desktop_load_ms,
+    },
+    desktop_walk_ready_ms: {
+      value: desktopPerf.walk_ready_ms,
+      threshold: walkThresholds.desktop_load_ms,
+      within: typeof desktopPerf.walk_ready_ms === 'number' && desktopPerf.walk_ready_ms <= walkThresholds.desktop_load_ms,
+    },
+    mobile_load_ms: {
+      value: mobilePerf.load_ms,
+      threshold: walkThresholds.mobile_load_ms,
+      within: typeof mobilePerf.load_ms === 'number' && mobilePerf.load_ms <= walkThresholds.mobile_load_ms,
+    },
+    mobile_walk_ready_ms: {
+      value: mobilePerf.walk_ready_ms,
+      threshold: walkThresholds.mobile_load_ms,
+      within: typeof mobilePerf.walk_ready_ms === 'number' && mobilePerf.walk_ready_ms <= walkThresholds.mobile_load_ms,
+    },
+    interaction_fps: {
+      value: desktopPerf.interaction_fps,
+      threshold: walkThresholds.interaction_fps_min,
+      within: typeof desktopPerf.interaction_fps === 'number' && desktopPerf.interaction_fps >= walkThresholds.interaction_fps_min,
+    },
+  };
+  const perfPresent = Object.values(thresholdResults).every((item) => typeof item.value === 'number' && Number.isFinite(item.value));
+  const perfWithin = Object.values(thresholdResults).every((item) => item.within);
+  walkCheck('walkthrough-performance',
+    perfPresent && (!walkThresholds.enforce || perfWithin),
+    `desktop load=${desktopPerf.load_ms} ms / walk-ready=${desktopPerf.walk_ready_ms} ms (<=${walkThresholds.desktop_load_ms}), `
+      + `mobile load=${mobilePerf.load_ms} ms / walk-ready=${mobilePerf.walk_ready_ms} ms (<=${walkThresholds.mobile_load_ms}), `
+      + `interaction=${desktopPerf.interaction_fps} fps (>=${walkThresholds.interaction_fps_min}); `
+      + `thresholds ${walkThresholds.enforce ? 'enforced' : 'recorded/advisory'}, within=${perfWithin}`);
+  out.thresholds = walkThresholds;
+  out.threshold_results = thresholdResults;
+  out.performance = { desktop: desktopPerf, mobile: mobilePerf };
+
+  const diagProblems = [];
+  for (const [name, bucket] of Object.entries(buckets)) {
+    if (!bucket) continue;
+    if (bucket.page_errors.length) diagProblems.push(`${name} page_errors`);
+    // The no-WebGL context deliberately logs its own failure via console.error
+    // (the page's fallback message); every other context must stay clean.
+    if (name !== 'fallback' && bucket.console_errors.length) diagProblems.push(`${name} console_errors`);
+    if (bucket.external_requests.length) diagProblems.push(`${name} external_requests`);
+    if (bucket.failed_requests.length) diagProblems.push(`${name} failed_requests`);
+  }
+  out.diagnostics = Object.fromEntries(Object.entries(buckets).map(([name, bucket]) => [name, {
+    page_errors: bucket.page_errors.length,
+    console_errors: bucket.console_errors.length,
+    external_requests: bucket.external_requests.length,
+    failed_requests: bucket.failed_requests.length,
+  }]));
+  walkCheck('walkthrough-diagnostics', diagProblems.length === 0,
+    diagProblems.length === 0
+      ? `0 page/console/external/failed errors across ${Object.keys(buckets).length} walkthrough contexts`
+      : diagProblems.join('; '));
+  return out;
+}
+
 (async () => {
+  const walkOnly = walkMode && !bothMode;
   fs.mkdirSync(outDir, { recursive: true });
-  if (!fs.existsSync(pagePath)) {
+  if (!walkOnly && !fs.existsSync(pagePath)) {
     console.log(JSON.stringify({ ok: false, checks: [{ name: 'page', ok: false, detail: `not found: ${pagePath}` }] }, null, 2));
     process.exit(1);
   }
-  const embedded = embeddedGlbAudit();
-  check('embedded-glb-textures-signs', embedded.ok, embedded.detail);
-  const browser = await chromium.launch({ headless: true, args: chromiumLaunchArgs() });
+  if ((walkMode || bothMode) && !fs.existsSync(walkthroughPath)) {
+    console.log(JSON.stringify({
+      ok: false,
+      checks: [{ name: 'walkthrough-page', ok: false, detail: `not found: ${walkthroughPath}` }],
+    }, null, 2));
+    process.exit(1);
+  }
+  const browser = await chromium.launch({
+    headless: true,
+    // The walkthrough reads its sibling baked GLB with XHR over file://; the
+    // page itself stays offline and states the limitation when blocked.
+    args: chromiumLaunchArgs(walkMode || bothMode ? ['--allow-file-access-from-files'] : []),
+  });
   const shots = [];
+  const walkShots = [];
   const report = {
     page: reportPath(pagePath),
     outDir: reportPath(outDir),
     browserVersion: browser.version(),
-    embedded,
     checks,
   };
+  const walkReport = {
+    page: reportPath(walkthroughPath),
+    outDir: reportPath(outDir),
+    browserVersion: browser.version(),
+    checks: walkChecks,
+  };
   try {
-    report.desktop = await runDesktop(browser, shots);
-    report.mobile = await runMobile(browser, shots);
-    report.mobileDprCap = await runMobileDprCap(browser);
-    report.qualityOverride = await runQualityOverride(browser, shots);
-    report.contextLoss = await runContextLoss(browser, shots);
+    if (!walkOnly) {
+      report.embedded = embeddedGlbAudit();
+      check('embedded-glb-textures-signs', report.embedded.ok, report.embedded.detail);
+      report.desktop = await runDesktop(browser, shots);
+      report.mobile = await runMobile(browser, shots);
+      report.mobileDprCap = await runMobileDprCap(browser);
+      report.qualityOverride = await runQualityOverride(browser, shots);
+      report.contextLoss = await runContextLoss(browser, shots);
 
-    const accessibility = await runAccessibility(browser, shots);
-    const reducedMotion = await runReducedMotion(browser, shots);
-    report.accessibility = accessibility.a11y;
-    report.keyboard = accessibility.keyboardHotspots;
-    report.lightbox = accessibility.lightbox;
-    report.reducedMotion = reducedMotion;
-    report.touch = report.mobile.touch;
+      const accessibility = await runAccessibility(browser, shots);
+      const reducedMotion = await runReducedMotion(browser, shots);
+      report.accessibility = accessibility.a11y;
+      report.keyboard = accessibility.keyboardHotspots;
+      report.lightbox = accessibility.lightbox;
+      report.reducedMotion = reducedMotion;
+      report.touch = report.mobile.touch;
 
-    const a11y = accessibility.a11y;
-    const semanticsProblems = [];
-    if (!a11y.viewer || a11y.viewer.role !== 'region' || !a11y.viewer.label) {
-      semanticsProblems.push(`viewer role=${a11y.viewer ? a11y.viewer.role : 'missing'} label=${a11y.viewer ? !!a11y.viewer.label : false}`);
-    }
-    if (!a11y.viewer || a11y.viewer.describedby !== 'stage-hint') semanticsProblems.push('viewer describedby');
-    if (!a11y.canvas || a11y.canvas.role !== 'img' || !a11y.canvas.label) semanticsProblems.push('canvas role/label');
-    if (!a11y.layer || a11y.layer.role !== 'group' || !a11y.layer.label) semanticsProblems.push('hotspot layer group/label');
-    if (!a11y.panel || a11y.panel.live !== 'polite' || a11y.panel.atomic !== 'true') semanticsProblems.push('panel aria-live/atomic');
-    if (a11y.hotspots.length !== meta.hotspots) semanticsProblems.push(`hotspots ${a11y.hotspots.length}/${meta.hotspots}`);
-    if (!a11y.hotspots.every((b) => b.label && b.type === 'button' && (b.pressed === 'true' || b.pressed === 'false'))) {
-      semanticsProblems.push('hotspot names/states');
-    }
-    if (a11y.hotspots.filter((b) => b.pressed === 'true').length !== 1) semanticsProblems.push('one active hotspot');
-    if (!a11y.legend.length || !a11y.legend.every((b) => b.pressed === 'true' || b.pressed === 'false')) {
-      semanticsProblems.push('legend pressed states');
-    }
-    if (a11y.legend.filter((b) => b.pressed === 'true').length !== 1) semanticsProblems.push('one active legend');
-    if (a11y.shots.length !== meta.images) semanticsProblems.push(`shots ${a11y.shots.length}/${meta.images}`);
-    if (!a11y.shots.every((s) => s.tabindex === '0' && s.role === 'button'
-      && s.haspopup === 'dialog' && s.label.includes('放大查看'))) {
-      semanticsProblems.push('gallery figure roles/labels');
-    }
-    if (!a11y.dialog || a11y.dialog.role !== 'dialog' || a11y.dialog.modal !== 'true'
-      || !a11y.dialog.labelTargetExists || a11y.dialog.tabindex !== '-1') {
-      semanticsProblems.push('lightbox dialog semantics');
-    }
-    if (!a11y.close || !a11y.close.label || a11y.close.type !== 'button') semanticsProblems.push('lightbox close label');
-    check('desktop-a11y-semantics', semanticsProblems.length === 0,
-      semanticsProblems.length === 0
-        ? `viewer region/canvas/layer labels, ${a11y.hotspots.length} hotspots with aria-pressed, `
-          + `aria-live panel, ${a11y.shots.length} gallery buttons, dialog naming`
-        : semanticsProblems.join('; '));
+      const a11y = accessibility.a11y;
+      const semanticsProblems = [];
+      if (!a11y.viewer || a11y.viewer.role !== 'region' || !a11y.viewer.label) {
+        semanticsProblems.push(`viewer role=${a11y.viewer ? a11y.viewer.role : 'missing'} label=${a11y.viewer ? !!a11y.viewer.label : false}`);
+      }
+      if (!a11y.viewer || a11y.viewer.describedby !== 'stage-hint') semanticsProblems.push('viewer describedby');
+      if (!a11y.canvas || a11y.canvas.role !== 'img' || !a11y.canvas.label) semanticsProblems.push('canvas role/label');
+      if (!a11y.layer || a11y.layer.role !== 'group' || !a11y.layer.label) semanticsProblems.push('hotspot layer group/label');
+      if (!a11y.panel || a11y.panel.live !== 'polite' || a11y.panel.atomic !== 'true') semanticsProblems.push('panel aria-live/atomic');
+      if (a11y.hotspots.length !== meta.hotspots) semanticsProblems.push(`hotspots ${a11y.hotspots.length}/${meta.hotspots}`);
+      if (!a11y.hotspots.every((b) => b.label && b.type === 'button' && (b.pressed === 'true' || b.pressed === 'false'))) {
+        semanticsProblems.push('hotspot names/states');
+      }
+      if (a11y.hotspots.filter((b) => b.pressed === 'true').length !== 1) semanticsProblems.push('one active hotspot');
+      if (!a11y.legend.length || !a11y.legend.every((b) => b.pressed === 'true' || b.pressed === 'false')) {
+        semanticsProblems.push('legend pressed states');
+      }
+      if (a11y.legend.filter((b) => b.pressed === 'true').length !== 1) semanticsProblems.push('one active legend');
+      if (a11y.shots.length !== meta.images) semanticsProblems.push(`shots ${a11y.shots.length}/${meta.images}`);
+      if (!a11y.shots.every((s) => s.tabindex === '0' && s.role === 'button'
+        && s.haspopup === 'dialog' && s.label.includes('放大查看'))) {
+        semanticsProblems.push('gallery figure roles/labels');
+      }
+      if (!a11y.dialog || a11y.dialog.role !== 'dialog' || a11y.dialog.modal !== 'true'
+        || !a11y.dialog.labelTargetExists || a11y.dialog.tabindex !== '-1') {
+        semanticsProblems.push('lightbox dialog semantics');
+      }
+      if (!a11y.close || !a11y.close.label || a11y.close.type !== 'button') semanticsProblems.push('lightbox close label');
+      check('desktop-a11y-semantics', semanticsProblems.length === 0,
+        semanticsProblems.length === 0
+          ? `viewer region/canvas/layer labels, ${a11y.hotspots.length} hotspots with aria-pressed, `
+            + `aria-live panel, ${a11y.shots.length} gallery buttons, dialog naming`
+          : semanticsProblems.join('; '));
 
-    const kh = accessibility.keyboardHotspots;
-    const hotProblems = [];
-    const hotspotIndex = (key) => String(HOTSPOT_KEYS.indexOf(key) + 1).padStart(2, '0');
-    if (JSON.stringify(kh.tabOrder) !== JSON.stringify(kh.expectedTabOrder)) {
-      hotProblems.push(`tab order ${kh.tabOrder.join(',')}`);
-    }
-    if (!kh.enterLibrary.index.includes(hotspotIndex('library')) || !kh.enterLibrary.name.includes('图书馆')
-      || kh.enterLibrary.hotspotPressed !== 'true' || kh.enterLibrary.legendPressed !== 'true'
-      || kh.enterLibrary.panelLive !== 'polite') {
-      hotProblems.push('Enter library activation');
-    }
-    if (!kh.spaceTeaching.index.includes(hotspotIndex('teaching')) || !kh.spaceTeaching.name.includes('教学')
-      || kh.spaceTeaching.hotspotPressed !== 'true' || kh.spaceTeaching.legendPressed !== 'true') {
-      hotProblems.push('Space teaching activation');
-    }
-    check('desktop-keyboard-hotspots', hotProblems.length === 0,
-      hotProblems.length === 0
-        ? `Tab reaches ${kh.tabOrder.length} hotspots (${kh.tabOrder.join('>')}); `
-          + `Enter opens ${kh.enterLibrary.index}, Space opens ${kh.spaceTeaching.index}, `
-          + 'aria-pressed/legend synced'
-        : hotProblems.join('; '));
+      const kh = accessibility.keyboardHotspots;
+      const hotProblems = [];
+      const hotspotIndex = (key) => String(HOTSPOT_KEYS.indexOf(key) + 1).padStart(2, '0');
+      if (JSON.stringify(kh.tabOrder) !== JSON.stringify(kh.expectedTabOrder)) {
+        hotProblems.push(`tab order ${kh.tabOrder.join(',')}`);
+      }
+      if (!kh.enterLibrary.index.includes(hotspotIndex('library')) || !kh.enterLibrary.name.includes('图书馆')
+        || kh.enterLibrary.hotspotPressed !== 'true' || kh.enterLibrary.legendPressed !== 'true'
+        || kh.enterLibrary.panelLive !== 'polite') {
+        hotProblems.push('Enter library activation');
+      }
+      if (!kh.spaceTeaching.index.includes(hotspotIndex('teaching')) || !kh.spaceTeaching.name.includes('教学')
+        || kh.spaceTeaching.hotspotPressed !== 'true' || kh.spaceTeaching.legendPressed !== 'true') {
+        hotProblems.push('Space teaching activation');
+      }
+      check('desktop-keyboard-hotspots', hotProblems.length === 0,
+        hotProblems.length === 0
+          ? `Tab reaches ${kh.tabOrder.length} hotspots (${kh.tabOrder.join('>')}); `
+            + `Enter opens ${kh.enterLibrary.index}, Space opens ${kh.spaceTeaching.index}, `
+            + 'aria-pressed/legend synced'
+          : hotProblems.join('; '));
 
-    const lb = accessibility.lightbox;
-    const lbProblems = [];
-    if (!lb.openerActive) lbProblems.push('shot focusable');
-    if (!lb.opened.open || !lb.opened.activeInside || lb.opened.activeId !== 'lightbox-close') {
-      lbProblems.push('focus enters dialog');
-    }
-    if (lb.opened.role !== 'dialog' || lb.opened.modal !== 'true'
-      || lb.opened.labelledby !== 'lightbox-cap' || !lb.opened.accessibleLabel
-      || lb.opened.accessibleLabel !== lb.opened.caption) {
-      lbProblems.push('dialog accessible naming');
-    }
-    if (!(lb.opened.imgAlt || '').trim()) lbProblems.push('dialog image alt');
-    if (!lb.afterTab.activeInside || !lb.afterShiftTab.activeInside) lbProblems.push('Tab trap');
-    if (lb.afterEscape.open || !lb.afterEscape.focusReturned) lbProblems.push('Escape close/focus return');
-    if (!lb.openedSecond.open || !lb.openedSecond.activeInside || !/总平面/.test(lb.openedSecond.caption)) {
-      lbProblems.push('Space opens second gallery item');
-    }
-    if (lb.afterCloseButton.open || !lb.afterCloseButton.focusReturned) lbProblems.push('close button focus return');
-    check('desktop-lightbox-focus', lbProblems.length === 0,
-      lbProblems.length === 0
-        ? `Enter/Space open gallery; focus enters dialog (${lb.opened.activeId}), Tab/Shift+Tab contained, `
-          + `Escape closes, focus returned to opener (${lb.focusReturned ? 'both paths' : 'partial'})`
-        : lbProblems.join('; '));
+      const lb = accessibility.lightbox;
+      const lbProblems = [];
+      if (!lb.openerActive) lbProblems.push('shot focusable');
+      if (!lb.opened.open || !lb.opened.activeInside || lb.opened.activeId !== 'lightbox-close') {
+        lbProblems.push('focus enters dialog');
+      }
+      if (lb.opened.role !== 'dialog' || lb.opened.modal !== 'true'
+        || lb.opened.labelledby !== 'lightbox-cap' || !lb.opened.accessibleLabel
+        || lb.opened.accessibleLabel !== lb.opened.caption) {
+        lbProblems.push('dialog accessible naming');
+      }
+      if (!(lb.opened.imgAlt || '').trim()) lbProblems.push('dialog image alt');
+      if (!lb.afterTab.activeInside || !lb.afterShiftTab.activeInside) lbProblems.push('Tab trap');
+      if (lb.afterEscape.open || !lb.afterEscape.focusReturned) lbProblems.push('Escape close/focus return');
+      if (!lb.openedSecond.open || !lb.openedSecond.activeInside || !/总平面/.test(lb.openedSecond.caption)) {
+        lbProblems.push('Space opens second gallery item');
+      }
+      if (lb.afterCloseButton.open || !lb.afterCloseButton.focusReturned) lbProblems.push('close button focus return');
+      check('desktop-lightbox-focus', lbProblems.length === 0,
+        lbProblems.length === 0
+          ? `Enter/Space open gallery; focus enters dialog (${lb.opened.activeId}), Tab/Shift+Tab contained, `
+            + `Escape closes, focus returned to opener (${lb.focusReturned ? 'both paths' : 'partial'})`
+          : lbProblems.join('; '));
 
-    const touchDrag = report.mobile.touch.drag;
-    check('mobile-touch-drag',
-      touchDrag.ok && touchDrag.frames_rendered_delta > 0 && touchDrag.camera_position_delta > 0.01,
-      touchDrag.ok
-        ? `touch drag ${Math.round(touchDrag.elapsed_ms)} ms: frames +${touchDrag.frames_rendered_delta}, `
-          + `camera position delta ${touchDrag.camera_position_delta}`
-        : `touch drag failed: ${touchDrag.reason}`);
-    const touchPinch = report.mobile.touch.pinch;
-    check('mobile-touch-pinch',
-      touchPinch.ok && touchPinch.frames_rendered_delta > 0
-        && Math.abs(touchPinch.camera_distance_delta) > 0.5,
-      touchPinch.ok
-        ? `touch pinch ${Math.round(touchPinch.elapsed_ms)} ms: frames +${touchPinch.frames_rendered_delta}, `
-          + `camera distance ${touchPinch.camera_distance_before} -> ${touchPinch.camera_distance_after} `
-          + `(delta ${touchPinch.camera_distance_delta})`
-        : `touch pinch failed: ${touchPinch.reason}`);
+      const touchDrag = report.mobile.touch.drag;
+      check('mobile-touch-drag',
+        touchDrag.ok && touchDrag.frames_rendered_delta > 0 && touchDrag.camera_position_delta > 0.01,
+        touchDrag.ok
+          ? `touch drag ${Math.round(touchDrag.elapsed_ms)} ms: frames +${touchDrag.frames_rendered_delta}, `
+            + `camera position delta ${touchDrag.camera_position_delta}`
+          : `touch drag failed: ${touchDrag.reason}`);
+      const touchPinch = report.mobile.touch.pinch;
+      check('mobile-touch-pinch',
+        touchPinch.ok && touchPinch.frames_rendered_delta > 0
+          && Math.abs(touchPinch.camera_distance_delta) > 0.5,
+        touchPinch.ok
+          ? `touch pinch ${Math.round(touchPinch.elapsed_ms)} ms: frames +${touchPinch.frames_rendered_delta}, `
+            + `camera distance ${touchPinch.camera_distance_before} -> ${touchPinch.camera_distance_after} `
+            + `(delta ${touchPinch.camera_distance_delta})`
+          : `touch pinch failed: ${touchPinch.reason}`);
 
-    const rm = reducedMotion;
-    const timeZero = (value) => String(value || '').split(',').every((part) => {
-      const parsed = parseFloat(part);
-      return Number.isFinite(parsed) && parsed === 0;
-    });
-    const rmProblems = [];
-    if (!rm.matches) rmProblems.push('prefers-reduced-motion emulation');
-    if (!rm.html || rm.html.scroll_behavior !== 'auto') rmProblems.push('scroll-behavior');
-    for (const [label, style] of [['.v-btn', rm.v_btn], ['loading', rm.loading], ['hotspot', rm.hotspot], ['.shot img', rm.shot_img]]) {
-      if (!style || !timeZero(style.transition_duration)) rmProblems.push(`${label} transition`);
-    }
-    if (!rm.spinner || rm.spinner.animation_name !== 'none') rmProblems.push('spinner animation');
-    if (!rm.stats || rm.stats.reducedMotion !== true || rm.stats.damping !== false) {
-      rmProblems.push('viewer reducedMotion/damping');
-    }
-    if (!rm.dataset || rm.dataset.reducedMotion !== 'true') rmProblems.push('viewer dataset');
-    if (!rm.interaction || !(rm.interaction.frames_rendered_delta > 0)
-      || !(rm.interaction.camera_position_delta > 0.01)) {
-      rmProblems.push('manual drag interaction');
-    }
-    check('desktop-reduced-motion', rmProblems.length === 0,
-      rmProblems.length === 0
-        ? `emulated reduce: CSS transitions/animations off, damping=${rm.stats.damping}, `
-          + `dataset=${rm.dataset.reducedMotion}, manual drag rendered `
-          + `+${rm.interaction.frames_rendered_delta} frames (camera delta ${rm.interaction.camera_position_delta})`
-        : rmProblems.join('; '));
+      const rm = reducedMotion;
+      const timeZero = (value) => String(value || '').split(',').every((part) => {
+        const parsed = parseFloat(part);
+        return Number.isFinite(parsed) && parsed === 0;
+      });
+      const rmProblems = [];
+      if (!rm.matches) rmProblems.push('prefers-reduced-motion emulation');
+      if (!rm.html || rm.html.scroll_behavior !== 'auto') rmProblems.push('scroll-behavior');
+      for (const [label, style] of [['.v-btn', rm.v_btn], ['loading', rm.loading], ['hotspot', rm.hotspot], ['.shot img', rm.shot_img]]) {
+        if (!style || !timeZero(style.transition_duration)) rmProblems.push(`${label} transition`);
+      }
+      if (!rm.spinner || rm.spinner.animation_name !== 'none') rmProblems.push('spinner animation');
+      if (!rm.stats || rm.stats.reducedMotion !== true || rm.stats.damping !== false) {
+        rmProblems.push('viewer reducedMotion/damping');
+      }
+      if (!rm.dataset || rm.dataset.reducedMotion !== 'true') rmProblems.push('viewer dataset');
+      if (!rm.interaction || !(rm.interaction.frames_rendered_delta > 0)
+        || !(rm.interaction.camera_position_delta > 0.01)) {
+        rmProblems.push('manual drag interaction');
+      }
+      check('desktop-reduced-motion', rmProblems.length === 0,
+        rmProblems.length === 0
+          ? `emulated reduce: CSS transitions/animations off, damping=${rm.stats.damping}, `
+            + `dataset=${rm.dataset.reducedMotion}, manual drag rendered `
+            + `+${rm.interaction.frames_rendered_delta} frames (camera delta ${rm.interaction.camera_position_delta})`
+          : rmProblems.join('; '));
 
-    const desktopPerf = report.desktop.performance || {};
-    const desktopLoad = report.desktop.load_timing || {};
-    const mobileLoad = report.mobile.load_timing || {};
-    const thresholdResults = {
-      load_ms: {
-        value: desktopLoad.load_event_ms,
-        threshold: thresholds.load_ms,
-        within: typeof desktopLoad.load_event_ms === 'number' && desktopLoad.load_event_ms <= thresholds.load_ms,
-      },
-      viewer_ready_ms: {
-        value: desktopLoad.viewer_ready_ms,
-        threshold: thresholds.viewer_ready_ms,
-        within: typeof desktopLoad.viewer_ready_ms === 'number' && desktopLoad.viewer_ready_ms <= thresholds.viewer_ready_ms,
-      },
-      idle_fps: {
-        value: desktopPerf.idle_fps,
-        threshold: thresholds.idle_fps_max,
-        within: typeof desktopPerf.idle_fps === 'number' && desktopPerf.idle_fps <= thresholds.idle_fps_max,
-      },
-      interaction_fps: {
-        value: desktopPerf.interaction_fps,
-        threshold: thresholds.interaction_fps_min,
-        within: typeof desktopPerf.interaction_fps === 'number' && desktopPerf.interaction_fps >= thresholds.interaction_fps_min,
-      },
-    };
-    report.thresholds = thresholds;
-    report.threshold_results = thresholdResults;
-    report.performance = {
-      desktop: { load_timing: desktopLoad, ...desktopPerf },
-      mobile: { load_timing: mobileLoad },
-      thresholds,
-      threshold_results: thresholdResults,
-    };
-    const perfPresent = [
-      desktopLoad.load_event_ms, desktopLoad.viewer_ready_ms,
-      desktopPerf.idle_fps, desktopPerf.interaction_fps,
-    ].every((value) => typeof value === 'number' && Number.isFinite(value));
-    const perfWithin = Object.values(thresholdResults).every((item) => item.within);
-    check('desktop-performance-metrics', perfPresent && (!thresholds.enforce || perfWithin),
-      `load=${desktopLoad.load_event_ms}ms (<=${thresholds.load_ms}, within=${thresholdResults.load_ms.within}), `
-      + `viewer_ready=${desktopLoad.viewer_ready_ms}ms (<=${thresholds.viewer_ready_ms}, within=${thresholdResults.viewer_ready_ms.within}), `
-      + `idle_fps=${desktopPerf.idle_fps} (<=${thresholds.idle_fps_max}, within=${thresholdResults.idle_fps.within}), `
-      + `interaction_fps=${desktopPerf.interaction_fps} (>=${thresholds.interaction_fps_min}, within=${thresholdResults.interaction_fps.within}); `
-      + `thresholds ${thresholds.enforce ? 'enforced' : 'recorded/advisory'}`);
+      const desktopPerf = report.desktop.performance || {};
+      const desktopLoad = report.desktop.load_timing || {};
+      const mobileLoad = report.mobile.load_timing || {};
+      const thresholdResults = {
+        load_ms: {
+          value: desktopLoad.load_event_ms,
+          threshold: thresholds.load_ms,
+          within: typeof desktopLoad.load_event_ms === 'number' && desktopLoad.load_event_ms <= thresholds.load_ms,
+        },
+        viewer_ready_ms: {
+          value: desktopLoad.viewer_ready_ms,
+          threshold: thresholds.viewer_ready_ms,
+          within: typeof desktopLoad.viewer_ready_ms === 'number' && desktopLoad.viewer_ready_ms <= thresholds.viewer_ready_ms,
+        },
+        idle_fps: {
+          value: desktopPerf.idle_fps,
+          threshold: thresholds.idle_fps_max,
+          within: typeof desktopPerf.idle_fps === 'number' && desktopPerf.idle_fps <= thresholds.idle_fps_max,
+        },
+        interaction_fps: {
+          value: desktopPerf.interaction_fps,
+          threshold: thresholds.interaction_fps_min,
+          within: typeof desktopPerf.interaction_fps === 'number' && desktopPerf.interaction_fps >= thresholds.interaction_fps_min,
+        },
+      };
+      report.thresholds = thresholds;
+      report.threshold_results = thresholdResults;
+      report.performance = {
+        desktop: { load_timing: desktopLoad, ...desktopPerf },
+        mobile: { load_timing: mobileLoad },
+        thresholds,
+        threshold_results: thresholdResults,
+      };
+      const perfPresent = [
+        desktopLoad.load_event_ms, desktopLoad.viewer_ready_ms,
+        desktopPerf.idle_fps, desktopPerf.interaction_fps,
+      ].every((value) => typeof value === 'number' && Number.isFinite(value));
+      const perfWithin = Object.values(thresholdResults).every((item) => item.within);
+      check('desktop-performance-metrics', perfPresent && (!thresholds.enforce || perfWithin),
+        `load=${desktopLoad.load_event_ms}ms (<=${thresholds.load_ms}, within=${thresholdResults.load_ms.within}), `
+        + `viewer_ready=${desktopLoad.viewer_ready_ms}ms (<=${thresholds.viewer_ready_ms}, within=${thresholdResults.viewer_ready_ms.within}), `
+        + `idle_fps=${desktopPerf.idle_fps} (<=${thresholds.idle_fps_max}, within=${thresholdResults.idle_fps.within}), `
+        + `interaction_fps=${desktopPerf.interaction_fps} (>=${thresholds.interaction_fps_min}, within=${thresholdResults.interaction_fps.within}); `
+        + `thresholds ${thresholds.enforce ? 'enforced' : 'recorded/advisory'}`);
 
-    const buckets = {
-      desktop: report.desktop.bucket,
-      mobile: report.mobile.bucket,
-      mobileDprCap: report.mobileDprCap.bucket,
-      qualityOverride: report.qualityOverride.bucket,
-      accessibility: accessibility.bucket,
-      reducedMotion: reducedMotion.bucket,
-    };
-    const diagProblems = [];
-    for (const [name, bucket] of Object.entries(buckets)) {
-      if (!bucket) continue;
-      if (bucket.page_errors.length) diagProblems.push(`${name} page_errors`);
-      if (bucket.console_errors.length) diagProblems.push(`${name} console_errors`);
-      if (bucket.external_requests.length) diagProblems.push(`${name} external_requests`);
-      if (bucket.failed_requests.length) diagProblems.push(`${name} failed_requests`);
+      const buckets = {
+        desktop: report.desktop.bucket,
+        mobile: report.mobile.bucket,
+        mobileDprCap: report.mobileDprCap.bucket,
+        qualityOverride: report.qualityOverride.bucket,
+        accessibility: accessibility.bucket,
+        reducedMotion: reducedMotion.bucket,
+      };
+      const diagProblems = [];
+      for (const [name, bucket] of Object.entries(buckets)) {
+        if (!bucket) continue;
+        if (bucket.page_errors.length) diagProblems.push(`${name} page_errors`);
+        if (bucket.console_errors.length) diagProblems.push(`${name} console_errors`);
+        if (bucket.external_requests.length) diagProblems.push(`${name} external_requests`);
+        if (bucket.failed_requests.length) diagProblems.push(`${name} failed_requests`);
+      }
+      report.diagnostics = Object.fromEntries(Object.entries(buckets).map(([name, bucket]) => [name, {
+        page_errors: bucket ? bucket.page_errors.length : null,
+        console_errors: bucket ? bucket.console_errors.length : null,
+        external_requests: bucket ? bucket.external_requests.length : null,
+        failed_requests: bucket ? bucket.failed_requests.length : null,
+      }]));
+      check('review-context-diagnostics', diagProblems.length === 0,
+        diagProblems.length === 0
+          ? `0 page/console/external/failed errors across ${Object.keys(buckets).length} contexts`
+          : diagProblems.join('; '));
     }
-    report.diagnostics = Object.fromEntries(Object.entries(buckets).map(([name, bucket]) => [name, {
-      page_errors: bucket ? bucket.page_errors.length : null,
-      console_errors: bucket ? bucket.console_errors.length : null,
-      external_requests: bucket ? bucket.external_requests.length : null,
-      failed_requests: bucket ? bucket.failed_requests.length : null,
-    }]));
-    check('review-context-diagnostics', diagProblems.length === 0,
-      diagProblems.length === 0
-        ? `0 page/console/external/failed errors across ${Object.keys(buckets).length} contexts`
-        : diagProblems.join('; '));
+
+    if (walkMode || bothMode) {
+      const walk = await runWalkthroughReview(browser, walkShots);
+      Object.assign(walkReport, walk);
+    }
   } catch (err) {
     check('exception', false, String((err && err.stack) || err).slice(0, 1200));
+    walkCheck('walkthrough-exception', false, String((err && err.stack) || err).slice(0, 1200));
   } finally {
     await browser.close().catch(() => {});
   }
-  report.screenshots = shots;
-  report.ok = checks.length > 0 && checks.every((item) => item.ok);
-  fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({
-    ok: report.ok,
-    browserVersion: report.browserVersion,
-    embedded: embedded.stats,
-    checks,
-    screenshots: shots,
-  }, null, 2));
-  process.exit(report.ok ? 0 : 1);
+  let ok = true;
+  if (!walkOnly) {
+    report.screenshots = shots;
+    report.ok = checks.length > 0 && checks.every((item) => item.ok);
+    fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2));
+    console.log(JSON.stringify({
+      ok: report.ok,
+      page: report.page,
+      browserVersion: report.browserVersion,
+      embedded: report.embedded.stats,
+      checks,
+      screenshots: shots,
+    }, null, 2));
+    ok = ok && report.ok;
+  }
+  if (walkMode || bothMode) {
+    walkReport.screenshots = walkShots;
+    walkReport.ok = walkChecks.length > 0 && walkChecks.every((item) => item.ok);
+    fs.writeFileSync(path.join(outDir, 'walkthrough-report.json'), JSON.stringify(walkReport, null, 2));
+    console.log(JSON.stringify({
+      ok: walkReport.ok,
+      page: walkReport.page,
+      browserVersion: walkReport.browserVersion,
+      checks: walkChecks,
+      screenshots: walkShots,
+    }, null, 2));
+    ok = ok && walkReport.ok;
+  }
+  process.exit(ok ? 0 : 1);
 })().catch((err) => {
   console.log(JSON.stringify({ ok: false, checks: [{ name: 'runner', ok: false, detail: String((err && err.stack) || err) }] }, null, 2));
   process.exit(1);
