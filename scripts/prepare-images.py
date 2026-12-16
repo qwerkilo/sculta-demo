@@ -3,9 +3,9 @@
 
 The teach close-up is a three-panel explainer built from the same scene:
 left = south-east iso (facades, red cornice/stair ends/motto), top-right =
-plan view (all five corridors incl. the admin L link), bottom-right = stair-end
-and corridor detail crop.  This keeps the single gallery image honest about
-what each viewpoint can show.
+plan view of the teaching cluster (all corridor segments were removed on
+2026-12-16), bottom-right = stair-end and facade detail crop.  This keeps the
+single gallery image honest about what each viewpoint can show.
 
 Fonts: ``--font`` or ``SHOWCASE_FONT`` overrides the CJK font; otherwise the
 tracked development fixture ``scripts/fonts/DroidSansFallbackFull-subset.ttf``
@@ -177,21 +177,20 @@ def compose_teach() -> None:
     canvas.paste(iso_panel, (30, (1500 - iso_panel.height) // 2 - 30))
     draw.text((32, 26), "教学组团、西南侧近景（高模细节）", font=label_font, fill=INK)
     draw.text((34, 1360), "红色檐口带、楼梯间与竖排校训在三栋楼东北端；", font=note_font, fill=INK)
-    draw.text((34, 1396), "报告厅与阶梯课室组合体在第三教学楼东端南侧，短连廊相接。", font=note_font, fill=INK)
-    draw.text((34, 1432), "连廊为单层开敞廊，标高与开敞度为示意。", font=note_font, fill=INK)
+    draw.text((34, 1396), "报告厅与阶梯课室组合体在第三教学楼东端南侧。", font=note_font, fill=INK)
 
     # divider
     draw.line([(1348, 30), (1348, 1470)], fill=LINE, width=2)
 
-    # top right: plan view of the five corridors
+    # top right: plan view of the teaching cluster (no corridors)
     top_panel = fit(top, 610, 520)
     canvas.paste(top_panel, (1368, 76))
-    draw.text((1368, 36), "顶视、五段连廊（行政楼转折平台）", font=small_font, fill=INK)
+    draw.text((1368, 36), "顶视、教学组团", font=small_font, fill=INK)
 
-    # bottom right: red stair-end/motto + corridor detail
+    # bottom right: red stair-end/motto + facade detail
     detail_panel = fit(detail, 610, 610)
     canvas.paste(detail_panel, (1368, 790))
-    draw.text((1368, 750), "楼梯端墙、校训、连廊柱与栏杆", font=small_font, fill=INK)
+    draw.text((1368, 750), "楼梯端墙、校训与立面细节", font=small_font, fill=INK)
 
     out = OUT / "teach.webp"
     canvas.save(out, "WEBP", quality=87, method=6)

@@ -448,10 +448,9 @@ async function runDesktop(browser, metrics) {
     && captions[2].caption.includes('展厅')
     && captions[3].caption.includes('图书馆')
     && captions[3].caption.includes('南北长向')
-    && captions[3].caption.includes('学生活动中心')
-    && captions[3].caption.includes('培训中心')
+    && captions[3].caption.includes('白塔架')
     && captions[4].caption.includes('教学')
-    && captions[4].caption.includes('连廊')
+    && !captions[4].caption.includes('连廊')
     && captions[4].caption.includes('33°')
     && captions[4].caption.includes('三联图')
     && captions[4].caption.includes('示意');
@@ -513,7 +512,7 @@ async function runDesktop(browser, metrics) {
     'content-dorms',
     afterLegend.desc.includes(dormNames)
       && ['蕙园', '芷园', '兰园', '馨园', '睿园'].every((name) => afterLegend.desc.includes(name))
-      && afterLegend.desc.includes('培训中心'),
+      && !afterLegend.desc.includes('培训中心'),
     afterLegend.desc || 'dorm panel empty',
   );
 
@@ -534,7 +533,7 @@ async function runDesktop(browser, metrics) {
     pageText: (document.body.innerText || '').replace(/\s+/g, ' '),
   }));
   const pageMb = (fs.statSync(pagePath).size / 1024 / 1024).toFixed(2);
-  const zoneNames = ['图书馆', '宿舍', '食堂', '体育馆', '艺术', '实训', '活动中心', '校门'];
+  const zoneNames = ['图书馆', '宿舍', '食堂', '体育馆', '艺术', '实训', '校门'];
   const allCOk = copy.h1Sub.includes('全校 C')
     && copy.h1Sub.includes('光影')
     && !copy.h1Sub.includes('A 级')
@@ -555,11 +554,11 @@ async function runDesktop(browser, metrics) {
   const layoutRequired = [
     '11 块球场', '8 栋宿舍', '东南角', 'U 连接体在西', '庭院朝东',
     '图书馆在展厅正南', '体育馆南北长向', '泳池在体育馆南', '医务室在泳池南',
-    '学生活动中心（图书馆侧）', '培训中心（宿舍排西侧）', '约 33°', '非对称月牙',
-    '学术报告厅在东南',
+    '约 33°', '非对称月牙', '学术报告厅在东南',
   ];
   const layoutStale = [
-    '原培训中心占位', '学生活动中心（原培训中心', '教师公寓', '生活区在东侧',
+    '原培训中心占位', '学生活动中心', '培训中心', '行政楼', '第二食堂',
+    '五段连廊', '四段连廊', '连廊', '教师公寓', '生活区在东侧',
     '馆西侧', '校园西南角',
     '行政楼保持在 P0 位置', '8 m + 41.6 m', '右侧为培训中心', '报告厅在东北',
   ];

@@ -1,16 +1,16 @@
 {
-  "parts": 758,
-  "insts": 2262,
-  "glb_kb": 6557,
-  "glb_compressed_kb": 3261,
-  "glb_ratio_pct": 49.7,
-  "textures": 15,
-  "uv_primitives": 374,
+  "parts": 644,
+  "insts": 1665,
+  "glb_kb": 5540,
+  "glb_compressed_kb": 2770,
+  "glb_ratio_pct": 50.0,
+  "textures": 13,
+  "uv_primitives": 313,
   "tile_textures": 8,
-  "sign_textures": 7,
+  "sign_textures": 5,
   "hall_height_m": 11.93,
   "side_gate_width_m": 6.0,
   "hotspots": 7,
   "images": 5,
-  "date": "2026-12-15"
+  "date": "2026-12-16"
 }

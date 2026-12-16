@@ -59,8 +59,7 @@ function reportPath(target) {
   return path.basename(target) || target;
 }
 const SIGN_NAMES = [
-  'sign_activity_vertical', 'sign_gate_cn', 'sign_gym_cn',
-  'sign_library_vertical', 'sign_training_vertical',
+  'sign_gate_cn', 'sign_gym_cn', 'sign_library_vertical',
   'sign_zong_left_cn', 'sign_zong_right_cn',
 ];
 
@@ -231,8 +230,8 @@ function embeddedGlbAudit() {
     if (!image || image.name !== `tex_${name}`) {
       signProblems.push(`${name}: texture ${image ? image.name : 'missing'}`);
     }
-    if (material.alphaMode !== 'BLEND' || !material.doubleSided) {
-      signProblems.push(`${name}: alpha/doubleSided`);
+    if (material.alphaMode !== 'BLEND' || material.doubleSided) {
+      signProblems.push(`${name}: alpha/single-sided`);
     }
     if (!usedSignMaterials.has(name)) signProblems.push(`${name}: no sign UV primitive`);
     const assetPath = path.join(assetsDir, `tex_${name}.png`);

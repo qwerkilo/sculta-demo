@@ -1,6 +1,6 @@
 # ADR 0005: 官方总平面图校正与北向竖版重排
 
-Status: accepted (final, 2026-12-14)
+Status: accepted (final, 2026-12-14; the admin/activity/training/canteen3/corridor-1 masses were removed by ADR 0007 on 2026-12-16)
 Date: 2026-12-14
 Supersedes: ADR 0004 的 P0 体量/朝向基准（保留全校 C、压缩、光影与单文件目标）
 

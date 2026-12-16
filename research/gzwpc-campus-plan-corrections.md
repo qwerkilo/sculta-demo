@@ -3,6 +3,7 @@
 > **报告日期**：2026-12-14  
 > **用途**：以官方《校园总平面图》为准，校正 `gzwpc.sculta` 的校园布局与建筑落位  
 > **性质**：读图/对比报告，**不是测绘**；本次**未修改**模型/页面，也未 commit  
+> **2026-12-16 后续**：行政楼、图书馆侧学生活动中心、宿舍排西侧培训中心、第三食堂与全部连廊已按用户复核从当前模型移除（ADR 0007）；本报告中的相应建议/记录仅作历史依据，不再描述当前模型。  
 > **新图（source of truth）**：`research/gzwpc-photos/campus-plan-official-correct.jpg`（4356×2888）  
 > **北向上派生参考**：`research/gzwpc-photos/campus-plan-official-correct-north-up.jpg`（2888×4356，由原图逆时针旋转 90° 得到，仅用于读图）  
 > **当前模型**：`gzwpc.sculta`；当前渲染 `gzwpc-top.png`、`gzwpc-iso.png`  

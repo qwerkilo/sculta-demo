@@ -109,8 +109,6 @@ SIGNS = {
     "sign_zong_right_cn": ("自立自强", "horizontal", (800, 144), 108, 26),
     "sign_library_vertical": ("图书馆", "vertical", (256, 1024), 138, 36),
     "sign_gym_cn": ("体育馆", "horizontal", (640, 160), 120, 24),
-    "sign_training_vertical": ("培训中心", "vertical", (224, 1024), 200, 38),
-    "sign_activity_vertical": ("学生活动中心", "vertical", (224, 1024), 168, 22),
 }
 SIGN_MATERIALS = set(SIGNS)
 
@@ -127,7 +125,6 @@ FONT_CANDIDATES = (
 SIGN_RED = (172, 34, 28, 255)
 SIGN_COLORS = {
     "sign_library_vertical": (46, 42, 36, 255),  # dark bronze per 2010 photo
-    "sign_training_vertical": (191, 143, 36, 255),  # gold CJK per 2010 photos
 }
 
 def _font_path(explicit: str | None = None) -> str:
@@ -474,7 +471,7 @@ def process(src: Path, dst: Path) -> dict:
             # roughness; only wire the transparent bitmap and alpha behaviour.
             pbr["baseColorTexture"] = {"index": tex_index[name]}
             mat["alphaMode"] = "BLEND"
-            mat["doubleSided"] = True
+            mat["doubleSided"] = False
         elif name in PATTERN_FOR:
             pbr["baseColorTexture"] = {"index": tex_index[PATTERN_FOR[name]]}
 

@@ -73,21 +73,20 @@ REQUIRED_COMPRESSION = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
 # Texture seam contracts: counts come from the final canonical GLBs and are
 # asserted against freshly textured staged exports in verify_model/check_closeup.
 SIGN_MATERIAL_NAMES = (
-    "sign_activity_vertical", "sign_gate_cn", "sign_gym_cn",
-    "sign_library_vertical", "sign_training_vertical",
+    "sign_gate_cn", "sign_gym_cn", "sign_library_vertical",
     "sign_zong_left_cn", "sign_zong_right_cn",
 )
 SIGN_ASSETS_DIR = ROOT / "assets" / "signs"
 MAIN_TEXTURE_CONTRACT = {
-    "textures": 15,
+    "textures": 13,
     "tile_textures": 8,
-    "sign_textures": 7,
-    "uv_primitives": 374,
+    "sign_textures": 5,
+    "uv_primitives": 313,
 }
 CLOSEUP_TEXTURE_CONTRACT = {
     "gate": {"textures": 10, "sign_textures": 3, "uv_primitives": 52},
     "library": {"textures": 7, "sign_textures": 1, "uv_primitives": 41},
-    "teach-closeup": {"textures": 6, "sign_textures": 0, "uv_primitives": 60},
+    "teach-closeup": {"textures": 6, "sign_textures": 0, "uv_primitives": 39},
 }
 
 # Ticket 04 page contract: each hotspot anchor in the viewer's three.js frame
@@ -165,29 +164,15 @@ MAIN_REQUIRED_PARTS = [
     "hall_upper", "hall_colonnade", "hall_belt_maroon", "hall_belt_blue",
     "hall_ribbon", "hall_cornice", "hall_dome", "hall_dome_ribs", "hall_finial",
     "hall_canopy", "hall_canopy_glass", "hall_steps",
-    # student activity centre (renamed from the old training-centre placeholder)
-    "activity_center", "activity_center_bands",
-    "activity_center_ribs", "activity_center_ribs_s", "activity_center_stair",
-    # training centre west of the dorm row (ticket 08; official 3D-map label).
-    # It is a separate building from the library-side activity centre.
-    "training_center", "training_center_roof", "training_center_bands",
-    "training_center_parapet", "training_center_coping",
-    "training_center_canopy", "training_center_steps",
-    "training_center_sign", "training_center_sign_wall",
-    "training_center_rib_w_0", "training_center_bands_n",
-    "training_center_pair_frame_w_0", "training_center_pair_glass_w_0",
-    "training_center_roof_tank", "training_center_stair",
-    "training_center_win_frame_e_0_0", "training_center_win_frame_w_0_0",
-    "training_center_downpipe_0", "training_center_roof_ac_0",
     # teaching cluster
     "teach_1", "teach_2", "teach_3",
-    # teaching/admin/report-hall west zone (ticket 03)
+    # teaching/report-hall west zone (ticket 03)
     "teach_1_pergola", "teach_2_pergola",
     "teach_1_stair", "teach_2_stair", "teach_3_stair",
-    "admin", "hall_report", "hall_report_band", "hall_report_roof",
+    "hall_report", "hall_report_band", "hall_report_roof",
     "hall_report_glass", "step_1", "step_2", "step_3",
     "step_1_roof", "step_2_roof", "step_3_roof",
-    # art + practical-training west zone (ticket 03)
+    # art + shixun west zone (ticket 03)
     "art_windows", "art_windows_s", "art_end_white",
     "shixun_end_w", "shixun_end_e", "shixun_court_louvers",
     "shixun_court_lawn", "shixun_bridge", "shixun_bridge_col",
@@ -208,7 +193,7 @@ MAIN_REQUIRED_PARTS = [
     "dorm_court_hedge_0", "dorm_court_hedge_2",
     # canteens (ticket 04): entrance + roof kit
     "canteen_canopy", "canteen_canopy_post", "canteen_door",
-    "canteen_roof_ac", "canteen3_roof_ac",
+    "canteen_roof_ac",
     # east gate + walls + drive (ticket 04)
     "east_drive", "east_wall_n", "east_wall_s",
     # sports (ticket 05): gym wave eave/truss/glass/red base, pool lanes,
@@ -234,7 +219,7 @@ MAIN_REQUIRED_PARTS = [
     "fitness", "fitness_equipment",
     "clinic", "clinic_band", "clinic_roof", "clinic_canopy",
     # P1/P2 landmarks from the research-driven detail pass
-    "art", "shixun", "canteen", "canteen3",
+    "art", "shixun", "canteen",
     # landscape + sculptures + props (ticket 06): white bust (identity
     # unverified), flute statue, pond + black portal frames, green layers.
     "bust_base", "bust_plinth", "bust_shoulders", "bust_head",
@@ -248,15 +233,15 @@ MAIN_REQUIRED_PARTS = [
     "title_plaque", "title_text",
     "compass_ring", "compass_face", "compass_arrow", "compass_n",
     # A-rest roof/facade kit (ticket 02): dorm arrays/tanks/pergolas/machines,
-    # canteen inferred facade/roof kit, gym eave/glass/roof detail, art/shixun/
-    # training detail, east/west gate caps/seams and landscape furniture.
+    # canteen inferred facade/roof kit, gym eave/glass/roof detail, art/shixun
+    # detail, east/west gate caps/seams and landscape furniture.
     "dorm_solar_0", "dorm_solar_15", "dorm_pergola_0", "dorm_pergola_5",
     "dorm_machine_0", "dorm_machine_2",
     "dorm_parapet_0", "dorm_parapet_7", "dorm_conn_parapet_0", "dorm_conn_parapet_2",
     "dorm_win_frame_0_0", "dorm_win_frame_7_5",
     "canteen_canopy_glass", "canteen_steps", "canteen_parapet",
-    "canteen_wing_parapet", "canteen3_parapet", "canteen_roof_hood",
-    "canteen_wing_roof_ac", "canteen3_roof_hood",
+    "canteen_wing_parapet", "canteen_roof_hood",
+    "canteen_wing_roof_ac",
     "gym_mullion_diag_l", "gym_mullion_diag_r", "gym_transom",
     "gym_louver_band", "gym_louver_slats", "gym_eave_frame_n",
     "gym_eave_frame_s", "gym_roof_ribs", "gym_corner_glass", "gym_corner_band",
@@ -271,11 +256,6 @@ MAIN_REQUIRED_PARTS = [
     "shixun_louver_slats", "shixun_louver_mullion",
     "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
     "shixun_roof_pergola", "shixun_roof_ac",
-    "activity_center_sign",
-    "activity_center_small_win_0", "activity_center_canopy",
-    "activity_center_door", "activity_center_steps",
-    "activity_center_parapet", "activity_center_coping",
-    "activity_center_roof_tank", "activity_center_roof_ac",
     "east_pier_cap_1", "east_pier_cap_2", "east_beam_cap",
     "east_wall_cap_n", "east_wall_cap_s", "east_wall_seam_n", "east_wall_seam_s",
     "west_pier_cap_1", "west_pier_cap_2", "west_beam_cap",
@@ -327,8 +307,9 @@ LIBRARY_REQUIRED_PARTS = [
 ]
 
 # Ticket 04: the dedicated C teaching-cluster close-up. It must show the three
-# bars with the corrected red cornice/stair-end/motto facade, the admin link,
-# the lecture hall/tiered classrooms and all five corridor segments.
+# bars with the corrected red cornice/stair-end/motto facade, the lecture
+# hall/tiered classrooms and corridor segments 2-5 (segment 1 was removed with
+# the admin building on 2026-12-16).
 TEACH_REQUIRED_PARTS = [
     "teach_1", "teach_2", "teach_3",
     "teach_1_cornice", "teach_2_cornice", "teach_3_cornice",
@@ -341,24 +322,15 @@ TEACH_REQUIRED_PARTS = [
     "teach_1_pergola_slat", "teach_2_pergola_slat", "teach_3_pergola_slat",
     "teach_1_roof_circle_0", "teach_2_roof_circle_0", "teach_3_roof_circle_0",
     "teach_1_roof_ac_0", "teach_2_roof_ac_0", "teach_3_roof_ac_0",
-    "admin", "admin_cornice", "admin_canopy", "admin_ext_stair",
-    "admin_roof_parapet", "admin_roof_tank",
     "hall_report", "hall_report_cornice", "hall_report_canopy",
     "hall_report_roof_2", "hall_report_roof_3", "hall_report_roof_4",
     "hall_report_louver", "hall_report_louver_n", "hall_report_louver_mid",
     "hall_report_win_frame_n1_0", "step_1_glass", "step_first",
     "step_1_roof", "step_2_roof", "step_3_roof", "step_4_roof",
-    "cor_1a_floor", "cor_1a_roof", "cor_1a_col_0",
-    "cor_1_platform", "cor_1_platform_roof", "cor_1_platform_col_0",
-    "cor_1b_floor", "cor_1b_col_0",
-    "cor_2_floor", "cor_2_col_0",
-    "cor_3_floor", "cor_3_col_0",
-    "cor_4_floor", "cor_4_col_0",
-    "cor_5_floor", "cor_5_col_0",
 ]
 
-# Ticket 03: the C close-up slice (admin + teaching bars + five corridor
-# segments + lecture hall/tiered classrooms). Named parts are the contract.
+# Ticket 03: the C close-up slice (teaching bars + corridor segments 2-5 +
+# lecture hall/tiered classrooms). Named parts are the contract.
 C_SLICE_REQUIRED_PARTS = [
     # teaching bars: corrected facade + C kit
     "teach_1_cornice", "teach_2_cornice", "teach_3_cornice",
@@ -375,13 +347,6 @@ C_SLICE_REQUIRED_PARTS = [
     "teach_1_roof_circle_0", "teach_2_roof_circle_0", "teach_3_roof_circle_0",
     "teach_1_roof_ac_0", "teach_2_roof_ac_0", "teach_3_roof_ac_0",
     "teach_1_downpipe_0", "teach_2_downpipe_0", "teach_3_downpipe_0",
-    # admin C kit
-    "admin_cornice", "admin_canopy", "admin_canopy_glass", "admin_step",
-    "admin_door", "admin_door_frame", "admin_porch", "admin_annex",
-    "admin_annex_cornice", "admin_annex_door",
-    "admin_ext_stair", "admin_ext_stair_rail",
-    "admin_roof_parapet", "admin_roof_ac_0", "admin_roof_tank",
-    "admin_col", "admin_lamp_0", "admin_downpipe_0",
     # lecture hall + stepped classrooms
     "hall_report_cornice", "hall_report_canopy", "hall_report_canopy_glass",
     "hall_report_step", "hall_report_door", "hall_report_louver",
@@ -396,17 +361,7 @@ C_SLICE_REQUIRED_PARTS = [
     "step_first", "step_first_roof", "step_first_roof_2",
     "step_first_glass", "step_first_glass_frame", "step_first_louver",
     "step_first_canopy", "step_first_step",
-    # corridors: five segments, turn platform, construction kit
-    "cor_1a_floor", "cor_1a_roof", "cor_1a_fascia", "cor_1a_beam",
-    "cor_1a_strip", "cor_1a_rail", "cor_1a_col_0",
-    "cor_1_platform", "cor_1_platform_roof", "cor_1_platform_rail",
-    "cor_1_platform_col_0",
-    "cor_1b_floor", "cor_1b_roof", "cor_1b_fascia", "cor_1b_beam",
-    "cor_1b_strip", "cor_1b_rail", "cor_1b_col_0",
-    "cor_2_floor", "cor_2_roof", "cor_2_strip", "cor_2_rail", "cor_2_col_0",
-    "cor_3_floor", "cor_3_roof", "cor_3_strip", "cor_3_rail", "cor_3_col_0",
-    "cor_4_floor", "cor_4_roof", "cor_4_strip", "cor_4_rail", "cor_4_col_0",
-    "cor_5_floor", "cor_5_roof", "cor_5_strip", "cor_5_rail", "cor_5_col_0",
+    # corridors: segments 2-5, construction kit
 ]
 
 # Ticket 01 (all-C): every remaining A-level building/close-up must expose the
@@ -434,10 +389,6 @@ C_CANTEEN_PARTS = [
     "canteen_c_downpipe", "canteen_c_entry_portal",
     "canteen_c_entry_canopy", "canteen_c_step_rail",
     "canteen_c_roof_vent",
-    "canteen3_c_window_mullion", "canteen3_c_window_transom",
-    "canteen3_c_window_sill", "canteen3_c_wall_seam",
-    "canteen3_c_downpipe", "canteen3_c_entry_canopy",
-    "canteen3_c_entry_step", "canteen3_c_roof_vent",
 ]
 
 C_GYM_PARTS = [
@@ -481,30 +432,6 @@ C_WEST_PARTS = [
     "shixun_c_entry_canopy", "shixun_c_entry_step",
     "shixun_c_court_planter", "shixun_c_roof_rail",
     "shixun_c_downpipe", "shixun_c_wall_lamp",
-    "activity_c_window_mullion", "activity_c_window_transom",
-    "activity_c_window_sill", "activity_c_rib_cap",
-    "activity_c_sign_frame", "activity_c_entry_portal",
-    "activity_c_entry_canopy", "activity_c_step_rail",
-    "activity_c_roof_rail", "activity_c_roof_hatch",
-    "activity_c_downpipe", "activity_c_wall_lamp",
-]
-
-# Ticket 08: the official 3D map labels a separate six-storey training centre
-# west of the dorm row, next to 蕙园 A/B, 学生食堂 and 绿叶广场. It is not the
-# library-side student activity centre (`activity_center`), which stays put.
-TRAINING_REQUIRED_PARTS = [
-    "training_center", "training_center_roof", "training_center_bands",
-    "training_center_parapet", "training_center_coping",
-    "training_center_canopy", "training_center_canopy_glass",
-    "training_center_door", "training_center_steps",
-    "training_center_sign", "training_center_sign_wall",
-    "training_center_rib_w_0", "training_center_bands_n",
-    "training_center_pair_frame_w_0", "training_center_pair_glass_w_0",
-    "training_center_roof_tank", "training_center_stair",
-    "training_center_win_frame_e_0_0", "training_center_win_frame_w_0_0",
-    "training_center_win_glass_e_0_0", "training_center_win_glass_w_0_0",
-    "training_center_small_win_s_0_0", "training_center_downpipe_0",
-    "training_center_roof_ac_0",
 ]
 
 C_GATE_PARTS = [
@@ -548,50 +475,6 @@ C_HALL_PARTS = [
 # from local x=0..length; the angle is the local +x heading.  Each end names
 # the building part it must land on (within ENDPOINT_GAP).
 #
-# Segment 1 follows the ticket 02 admin position: admin south-west of teach_3,
-# so the link runs north from the admin to a 6x6 turn platform and then a short
-# leg to teach_3's south face (10 m + 7.1 m).  Segments 2-5 use the stair ends
-# of the rotated bars and the report hall / first tiered classroom.
-CORRIDOR_SPECS = {
-    # Ticket 02 re-routes the five links around the official-plan arrangement:
-    # bars at ~33 deg, admin south-west of teach_3, report hall south-east,
-    # first tiered classroom at teach_1's north-east end.  Ticket 06 moves the
-    # compact report hall + stepped annex to the south-east of teach_3 and
-    # keeps corridor 4 as a short 10.7 m link.
-    "cor_1a": {
-        "start": (-34.0, -3.0), "end": (-34.0, 7.0),
-        "length": 10.0, "width": 5.0, "angle": 90.0,
-        "touch_start": "admin", "touch_end": "cor_1_platform",
-    },
-    "cor_1b": {
-        "start": (-34.0, 13.0), "end": (-34.0, 20.1),
-        "length": 7.1, "width": 5.0, "angle": 90.0,
-        "touch_start": "cor_1_platform", "touch_end": "teach_3",
-    },
-    "cor_2": {
-        "start": (11.16, 58.339), "end": (2.174, 72.177),
-        "length": 16.5, "width": 5.0, "angle": 123.0,
-        "touch_start": "teach_3_stair", "touch_end": "teach_2",
-    },
-    "cor_3": {
-        "start": (21.922, 93.945), "end": (12.936, 107.783),
-        "length": 16.5, "width": 5.0, "angle": 123.0,
-        "touch_start": "teach_2", "touch_end": "teach_1",
-    },
-    "cor_4": {
-        "start": (12.0, 50.0), "end": (21.0, 44.2),
-        "length": 10.7, "width": 5.0, "angle": -29.5,
-        "touch_start": "teach_3_stair", "touch_end": "step_3",
-    },
-    "cor_5": {
-        "start": (32.684, 129.55), "end": (43.419, 136.522),
-        "length": 12.8, "width": 5.0, "angle": 33.0,
-        "touch_start": "teach_1_stair", "touch_end": "step_first",
-    },
-}
-
-ENDPOINT_GAP = 2.2  # metres between a corridor endpoint and the target part
-
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 
 
@@ -1360,8 +1243,8 @@ def teaching_cluster_layout(glb: dict) -> tuple[bool, dict]:
     ``gzwpc.sculta`` and ``teach-closeup.sculta`` copy the same cluster in
     different world frames (sculta has no include), so both scenes assert this
     one set of relative facts: bar aspect ~33 deg, south-west -> north-east bar
-    order, admin south-west of teach_3, report hall south-east, first tiered
-    classroom north-east of teach_1.
+    order, report hall south-east, first tiered classroom north-east of teach_1.
+    The admin building was removed 2026-12-16.
     """
     rects = {bar: model_xy_range(glb, f"teach_{bar}") for bar in (1, 2, 3)}
     bars = {bar: inner_centre(rects[bar]) for bar in (1, 2, 3)}
@@ -1370,7 +1253,6 @@ def teaching_cluster_layout(glb: dict) -> tuple[bool, dict]:
         for bar in (1, 2, 3)
     }
     t1, t2, t3 = bars[1], bars[2], bars[3]
-    admin = _rect_centre(glb, "admin")
     report = _rect_centre(glb, "hall_report")
     step = _rect_centre(glb, "step_first")
     angle_ok = all(0.66 <= aspects[bar] <= 0.84 for bar in (1, 2, 3))
@@ -1378,19 +1260,16 @@ def teaching_cluster_layout(glb: dict) -> tuple[bool, dict]:
         t1[0] > t2[0] + 5.0 and t1[1] > t2[1] + 15.0
         and t2[0] > t3[0] + 5.0 and t2[1] > t3[1] + 15.0
     )
-    admin_sw = admin[0] < t3[0] - 5.0 and admin[1] < t3[1] - 25.0
     report_se = report[0] > t3[0] + 45.0 and report[1] < t3[1] - 15.0
     step_ne = step[0] > t1[0] + 30.0 and step[1] > t1[1] + 5.0
     return (
-        angle_ok and order_ok and admin_sw and report_se and step_ne,
+        angle_ok and order_ok and report_se and step_ne,
         {
             "bars": bars,
             "aspects": aspects,
-            "admin": admin,
             "report": report,
             "step": step,
             "angle_ok": angle_ok,
-            "admin_sw": admin_sw,
             "report_se": report_se,
             "step_ne": step_ne,
         },
@@ -1412,9 +1291,8 @@ def verify_layout(report: Report, glb: dict) -> None:
         "base", "ground", "plaza_fan", "gate_wall", "hall_body", "zong_lobby",
         "library", "east_beam", "west_beam", "side_gate_beam",
         "track", "gym", "pool_deck", "clinic",
-        "teach_1", "teach_2", "teach_3", "admin", "hall_report",
-        "art", "shixun", "parking", "canteen", "canteen3", "activity_center",
-        "training_center",
+        "teach_1", "teach_2", "teach_3", "hall_report",
+        "art", "shixun", "parking", "canteen",
         *[f"dorm_body_{i}" for i in range(8)],
     )
     missing = missing_parts(bounds, required)
@@ -1645,23 +1523,17 @@ def verify_layout(report: Report, glb: dict) -> None:
     bars = cluster["bars"]
     aspects = cluster["aspects"]
     t1, t2, t3 = bars[1], bars[2], bars[3]
-    admin_mid = cluster["admin"]
     report_mid = cluster["report"]
     step_mid = cluster["step"]
-    admin_rect = model_xy_range(glb, "admin")
     bars_angle_ok = cluster["angle_ok"]
-    admin_sw = cluster["admin_sw"]
-    admin_ew = (admin_rect[1] - admin_rect[0]) > 1.6 * (admin_rect[3] - admin_rect[2])
     report_se = cluster["report_se"]
     step_ne = cluster["step_ne"]
-    zone_teaching_ok = cluster_ok and admin_ew
     report.add(
         "model.zone_teaching",
-        zone_teaching_ok,
+        cluster_ok,
         f"teach_3 ({t3[0]:.1f},{t3[1]:.1f}), teach_2 ({t2[0]:.1f},{t2[1]:.1f}), "
         f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); bar AABB aspects "
-        f"{aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg), admin "
-        f"({admin_mid[0]:.1f},{admin_mid[1]:.1f}) SW={admin_sw} E-W={admin_ew}, "
+        f"{aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg), "
         f"report ({report_mid[0]:.1f},{report_mid[1]:.1f}) SE={report_se}, "
         f"first classroom ({step_mid[0]:.1f},{step_mid[1]:.1f}) NE={step_ne}",
     )
@@ -1682,27 +1554,13 @@ def verify_layout(report: Report, glb: dict) -> None:
     )
 
 
-    # --- canteens + student activity centre ------------------------------
-    canteen3_mid = _rect_centre(glb, "canteen3")
-    activity_mid = _rect_centre(glb, "activity_center")
-    training_mid = _rect_centre(glb, "training_center")
-    lib_mid2 = _rect_centre(glb, "library")
-    service_ok = (
-        canteen_mid[0] > 60.0 and -90.0 < canteen_mid[1] < -40.0
-        and canteen3_mid[0] > 60.0 and 20.0 < canteen3_mid[1] < 45.0
-        and activity_mid[0] > 60.0 and 45.0 < activity_mid[1] < 75.0
-        and activity_mid[1] > canteen3_mid[1] + 10.0
-        and activity_mid[1] < lib_mid2[1] - 20.0
-    )
+    # --- main canteen in the dorm row ------------------------------------
+    service_ok = canteen_mid[0] > 60.0 and -90.0 < canteen_mid[1] < -40.0
     report.add(
         "model.zone_service",
         service_ok,
         f"main canteen ({canteen_mid[0]:.1f},{canteen_mid[1]:.1f}) in the dorm "
-        f"row; second canteen ({canteen3_mid[0]:.1f},{canteen3_mid[1]:.1f}); "
-        f"student activity centre ({activity_mid[0]:.1f},{activity_mid[1]:.1f}) "
-        f"between it and the library ({lib_mid2[0]:.1f},{lib_mid2[1]:.1f}); "
-        f"training centre ({training_mid[0]:.1f},{training_mid[1]:.1f}) west of "
-        f"the dorm row",
+        f"row; activity centre / training centre / canteen3 / admin removed",
     )
 
     # --- roads and boundary ---------------------------------------------
@@ -1770,35 +1628,27 @@ def verify_layout(report: Report, glb: dict) -> None:
         and abs(lib_mid[0] - hall_mid[0]) <= 20.0  # was east/north of the hall
         and lib_mid[1] < hall_mid[1] - 60.0
         and library_ns                            # was a 55x36 E-W slab
-        and admin_mid[1] < t3[1] - 25.0           # was NW of teach_3
         and report_mid[1] < t3[1] - 15.0          # was north-east of teach_3
         and bars_angle_ok                         # was 15 deg, not ~33
         and east_end[1] > west_end[1] + 8.0       # crescent was symmetric south
-        and _distance(training_mid, (108.0, 55.0)) > 40.0  # old placeholder site
-        and _distance(activity_mid, (84.0, 58.0)) <= 5.0   # stays library-side
-        and activity_mid[0] > training_mid[0] + 20.0       # distinct buildings
     )
     report.add(
         "model.old_positions",
         old_ok,
         "dorm row off the east edge; courts west of teaching; pool south "
-        "(not west) of gym; hall/library off the north-gate axis; admin south "
-        "of teach_3; report hall south-east; bars ~33 deg; asymmetric crescent; "
-        "training centre west of the dorm row (not at the library side)"
+        "(not west) of gym; hall/library off the north-gate axis; report hall "
+        "south-east; bars ~33 deg; asymmetric crescent"
         if old_ok else
         f"dorm x1 {dorm_rect[1]:.0f}, court x {court_mid[0]:.0f}, "
         f"pool x {pool_mid[0]:.0f} vs gym {gym_mid[0]:.0f}, "
         f"hall-gate dx {abs(hall_mid[0] - gate_mid[0]):.0f}, "
         f"library dx/dy {lib_mid[0] - hall_mid[0]:.0f}/{lib_mid[1] - hall_mid[1]:.0f}, "
-        f"admin dy {admin_mid[1] - t3[1]:.0f}, report dy {report_mid[1] - t3[1]:.0f}, "
+        f"report dy {report_mid[1] - t3[1]:.0f}, "
         f"bar aspects {aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f}, "
         f"crescent end dy {east_end[1] - west_end[1]:.0f}; conn west={conn_west}, "
         f"canteen y {canteen_mid[1]:.0f}, courts {len(court_present)} "
         f"depth {court_rect[3] - court_rect[2]:.0f}, track N-S={track_ns}, "
-        f"gym N-S={gym_ns}, training dx/dy "
-        f"{training_mid[0] - 108:.0f}/{training_mid[1] - 55:.0f}, activity "
-        f"dx/dy {activity_mid[0] - 84:.0f}/{activity_mid[1] - 58:.0f}, "
-        f"training-activity dx {activity_mid[0] - training_mid[0]:.0f}",
+        f"gym N-S={gym_ns}",
     )
 
 
@@ -2361,8 +2211,8 @@ def verify_a_canteen(report: Report, glb: dict) -> None:
     # --- canteens (exterior is inferred: no exterior close-up photo) --------
     canteen_required = (
         "canteen_canopy_glass", "canteen_steps", "canteen_parapet",
-        "canteen_wing_parapet", "canteen3_parapet", "canteen_roof_hood",
-        "canteen_wing_roof_ac", "canteen3_roof_hood",
+        "canteen_wing_parapet", "canteen_roof_hood",
+        "canteen_wing_roof_ac",
     )
     missing = missing_parts(bounds, canteen_required)
     canteen_win_n = instance_count(glb, "canteen_win_frame")
@@ -2376,7 +2226,6 @@ def verify_a_canteen(report: Report, glb: dict) -> None:
             and canteen_win_n >= 30 and canteen_pane_n >= 30
             and 3.8 <= part_bottom(bounds, "canteen_canopy_glass") <= 4.1
             and 10.4 <= part_top(bounds, "canteen_parapet") <= 10.8
-            and 8.4 <= part_top(bounds, "canteen3_parapet") <= 8.8
             and 11.5 <= part_top(bounds, "canteen_roof_hood") <= 13.3
             and part_bottom(bounds, "canteen_steps") <= 0.7
         )
@@ -2433,10 +2282,10 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
     Git history (b7df37f^) proves the original gym body was 55 E-W x 70 N-S m
     and the original roof slab 66 E-W x 80 N-S m; ticket 07 thinned the roof
     but trimmed its N-S length to 75 m.  This guard restores the 80 m N-S roof
-    span at the original centre with a split NE corner clearing the training
-    centre, keeps the body at 55 x 70 m, and checks refined parts against
-    obstacles by 3D node volume so the 2 m pool-deck overhang at z 17.6 m is
-    not misreported as a solid overlap.
+    span at the original centre with the existing split NE corner, keeps the
+    body at 55 x 70 m, and checks refined parts against obstacles by 3D node
+    volume so the 2 m pool-deck overhang at z 17.6 m is not misreported as a
+    solid overlap.
     """
     bounds = glb["node_bounds"]
     verts = glb.get("node_vertices", {})
@@ -2468,9 +2317,8 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
     )
 
     # Thin roof slabs: main 55.5 E-W x 80 N-S + 10.5 E-W x 78 N-S east strip
-    # (combined 66 x 80 m at the original centre; only the 10.5 x 2 m NE
-    # overhang corner at the training-centre face is absent).  The wave fascia
-    # stays thin: east 78 m (stops at the training face), west 80 m.
+    # (combined 66 x 80 m at the original centre; the 10.5 x 2 m NE overhang
+    # corner is absent).  The wave fascia stays thin: east 78 m, west 80 m.
     roof_size = part_size(bounds, "gym_roof")
     east_roof_size = part_size(bounds, "gym_roof_east")
     roof_union = _union_rect(glb, ["gym_roof", "gym_roof_east"]) or (0.0, 0.0, 0.0, 0.0)
@@ -2587,7 +2435,7 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
     )
 
     obstacles = {}
-    for name in ("training_center", "pool_deck", "pool_water",
+    for name in ("pool_deck", "pool_water",
                  "road_ew", "road_e", "road_ns", "road_w", "road_s"):
         if name in bounds:
             obstacles[name] = model_xy_range(glb, name)
@@ -2620,7 +2468,7 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         f"body {gym_w:.0f}x{gym_d:.0f} m at ({gym_cx:.1f},{gym_cy:.1f}); "
         f"roof {roof_span_ew:.1f}x{roof_span_ns:.1f} m "
         f"(main {roof_size[0]:.1f} E-W + east {east_roof_size[0]:.1f} E-W, "
-        f"{roof_size[1]:.2f} m thick, NE notch clears training face); "
+        f"{roof_size[1]:.2f} m thick, NE notch); "
         f"fascia E{ fascia_n[2]:.1f}/W{fascia_s[2]:.1f} m, {fascia_n[0]:.2f} m deep; "
         f"{truss_n} trusses @ {truss_pitch:.1f} m, eave frames "
         f"{frame_n_count}/{frame_s_count} @ {frame_n_pitch:.1f} m, "
@@ -2629,28 +2477,23 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         f"corner bay projects E+{corner_rect[1] - gym_rect[1]:.1f} "
         f"S{gym_rect[2] - corner_rect[2]:.1f} m; brick-red end panels "
         f"{n_rect[1] - n_rect[0]:.0f}/{s_rect[1] - s_rect[0]:.0f} m; "
-        f"no 3D volume overlap with training/pool/roads={clear_ok}"
+        f"no 3D volume overlap with pool/roads={clear_ok}"
         + (f" hits: {', '.join(hits[:4])}" if hits else "")
     )
     report.add("model.gym_refinement", ok, detail)
 
 
 def verify_a_west(report: Report, glb: dict) -> None:
-    """Ticket 02: art / shixun / training-centre facade and roof detail."""
+    """Ticket 02: art / shixun facade and roof detail."""
     bounds = glb["node_bounds"]
 
-    # --- art / shixun / training centre -----------------------------------
+    # --- art / shixun -----------------------------------------------------
     west_required = (
         "art_glass_strip_e", "art_glass_strip_s", "art_slot_window",
         "art_parapet", "art_coping", "art_roof_ac", "art_tower_glass", "art_tower_band",
         "shixun_louver_slats", "shixun_louver_mullion",
         "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
         "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_col",
-        "activity_center_sign",
-        "activity_center_small_win_0", "activity_center_canopy",
-        "activity_center_door", "activity_center_steps",
-        "activity_center_parapet", "activity_center_coping",
-        "activity_center_roof_tank", "activity_center_roof_ac",
     )
     missing = missing_parts(bounds, west_required)
     if missing:
@@ -2658,13 +2501,9 @@ def verify_a_west(report: Report, glb: dict) -> None:
     else:
         art_w, _, art_d = part_size(bounds, "art")
         shixun_w, _, shixun_d = part_size(bounds, "shixun")
-        training_w, _, training_d = part_size(bounds, "activity_center")
-        training_win_n = instance_count(glb, "activity_center_win_frame")
         geom_ok = (
             43.8 <= art_w <= 44.2 and 25.8 <= art_d <= 26.2
             and 29.8 <= shixun_w <= 30.2 and 21.8 <= shixun_d <= 22.2
-            and 19.8 <= training_w <= 20.2 and 17.8 <= training_d <= 18.2
-            and training_win_n >= 40
             and 1.0 <= part_bottom(bounds, "art_glass_strip_e") <= 2.2
             and part_top(bounds, "art_glass_strip_e") <= 21.0
             and 24.6 <= part_top(bounds, "art_parapet") <= 25.0
@@ -2674,12 +2513,6 @@ def verify_a_west(report: Report, glb: dict) -> None:
             and part_top(bounds, "shixun_roof_pergola") <= 26.5
             and 0.5 <= part_bottom(bounds, "shixun_bridge_col") <= 0.8
             and 22.0 <= part_top(bounds, "shixun_bridge_col") <= 22.4
-            and 7.5 <= part_bottom(bounds, "activity_center_sign") <= 9.0
-            and 15.0 <= part_top(bounds, "activity_center_sign") <= 16.5
-            and part_bottom(bounds, "activity_center_canopy") <= 4.5
-            and part_bottom(bounds, "activity_center_steps") <= 0.7
-            and 23.7 <= part_top(bounds, "activity_center_parapet") <= 24.1
-            and 25.0 <= part_top(bounds, "activity_center_roof_tank") <= 25.6
         )
         report.add(
             "model.a_west",
@@ -2687,9 +2520,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
             f"art {art_w:.0f}x{art_d:.0f} m, glass strips z {part_bottom(bounds, 'art_glass_strip_e'):.1f}-"
             f"{part_top(bounds, 'art_glass_strip_e'):.1f}, parapet {part_top(bounds, 'art_parapet'):.1f}; "
             f"shixun {shixun_w:.0f}x{shixun_d:.0f} m, slats top {part_top(bounds, 'shixun_louver_slats'):.1f}, "
-            f"bridge columns {part_size(bounds, 'shixun_bridge_col')[0]:.1f} m across; training {training_w:.0f}x"
-            f"{training_d:.0f} m, {training_win_n} windows, sign top "
-            f"{part_top(bounds, 'activity_center_sign'):.1f}, tank top {part_top(bounds, 'activity_center_roof_tank'):.1f}",
+            f"bridge columns {part_size(bounds, 'shixun_bridge_col')[0]:.1f} m across",
         )
 
 
@@ -2756,7 +2587,7 @@ def verify_art_tower(report: Report, glb: dict) -> None:
     for name in (
         "road_ns", "road_w", "west_drive", "shixun", "teach_3", "parking",
         "west_beam", "west_pier_1", "west_pier_2", "hall_report",
-        "step_1", "step_2", "step_3", "admin",
+        "step_1", "step_2", "step_3",
     ):
         if name in bounds:
             obstacles[name] = model_xy_range(glb, name)
@@ -3037,7 +2868,6 @@ def verify_all_c(report: Report, glb: dict) -> None:
             part_size(bounds, "canteen_c_window_mullion_s")[0] >= 20
             and part_size(bounds, "canteen_c_window_mullion_e")[2] >= 18
             and part_size(bounds, "canteen_c_window_mullion_wing")[0] >= 7
-            and part_size(bounds, "canteen3_c_window_mullion")[0] >= 11
             and part_size(bounds, "canteen_c_window_transom_s")[0] >= 20
             and part_size(bounds, "canteen_c_window_sill_s")[0] >= 21
             and 3.4 <= part_bottom(bounds, "canteen_c_entry_canopy") <= 3.8
@@ -3046,7 +2876,7 @@ def verify_all_c(report: Report, glb: dict) -> None:
         )
     zone(
         "model.c_canteen", C_CANTEEN_PARTS, canteen_geom,
-        "window mullion/transom/sill rows on all four inferred facades + canteen3; "
+        "window mullion/transom/sill rows on all four inferred facades; "
         "portal, canopy, step rails, wall seams, downpipes, roof vents "
         "(exterior still inferred)",
     )
@@ -3094,22 +2924,17 @@ def verify_all_c(report: Report, glb: dict) -> None:
         "rows/front rail/aisle stairs/corner flags",
     )
 
-    # --- art / shixun / training centre -----------------------------------
+    # --- art / shixun -----------------------------------------------------
     west_geom = False
     if not missing_parts(bounds, C_WEST_PARTS):
         west_geom = (
             part_size(bounds, "art_c_strip_mullion_e")[1] >= 16
             and part_size(bounds, "art_c_strip_mullion_s")[0] >= 28
-            and part_size(bounds, "activity_c_window_mullion")[0] >= 15
-            and part_size(bounds, "activity_c_window_mullion")[1] >= 6
-            and part_size(bounds, "activity_c_window_transom")[0] >= 5
-            and part_size(bounds, "activity_c_window_sill")[0] >= 5
             and part_size(bounds, "shixun_c_bridge_rail")[0] >= 15
             and part_size(bounds, "shixun_c_louver_transom")[2] >= 21
             and part_top(bounds, "shixun_c_downpipe") >= 21
             and part_top(bounds, "shixun_c_wall_lamp") >= 5
             and 1.8 <= part_bottom(bounds, "art_c_strip_mullion_e") <= 2.3
-            and 21.6 <= part_top(bounds, "activity_c_rib_cap") <= 22.0
             and 3.3 <= part_bottom(bounds, "shixun_c_bridge_col_cap") <= 3.5
             and 21.0 <= part_top(bounds, "shixun_c_bridge_col_cap") <= 21.2
         )
@@ -3117,8 +2942,7 @@ def verify_all_c(report: Report, glb: dict) -> None:
         "model.c_west", C_WEST_PARTS, west_geom,
         "art strip mullions + transoms/sills, orange seams, corner pilasters, "
         "entrance; shixun bridge rails/deck/caps, louver bands, slot frames, "
-        "planters, roof rail; training mullions/transoms/sills, rib caps, sign "
-        "frame, portal, roof rail/hatch",
+        "planters, roof rail",
     )
 
     # --- north gate + east/west gates -------------------------------------
@@ -3199,7 +3023,6 @@ def verify_c_slice(report: Report, glb: dict) -> None:
 
     teach_win = {bar: instance_count(glb, f"teach_{bar}_win_frame") for bar in (1, 2, 3)}
     teach_pane = {bar: instance_count(glb, f"teach_{bar}_win_glass") for bar in (1, 2, 3)}
-    admin_win = instance_count(glb, "admin_win_frame")
     hall_win = instance_count(glb, "hall_report_win_frame")
     teach_motto = {bar: instance_count(glb, f"teach_{bar}_motto") for bar in (1, 2, 3)}
     roof_circles = {bar: instance_count(glb, f"teach_{bar}_roof_circle") for bar in (1, 2, 3)}
@@ -3208,7 +3031,6 @@ def verify_c_slice(report: Report, glb: dict) -> None:
 
     counts_ok = (
         all(teach_win[bar] >= 100 and teach_pane[bar] >= 100 for bar in (1, 2, 3))
-        and admin_win >= 70
         and hall_win >= 24
         and all(teach_motto[bar] == 8 for bar in (1, 2, 3))
         and all(roof_circles[bar] == 6 for bar in (1, 2, 3))
@@ -3216,7 +3038,7 @@ def verify_c_slice(report: Report, glb: dict) -> None:
         and all(downpipes[bar] == 4 for bar in (1, 2, 3))
     )
     details.append(
-        f"windows teach={teach_win[1]}/{teach_win[2]}/{teach_win[3]} admin={admin_win} "
+        f"windows teach={teach_win[1]}/{teach_win[2]}/{teach_win[3]} "
         f"hall={hall_win}; motto={teach_motto[1]}; roof circles={roof_circles[1]}"
     )
 
@@ -3251,15 +3073,10 @@ def verify_c_slice(report: Report, glb: dict) -> None:
         details.append("; ".join(facade_bits) if facade_bits else
                        "cornice + red stair wall + 2x4 motto blocks on all bars")
 
-    # --- admin / lecture hall / tiered classroom C kit --------------------
+    # --- lecture hall / tiered classroom C kit ----------------------------
     kit_ok = True
     kit_bits = []
     if not missing:
-        admin_annex_w = part_size(bounds, "admin_annex")[0]
-        admin_w = part_size(bounds, "admin")[0]
-        admin_cx, admin_cy = inner_centre(model_xy_range(glb, "admin"))
-        roof_tank_top = part_top(bounds, "admin_roof_tank")
-        stair_top = part_top(bounds, "admin_ext_stair")
         hall_2_top = part_top(bounds, "hall_report_roof_2")
         hall_3_top = part_top(bounds, "hall_report_roof_3")
         first_w, _, first_d = part_size(bounds, "step_first")
@@ -3277,16 +3094,7 @@ def verify_c_slice(report: Report, glb: dict) -> None:
             and min(wing_rect[3], hall_rect[3]) - max(wing_rect[2], hall_rect[2]) >= 2.0
         )
         kit_ok = (
-            33.0 <= admin_w <= 38.0
-            and -31.5 <= admin_cx <= -28.5 and -11.5 <= admin_cy <= -8.5
-            and 9.0 <= admin_annex_w <= 13.0
-            and 21.0 <= part_top(bounds, "admin_roof_parapet") <= 21.8
-            and 22.5 <= roof_tank_top <= 25.5
-            and part_bottom(bounds, "admin_canopy") <= 4.5
-            and part_top(bounds, "admin_canopy") >= 3.6
-            and part_bottom(bounds, "admin_step") <= 0.7
-            and 3.5 <= stair_top <= 6.0
-            and part_bottom(bounds, "hall_report_canopy") <= 4.5
+            part_bottom(bounds, "hall_report_canopy") <= 4.5
             and part_top(bounds, "hall_report_canopy") >= 3.6
             and part_bottom(bounds, "hall_report_step") <= 0.7
             and hall_2_top <= 10.8 and hall_3_top <= 11.6
@@ -3298,91 +3106,25 @@ def verify_c_slice(report: Report, glb: dict) -> None:
         )
         if not kit_ok:
             kit_bits.append(
-                f"admin {admin_w:.0f} m at ({admin_cx:.1f},{admin_cy:.1f}) annex "
-                f"{admin_annex_w:.1f} m parapet {part_top(bounds, 'admin_roof_parapet'):.1f} "
-                f"tank {roof_tank_top:.1f} stair {stair_top:.1f}; hall roofs "
-                f"{hall_2_top:.1f}/{hall_3_top:.1f} at ({report_mid[0]:.1f},{report_mid[1]:.1f}) "
-                f"SE={hall_se} step-annex={step_annex}; "
-                f"first classroom {first_w:.0f}x{first_d:.0f} m"
+                f"hall roofs {hall_2_top:.1f}/{hall_3_top:.1f} at "
+                f"({report_mid[0]:.1f},{report_mid[1]:.1f}) SE={hall_se} "
+                f"step-annex={step_annex}; first classroom {first_w:.0f}x{first_d:.0f} m"
             )
         details.append("; ".join(kit_bits) if kit_bits else
-                       f"admin at ({admin_cx:.1f},{admin_cy:.1f}) + C kit; report hall "
-                       f"({report_mid[0]:.1f},{report_mid[1]:.1f}) SE + stepped annex; "
-                       "first classroom present")
+                       f"report hall ({report_mid[0]:.1f},{report_mid[1]:.1f}) SE "
+                       "+ stepped annex; first classroom present")
 
-    # --- five corridor segments -------------------------------------------
-    seg_ok = True
-    seg_bits = []
-    # Ticket 02's admin link is the 10.0 m west leg to the 6x6 turn platform
-    # plus the 7.1 m leg to teach_3's south face (17.1 m).  Keep the guard on
-    # that honest total instead of the old 12-55 m window that accepted the
-    # abandoned 49.6 m route.
-    total_1 = 0.0
-    for key, spec in CORRIDOR_SPECS.items():
-        floor = f"{key}_floor"
-        roof = f"{key}_roof"
-        if floor not in bounds or roof not in bounds:
-            seg_ok = False
-            seg_bits.append(f"{key} missing floor/roof")
-            continue
-        low, high = bounds[floor]
-        got = (high[0] - low[0], high[2] - low[2])
-        want = _rotated_extent(spec["length"], spec["width"], spec["angle"])
-        start_glb = (spec["start"][0], -spec["start"][1])
-        end_glb = (spec["end"][0], -spec["end"][1])
-        endpoint_ok = (
-            _point_in_bounds(bounds[floor], start_glb, 0.8)
-            and _point_in_bounds(bounds[floor], end_glb, 0.8)
-        )
-        target = spec.get("touch_start")
-        touch_ok = target is None or (
-            target in bounds and _point_aabb_gap(start_glb, bounds[target]) <= ENDPOINT_GAP
-        )
-        target = spec.get("touch_end")
-        touch_ok = touch_ok and (target is None or (
-            target in bounds and _point_aabb_gap(end_glb, bounds[target]) <= ENDPOINT_GAP
-        ))
-        extent_ok = abs(got[0] - want[0]) <= 0.6 and abs(got[1] - want[1]) <= 0.6
-        roof_ok = (
-            abs(part_bottom(bounds, roof) - 4.05) <= 0.25
-            and part_size(bounds, roof)[1] >= 0.2
-            and max(part_size(bounds, roof)[0], part_size(bounds, roof)[2]) >= 5.4
-        )
-        cols = instance_count(glb, f"{key}_col")
-        want_cols = 2 * (int(spec["length"] // 4.5) + 1)
-        col_ok = cols == want_cols
-        col_top = part_top(bounds, f"{key}_col_0") if f"{key}_col_0" in bounds else -1.0
-        rail_top = part_top(bounds, f"{key}_rail") if f"{key}_rail" in bounds else -1.0
-        rail_ok = 1.3 <= rail_top <= 2.0
-        if key == "cor_1a":
-            total_1 += spec["length"]
-        if key == "cor_1b":
-            total_1 += spec["length"]
-        if not (endpoint_ok and touch_ok and extent_ok and roof_ok and col_ok and rail_ok):
-            seg_ok = False
-            seg_bits.append(
-                f"{key} ext {got[0]:.1f}x{got[1]:.1f} vs {want[0]:.1f}x{want[1]:.1f} "
-                f"endpoints={endpoint_ok} touch={touch_ok} roof={roof_ok} "
-                f"cols={cols}/{want_cols} rail={rail_ok}"
-            )
-        elif key in ("cor_1b", "cor_2", "cor_3"):
-            seg_bits.append(f"{key} {spec['length']:.1f} m × {cols} cols @4.5, rail {rail_top:.1f}")
-    platform_ok = False
-    if "cor_1_platform" in bounds:
-        p_w, _, p_d = part_size(bounds, "cor_1_platform")
-        platform_ok = 5.8 <= p_w <= 6.3 and 5.8 <= p_d <= 6.3
-    if not platform_ok:
-        seg_ok = False
-        seg_bits.append("turn platform is not 6x6 m")
-    if not (15.0 <= total_1 <= 20.0):
-        seg_ok = False
-        seg_bits.append(f"admin→teach_3 L total {total_1:.1f} m (want 15-20)")
-    details.append("; ".join(seg_bits) if seg_bits else
-                   f"5 segments + 6x6 platform; admin L {total_1:.1f} m")
-
+    # 2026-12-16: every corridor segment was removed with the admin building
+    # and the unconfirmed teaching links.  No `cor_*` node may return.
+    corridor_hits = sorted(name for name in bounds if name.startswith("cor_"))
+    details.append("no corridors" if not corridor_hits else
+                   "corridors present: " + ", ".join(corridor_hits[:6]))
     report.add("model.c_detail", not missing and counts_ok and facade_ok and kit_ok,
                " | ".join(details[:3]))
-    report.add("model.corridors", seg_ok, details[-1])
+    report.add("model.corridors", not corridor_hits,
+               "no corridor segments present"
+               if not corridor_hits else
+               "corridor nodes: " + ", ".join(corridor_hits[:8]))
 
 
 def teaching_roof_signature(glb: dict) -> tuple[bool, str]:
@@ -3522,222 +3264,41 @@ def verify_teaching_roofs(report: Report, glb: dict) -> None:
     report.add("model.teaching_roofs", ok, detail)
 
 
-def verify_training_center(report: Report, glb: dict, doc: dict) -> None:
-    """Ticket 08: training centre west of the dorm row, not the activity centre.
+REMOVED_SIGN_NAMES = ("sign_activity_vertical", "sign_training_vertical")
 
-    The official 3D map labels a separate six-storey training centre next to
-    蕙园 A/B, the canteen and 绿叶广场.  It must be a distinct N-S slab west of
-    the dorm row, keep C-level facade/roof/entrance detail, and never drift to
-    the library-side activity centre or the old (108,55) placeholder position.
-    """
-    bounds = glb["node_bounds"]
-    missing = missing_parts(bounds, TRAINING_REQUIRED_PARTS)
-    if missing:
-        report.add("model.zone_training_center", False,
-                   "missing: " + ", ".join(missing[:10]))
-        report.add("model.training_center_detail", False,
-                   "missing: " + ", ".join(missing[:10]))
-        report.add("model.training_center_signature", False,
-                   "missing: " + ", ".join(missing[:10]))
-        return
 
-    rect = model_xy_range(glb, "training_center")
-    mid = inner_centre(rect)
-    width, depth = rect[1] - rect[0], rect[3] - rect[2]
-    dorm_names = [f"dorm_body_{i}" for i in range(8)]
-    dorm_missing = [name for name in dorm_names if name not in bounds]
-    dorm_rect = _union_rect(glb, dorm_names) or (0.0, 0.0, 0.0, 0.0)
-    canteen_rect = model_xy_range(glb, "canteen")
-    activity_rect = model_xy_range(glb, "activity_center")
-    activity_mid = inner_centre(activity_rect)
-    library_mid = _rect_centre(glb, "library")
-
-    canteen_gap = rect_gap(rect, canteen_rect)
-    # 蕙园 pair = dorm bodies 5/6 (y -42/-6).
-    hui_bodies = [
-        model_xy_range(glb, f"dorm_body_{i}")
-        for i in (5, 6) if f"dorm_body_{i}" in bounds
+def verify_removed_buildings(report: Report, glb: dict, doc: dict) -> None:
+    """2026-12-16 cleanup: admin, activity_center, training_center, canteen3
+    and corridor 1 (plus their two CJK signs) must stay absent."""
+    removed_prefix = re.compile(
+        r"^(?:admin|activity|training|canteen3|cor_1(?:_|a_|b_))"
+    )
+    node_hits = sorted(name for name in glb["names"] if removed_prefix.match(name))
+    mat_names = {str(m.get("name") or "") for m in doc.get("materials") or []}
+    image_names = {str(i.get("name") or "") for i in doc.get("images") or []}
+    texture_names = {str(t.get("name") or "") for t in doc.get("textures") or []}
+    sign_hits = sorted(n for n in mat_names if n in REMOVED_SIGN_NAMES)
+    image_hits = sorted(
+        n for n in image_names | texture_names
+        if any(removed in n for removed in REMOVED_SIGN_NAMES)
+    )
+    asset_hits = [
+        f"tex_{name}.png" for name in REMOVED_SIGN_NAMES
+        if (SIGN_ASSETS_DIR / f"tex_{name}.png").exists()
     ]
-    hui_gap = min((rect_gap(rect, body) for body in hui_bodies), default=math.inf)
-    west = not dorm_missing and rect[1] <= dorm_rect[0] - 6.0
-    long_ns = depth >= 2.2 * width
-    in_target = (
-        43.0 <= rect[0] <= 47.0 and 60.0 <= rect[1] <= 66.0
-        and -72.0 <= rect[2] <= -66.0 and -14.0 <= rect[3] <= -8.0
-    )
-    activity_lib_side = (
-        _distance(activity_mid, (84.0, 58.0)) <= 5.0
-        and activity_mid[1] < library_mid[1] - 20.0
-        and activity_rect[0] > rect[1] + 5.0
-        and activity_mid[1] > mid[1] + 20.0
-    )
-    old_absent = _distance(mid, (108.0, 55.0)) > 40.0
-    height = part_size(bounds, "training_center")[1]
-    place_ok = (
-        west and long_ns and in_target
-        and canteen_gap <= 16.0 and hui_gap <= 12.0
-        and 20.0 <= height <= 24.0
-        and activity_lib_side and old_absent
-    )
+    ok = not node_hits and not sign_hits and not image_hits and not asset_hits
     report.add(
-        "model.zone_training_center",
-        place_ok,
-        f"training centre ({mid[0]:.1f},{mid[1]:.1f}) "
-        f"{width:.0f}x{depth:.0f} m N-S={long_ns}, {height:.0f} m tall; west of "
-        f"dorm x0 {dorm_rect[0]:.1f}={west}; canteen gap {canteen_gap:.1f} m, "
-        f"蕙园 gap {hui_gap:.1f} m; activity centre "
-        f"({activity_mid[0]:.1f},{activity_mid[1]:.1f}) library-side="
-        f"{activity_lib_side}, distinct={activity_rect[0] > rect[1] + 5.0}; "
-        f"old (108,55) absent={old_absent}",
-    )
-
-    win_e = instance_count(glb, "training_center_win_frame_e")
-    win_w = instance_count(glb, "training_center_win_frame_w")
-    glass_e = instance_count(glb, "training_center_win_glass_e")
-    glass_w = instance_count(glb, "training_center_win_glass_w")
-    small = instance_count(glb, "training_center_small_win_s")
-    downpipes = instance_count(glb, "training_center_downpipe")
-    roof_ac = instance_count(glb, "training_center_roof_ac")
-    win_ok = min(win_e, win_w) >= 35 and min(glass_e, glass_w) >= 35 and small >= 12
-    kit_ok = downpipes == 4 and roof_ac >= 2
-    geom_ok = (
-        3.4 <= part_bottom(bounds, "training_center_bands") <= 4.2
-        and part_top(bounds, "training_center_bands") >= 18.0
-        and 23.1 <= part_top(bounds, "training_center_parapet") <= 23.5
-        and 23.4 <= part_top(bounds, "training_center_coping") <= 23.8
-        and 3.7 <= part_bottom(bounds, "training_center_canopy") <= 4.3
-        and part_top(bounds, "training_center_steps") <= 1.2
-        and 2.8 <= part_top(bounds, "training_center_door") <= 3.6
-        and 8.0 <= part_bottom(bounds, "training_center_sign") <= 8.9
-        and 16.0 <= part_top(bounds, "training_center_sign") <= 17.2
-        and 25.1 <= part_top(bounds, "training_center_roof_tank") <= 25.8
-        and 25.2 <= part_top(bounds, "training_center_stair") <= 26.0
-    )
-    report.add(
-        "model.training_center_detail",
-        win_ok and kit_ok and geom_ok,
-        f"{win_e}+{win_w} long-facade window frames / {glass_e}+{glass_w} glass, "
-        f"{small} end windows, {downpipes} downpipes, {roof_ac} roof AC; bands "
-        f"{part_bottom(bounds, 'training_center_bands'):.1f}.."
-        f"{part_top(bounds, 'training_center_bands'):.1f}, parapet/coping "
-        f"{part_top(bounds, 'training_center_parapet'):.1f}/"
-        f"{part_top(bounds, 'training_center_coping'):.1f}, canopy/steps/door "
-        f"{part_bottom(bounds, 'training_center_canopy'):.1f}/"
-        f"{part_top(bounds, 'training_center_steps'):.1f}/"
-        f"{part_top(bounds, 'training_center_door'):.1f}, sign "
-        f"{part_bottom(bounds, 'training_center_sign'):.1f}.."
-        f"{part_top(bounds, 'training_center_sign'):.1f}, tank/stair "
-        f"{part_top(bounds, 'training_center_roof_tank'):.1f}/"
-        f"{part_top(bounds, 'training_center_stair'):.1f}",
-    )
-
-    # Ticket 02 signature facade: west long face split into a ribbed south
-    # half, a central blank white sign pier carrying the vertical gold bitmap
-    # sign, and a north half with orange horizontal bands + paired square
-    # windows.  Also verify the canonical GLB embeds the sign texture/material.
-    rib_names = sorted(
-        name for name in glb["names"] if name.startswith("training_center_rib_w_")
-    )
-    rib_ok = len(rib_names) >= 10
-    rib_y0, rib_y1 = math.inf, -math.inf
-    for name in rib_names:
-        rx0, rx1, ry0, ry1 = model_xy_range(glb, name)
-        dims = part_size(bounds, name)
-        rib_y0, rib_y1 = min(rib_y0, ry0), max(rib_y1, ry1)
-        if not (
-            44.2 <= rx0 <= 44.55 and 44.45 <= rx1 <= 45.05
-            and 0.45 <= dims[0] <= 0.75
-            and dims[1] >= 20.0
-            and 0.28 <= dims[2] <= 0.52
-        ):
-            rib_ok = False
-    if not (rib_y0 <= -66.0 and rib_y1 >= -44.0 and rib_y1 <= -42.0):
-        rib_ok = False
-
-    wall_size = part_size(bounds, "training_center_sign_wall")
-    sign_size = part_size(bounds, "training_center_sign")
-    wall_x0, wall_x1, wall_y0, wall_y1 = model_xy_range(
-        glb, "training_center_sign_wall"
-    )
-    sign_x0, sign_x1, sign_y0, sign_y1 = model_xy_range(glb, "training_center_sign")
-    wall_cx = (wall_y0 + wall_y1) / 2
-    sign_cx = (sign_y0 + sign_y1) / 2
-    bay_ok = (
-        0.3 <= wall_size[0] <= 0.8
-        and 20.5 <= wall_size[1] <= 23.0
-        and 3.8 <= wall_size[2] <= 4.8
-        and 44.3 <= wall_x0 <= 44.65
-        and 44.85 <= wall_x1 <= 45.1
-        and abs(wall_cx + 40.0) <= 0.3
-        and 22.2 <= part_top(bounds, "training_center_sign_wall") <= 23.1
-        and 0.08 <= sign_size[0] <= 0.25
-        and 1.4 <= sign_size[2] <= 2.2
-        and 7.5 <= sign_size[1] <= 9.0
-        and sign_x0 <= wall_x0 - 0.05
-        and wall_x0 - 0.15 <= sign_x1 <= wall_x0 + 0.05
-        and abs(sign_cx - wall_cx) <= 0.2
-    )
-
-    bn_x0, bn_x1, bn_y0, bn_y1 = model_xy_range(glb, "training_center_bands_n")
-    bands_n_ok = (
-        3.4 <= part_bottom(bounds, "training_center_bands_n") <= 4.2
-        and part_top(bounds, "training_center_bands_n") >= 18.0
-        and 44.2 <= bn_x0 <= 44.55
-        and bn_x0 < bn_x1 <= 44.75
-        and bn_y0 >= -40.0 and bn_y1 <= -11.5
-        and (bn_y1 - bn_y0) >= 24.0
-    )
-
-    pair_frame = instance_count(glb, "training_center_pair_frame_w")
-    pair_glass = instance_count(glb, "training_center_pair_glass_w")
-    pair_ok = pair_frame >= 12 and pair_glass == pair_frame
-    pair_y_centres = set()
-    for name in glb["names"]:
-        if not name.startswith("training_center_pair_frame_w_"):
-            continue
-        px0, px1, py0, py1 = model_xy_range(glb, name)
-        cy = (py0 + py1) / 2
-        pair_y_centres.add(round(cy, 1))
-        if not (
-            44.6 <= px0 <= 44.85 and px1 <= 45.1 and px1 > 44.9
-            and -38.0 <= cy <= -12.0
-        ):
-            pair_ok = False
-    if len(pair_y_centres) < 4:
-        pair_ok = False
-
-    mats = doc.get("materials") or []
-    rib_mat = any(material.get("name") == "rib_orange" for material in mats)
-    texture_info = material_texture_uv(
-        doc, "sign_training_vertical", "training_center_sign"
-    )
-    tex_name = texture_info["texture"]
-    alpha_blend = texture_info["alpha_blend"]
-    uv_ok = texture_info["uv_ok"]
-    sign_tex_ok = (
-        texture_info["mat_idx"] is not None
-        and rib_mat
-        and alpha_blend
-        and uv_ok
-        and tex_name == "tex_sign_training_vertical"
-    )
-    sign_tex_detail = (
-        f"sign material={'yes' if texture_info['mat_idx'] is not None else 'no'}, "
-        f"rib_orange={'yes' if rib_mat else 'no'}, texture={tex_name}, "
-        f"alpha={'BLEND' if alpha_blend else 'no'}, sign UV={uv_ok}"
-    )
-
-    report.add(
-        "model.training_center_signature",
-        rib_ok and bay_ok and bands_n_ok and pair_ok and sign_tex_ok,
-        f"{len(rib_names)} orange ribs (y {rib_y0:.1f}..{rib_y1:.1f}) on south "
-        f"half; sign pier x {wall_x0:.2f}..{wall_x1:.2f} ({wall_size[2]:.1f} m wide, top "
-        f"{part_top(bounds, 'training_center_sign_wall'):.1f}), sign y center "
-        f"{sign_cx:.1f} z {part_bottom(bounds, 'training_center_sign'):.1f}.."
-        f"{part_top(bounds, 'training_center_sign'):.2f}; north bands y "
-        f"{bn_y0:.1f}..{bn_y1:.1f} top {part_top(bounds, 'training_center_bands_n'):.1f}; "
-        f"{pair_frame}+{pair_glass} paired square window frame/glass at "
-        f"{len(pair_y_centres)} y centres; {sign_tex_detail}",
+        "model.removed_buildings",
+        ok,
+        "admin, activity_center, training_center, canteen3, corridor 1 and "
+        "sign_activity/training absent"
+        if ok else
+        "; ".join(filter(None, [
+            f"nodes: {', '.join(node_hits[:8])}" if node_hits else "",
+            f"materials: {', '.join(sign_hits)}" if sign_hits else "",
+            f"images: {', '.join(image_hits)}" if image_hits else "",
+            f"assets: {', '.join(asset_hits)}" if asset_hits else "",
+        ])),
     )
 
 
@@ -3750,10 +3311,9 @@ def verify_public_details(report: Report, glb: dict, doc: dict) -> None:
     local (0, 30) ring maps to main (48, 190). The NE side gate is a small
     service/pedestrian opening from the 2D plan only; its form stays a
     restrained opening (~6 m wide, ~4 m clear) without invented ornament.
-    The student activity centre is named on the 2D plan ("学生活动中心") and
-    gets a real transparent CJK bitmap sign; its facade/height stays inferred
-    schematic because there is no elevation photo.  Canteens have no exterior
-    sign evidence, so only clearance/massing is guarded.
+    Canteens have no exterior sign evidence, so only clearance/massing is
+    guarded.  The activity centre / training centre / canteen3 / admin were
+    removed 2026-12-16 (guarded by ``verify_removed_buildings``).
     """
     bounds = glb["node_bounds"]
     mats = glb.get("node_materials", {})
@@ -3845,69 +3405,14 @@ def verify_public_details(report: Report, glb: dict, doc: dict) -> None:
             f"{beam[0] <= west[1] + 0.15 and beam[1] >= east[0] - 0.15}",
         )
 
-    # --- student activity centre CJK bitmap sign ---------------------------
-    sign_required = (
-        "activity_center", "activity_center_sign", "activity_center_sign_wall",
-    )
-    missing = missing_parts(bounds, sign_required)
-    if missing:
-        report.add("model.activity_sign", False, "missing: " + ", ".join(missing))
-    else:
-        body = model_xy_range(glb, "activity_center")
-        wall = model_xy_range(glb, "activity_center_sign_wall")
-        sign = model_xy_range(glb, "activity_center_sign")
-        sign_w, sign_h, _ = part_size(bounds, "activity_center_sign")
-        wall_mid = inner_centre(wall)
-        sign_mid = inner_centre(sign)
-        geom_ok = (
-            abs(sign_mid[0] - wall_mid[0]) <= 0.2
-            and abs(sign_mid[0] - inner_centre(body)[0]) <= 0.2
-            and 1.3 <= sign_w <= 2.0
-            and 7.0 <= sign_h <= 8.0
-            and 7.5 <= part_bottom(bounds, "activity_center_sign") <= 9.0
-            and 15.0 <= part_top(bounds, "activity_center_sign") <= 16.5
-            and sign[2] <= wall[2] - 0.04            # mounted on south face front
-            and wall[3] <= body[2] + 0.2             # sign wall on south facade
-            and "sign_activity_vertical" in mats.get("activity_center_sign", set())
-            and "activity_center_sign_chars" not in glb["names"]
-        )
-        texture_info = material_texture_uv(
-            doc, "sign_activity_vertical", "activity_center_sign"
-        )
-        tex_name = texture_info["texture"]
-        alpha_blend = texture_info["alpha_blend"]
-        double_sided = texture_info["double_sided"]
-        uv_ok = texture_info["uv_ok"]
-        sign_tex_ok = (
-            texture_info["mat_idx"] is not None
-            and alpha_blend and double_sided and uv_ok
-            and tex_name == "tex_sign_activity_vertical"
-        )
-        sign_tex_detail = (
-            f"material={'yes' if texture_info['mat_idx'] is not None else 'no'}, "
-            f"texture={tex_name}, alpha={'BLEND' if alpha_blend else 'no'}, "
-            f"doubleSided={double_sided}, sign UV={uv_ok}"
-        )
-        report.add(
-            "model.activity_sign",
-            geom_ok and sign_tex_ok,
-            f"panel x {sign[0]:.2f}..{sign[1]:.2f} y {sign[2]:.2f}..{sign[3]:.2f} "
-            f"({sign_w:.1f}x{sign_h:.1f} m) z "
-            f"{part_bottom(bounds, 'activity_center_sign'):.1f}.."
-            f"{part_top(bounds, 'activity_center_sign'):.1f} on south face; "
-            f"{sign_tex_detail}",
-        )
-
-    # --- canteen / activity centre clearances (no over-invented massing) ----
-    clear_required = ("activity_center", "canteen", "canteen3", "canteen_wing", "library")
+    # --- main canteen clearances (no over-invented massing) ---------------
+    clear_required = ("canteen", "canteen_wing", "library")
     missing = missing_parts(bounds, clear_required)
     if missing:
         report.add("model.public_clearance", False, "missing: " + ", ".join(missing))
     else:
-        act = model_xy_range(glb, "activity_center")
         c_main = model_xy_range(glb, "canteen")
         c_wing = model_xy_range(glb, "canteen_wing")
-        c3 = model_xy_range(glb, "canteen3")
         lib = model_xy_range(glb, "library")
         road_names = (
             "road_drive", "road_ew", "road_w", "road_e", "road_ns",
@@ -3919,51 +3424,28 @@ def verify_public_details(report: Report, glb: dict, doc: dict) -> None:
             if name not in bounds:
                 continue
             cx, cy = inner_centre(model_xy_range(glb, name))
-            for label, rect in (
-                ("activity", act), ("canteen", c_main), ("canteen_wing", c_wing),
-                ("canteen3", c3),
-            ):
+            for label, rect in (("canteen", c_main), ("canteen_wing", c_wing)):
                 if rect[0] <= cx <= rect[1] and rect[2] <= cy <= rect[3]:
                     tree_hits.append(f"{name}@{label}")
         road_hits = []
-        for label, rect in (
-            ("activity", act), ("canteen", c_main), ("canteen_wing", c_wing),
-            ("canteen3", c3),
-        ):
+        for label, rect in (("canteen", c_main), ("canteen_wing", c_wing)):
             for rname, rrect in road_rects:
                 if rects_overlap(rect, rrect):
                     road_hits.append(f"{label}x{rname}")
-
-        gaps = {
-            "activity-canteen3": rect_gap(act, c3),
-            "activity-library": rect_gap(act, lib),
-            "activity-canteen": rect_gap(act, c_main),
-            "canteen3-library": rect_gap(c3, lib),
-        }
-        gap_ok = (
-            gaps["activity-canteen3"] >= 3.0
-            and gaps["activity-library"] >= 8.0
-            and gaps["activity-canteen"] >= 8.0
-            and gaps["canteen3-library"] >= 8.0
-        )
         l_w = max(c_main[1], c_wing[1]) - min(c_main[0], c_wing[0])
         l_d = max(c_main[3], c_wing[3]) - min(c_main[2], c_wing[2])
         massing_ok = (
             34.0 <= l_w <= 45.5
             and 26.0 <= l_d <= 35.5
             and 8.5 <= part_size(bounds, "canteen")[1] <= 10.0
-            and 19.5 <= part_size(bounds, "activity_center")[0] <= 20.5
-            and 17.5 <= part_size(bounds, "activity_center")[2] <= 18.5
+            and rect_gap(c_main, lib) >= 8.0
         )
-        ok = not tree_hits and not road_hits and gap_ok and massing_ok
+        ok = not tree_hits and not road_hits and massing_ok
         report.add(
             "model.public_clearance",
             ok,
-            f"activity {act[0]:.0f}..{act[1]:.0f} x {act[2]:.0f}..{act[3]:.0f} m "
-            f"(schematic/inferred height), canteen L footprint {l_w:.0f}x{l_d:.0f} m "
-            f"2-storey; gaps "
-            + ", ".join(f"{k} {v:.1f}" for k, v in gaps.items())
-            + "; "
+            f"canteen L footprint {l_w:.0f}x{l_d:.0f} m 2-storey; "
+            f"library gap {rect_gap(c_main, lib):.1f} m; "
             + (f"tree hits: {', '.join(tree_hits[:3])}" if tree_hits else "clear of trees")
             + "; "
             + (f"road hits: {', '.join(road_hits[:3])}" if road_hits else "clear of roads"),
@@ -3971,13 +3453,12 @@ def verify_public_details(report: Report, glb: dict, doc: dict) -> None:
 
 
 ROOF_AC_SPECS = {
-    # Ticket 02: bars rotated to ~33 deg; admin E-W south-west of teach_3.
+    # Ticket 02: bars rotated to ~33 deg.
     # Gap fix: 24 m centre-to-centre (9 m clear between the 15 m bars) so the
     # three bars no longer overlap; normal pitch is perpendicular to 33 deg.
     "teach_1": {"centre": (7.524, 113.211), "size": (60.0, 15.0), "angle": 33.0},
     "teach_2": {"centre": (-3.238, 77.606), "size": (60.0, 15.0), "angle": 33.0},
     "teach_3": {"centre": (-14.0, 42.0), "size": (60.0, 15.0), "angle": 33.0},
-    "admin": {"centre": (-30.0, -10.0), "size": (34.0, 14.0), "angle": 0.0},
 }
 
 
@@ -4019,7 +3500,7 @@ def verify_roof_ac(report: Report, glb: dict) -> None:
     report.add(
         "model.roof_ac",
         not issues,
-        "roof AC on teach_1/2/3 + admin roofs, inset from parapets; " + ", ".join(counts)
+        "roof AC on teach_1/2/3 roofs, inset from parapets; " + ", ".join(counts)
         if not issues
         else "; ".join(issues[:6]),
     )
@@ -4107,8 +3588,8 @@ def verify_texture_contract(
     report.add(
         "model.material_factors",
         not factor_problems,
-        "all source baseColorFactor/metallic/roughness preserved; 7 sign "
-        "materials carry white factors"
+        f"all source baseColorFactor/metallic/roughness preserved; "
+        f"{len(SIGN_MATERIAL_NAMES)} sign materials carry white factors"
         if not factor_problems
         else "; ".join(factor_problems[:6]),
     )
@@ -4150,7 +3631,7 @@ def verify_texture_contract(
             wiring_problems.append(f"{material_name}: missing material")
         elif info["texture"] != f"tex_{material_name}":
             wiring_problems.append(f"{material_name}: texture {info['texture']}")
-        elif not info["alpha_blend"] or not info["double_sided"] or not info["uv_ok"]:
+        elif not info["alpha_blend"] or info["double_sided"] or not info["uv_ok"]:
             wiring_problems.append(
                 f"{material_name}: alpha={info['alpha_blend']} ds={info['double_sided']} uv={info['uv_ok']}"
             )
@@ -4158,7 +3639,8 @@ def verify_texture_contract(
     report.add(
         "model.sign_wiring",
         not wiring_problems,
-        "7 sign materials -> tex_sign_* textures, BLEND, doubleSided, TEXCOORD_0"
+        f"{len(SIGN_MATERIAL_NAMES)} sign materials -> tex_sign_* textures, "
+        "BLEND, single-sided (doubleSided=false), TEXCOORD_0"
         if not wiring_problems
         else "; ".join(wiring_problems[:6]),
     )
@@ -4345,7 +3827,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_teaching_roofs(report, glb)
             verify_all_c(report, glb)
             verify_shixun_courtyard(report, glb)
-            verify_training_center(report, glb, doc)
+            verify_removed_buildings(report, glb, doc)
             verify_public_details(report, glb, doc)
             verify_roof_ac(report, glb)
 
@@ -4406,7 +3888,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.c_west", "model.c_gates", "model.c_landscape",
                           "model.c_library_hall", "model.shixun_courtyard",
                           "model.teaching_roofs", "model.plaza_ring",
-                          "model.side_gate", "model.activity_sign",
+                          "model.side_gate", "model.removed_buildings",
                           "model.public_clearance"):
                 report.add(check, False, "GLB could not be parsed")
 
@@ -4551,26 +4033,22 @@ def library_closeup_layout(glb: dict) -> tuple[bool, str]:
 def teach_closeup_layout(glb: dict) -> tuple[bool, str]:
     """Ticket 06: the close-up copy keeps the shared 33 deg cluster.
 
-    The relative arrangement (bars, admin, report hall, first classroom) is
+    The relative arrangement (bars, report hall, first classroom) is
     asserted by ``teaching_cluster_layout``, the same helper used for the main
-    scene; this wrapper only adds the close-up's own corridor part set.
+    scene; this wrapper only adds the close-up's own roof signature.
     """
     cluster_ok, cluster = teaching_cluster_layout(glb)
     bars = cluster["bars"]
     aspects = cluster["aspects"]
-    corridors = ["cor_1a_floor", "cor_1b_floor", "cor_2_floor",
-                 "cor_3_floor", "cor_4_floor", "cor_5_floor"]
-    corridor_parts = all(name in glb["node_bounds"] for name in corridors)
     roofs_ok, roofs_detail = teaching_roof_signature(glb)
-    ok = cluster_ok and corridor_parts and roofs_ok
+    ok = cluster_ok and roofs_ok
     return ok, (
         f"bars aspects {aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg); "
-        f"teach_1 ({bars[1][0]:.1f},{bars[1][1]:.1f}); admin "
-        f"({cluster['admin'][0]:.1f},{cluster['admin'][1]:.1f}) SW="
-        f"{cluster['admin_sw']}; report ({cluster['report'][0]:.1f},"
-        f"{cluster['report'][1]:.1f}) SE={cluster['report_se']}; first classroom "
+        f"teach_1 ({bars[1][0]:.1f},{bars[1][1]:.1f}); "
+        f"report ({cluster['report'][0]:.1f},{cluster['report'][1]:.1f}) "
+        f"SE={cluster['report_se']}; first classroom "
         f"({cluster['step'][0]:.1f},{cluster['step'][1]:.1f}) NE="
-        f"{cluster['step_ne']}; corridors={corridor_parts}; mirrored roofs="
+        f"{cluster['step_ne']}; mirrored roofs="
         f"{roofs_ok} ({roofs_detail})"
     )
 
