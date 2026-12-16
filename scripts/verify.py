@@ -73,6 +73,7 @@ COLLISION_DETAIL_NAMES = re.compile(
 )
 BROWSER_EVIDENCE = ROOT / "docs" / "browser-evidence"
 BROWSER_REPORT = BROWSER_EVIDENCE / "report.json"
+WALK_BROWSER_REPORT = BROWSER_EVIDENCE / "walkthrough-report.json"
 GALLERY_DIR = ROOT / "assets" / "gallery"
 GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
@@ -4957,6 +4958,166 @@ def check_review_evidence(report: Report) -> None:
     )
 
 
+WALK_BROWSER_CHECKS = (
+    "walkthrough-entry", "walkthrough-webgl-ready", "walkthrough-eye-height",
+    "walkthrough-start-gate", "walkthrough-collision-manifest", "walkthrough-hud",
+    "walkthrough-lighting-cycle", "walkthrough-lighting-distinct",
+    "walkthrough-lighting-visuals", "walkthrough-lighting-no-reload",
+    "walkthrough-keyboard-forward", "walkthrough-keyboard-strafe", "walkthrough-mouse-look",
+    "walkthrough-collision-blocks", "walkthrough-reset-north-gate", "walkthrough-hotspots",
+    "walkthrough-keyboard-controls", "walkthrough-back-link", "walkthrough-mobile-joystick",
+    "walkthrough-mobile-look", "walkthrough-mobile-offline", "walkthrough-reduced-motion",
+    "walkthrough-fallback-message", "walkthrough-fallback-no-page-errors",
+    "walkthrough-performance", "walkthrough-diagnostics",
+)
+WALK_BROWSER_SHOTS = (
+    "walkthrough-desktop-day.png", "walkthrough-desktop-dusk.png", "walkthrough-desktop-night.png",
+    "walkthrough-desktop-panel.png", "walkthrough-desktop-collision.png",
+    "walkthrough-mobile-390x844.png", "walkthrough-fallback-no-webgl.png",
+)
+# Ticket 05 acceptance thresholds (file:// desktop <= 5 s, mobile <= 8 s, >= 30 fps).
+WALK_BROWSER_THRESHOLDS = {
+    "desktop_load_ms": 5000,
+    "desktop_walk_ready_ms": 5000,
+    "mobile_load_ms": 8000,
+    "mobile_walk_ready_ms": 8000,
+    "interaction_fps": 30,
+}
+
+
+def _report_strings(value: object):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from _report_strings(key)
+            yield from _report_strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _report_strings(item)
+
+
+def check_walkthrough_review_evidence(report: Report) -> None:
+    """Ticket 05: committed real-browser evidence for the walkthrough page."""
+    name = "review.walkthrough-evidence"
+    try:
+        raw = WALK_BROWSER_REPORT.read_text(encoding="utf-8")
+    except OSError as exc:
+        report.add(name, False, f"docs/browser-evidence/walkthrough-report.json unreadable: {exc}")
+        return
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        report.add(name, False, f"docs/browser-evidence/walkthrough-report.json invalid: {exc}")
+        return
+    if not isinstance(data, dict):
+        report.add(name, False, "docs/browser-evidence/walkthrough-report.json is not an object")
+        return
+    problems: list[str] = []
+    if data.get("ok") is not True:
+        problems.append("report.ok is not true")
+    checks = data.get("checks")
+    if not isinstance(checks, list) or not checks:
+        problems.append("checks missing")
+        checks = []
+    else:
+        names: list[str] = []
+        for item in checks:
+            if (not isinstance(item, dict) or not isinstance(item.get("name"), str)
+                    or not item.get("name") or not isinstance(item.get("ok"), bool)
+                    or not isinstance(item.get("detail"), str)):
+                problems.append("malformed check entry")
+                continue
+            names.append(item["name"])
+            if item["ok"] is not True:
+                problems.append(f"failed check {item['name']}")
+        if len(names) != len(set(names)):
+            problems.append("duplicate check names")
+        problems.extend(report_check_problems(data, WALK_BROWSER_CHECKS))
+    if data.get("page") != "walkthrough.html":
+        problems.append(f"page {data.get('page')!r} is not walkthrough.html")
+    out_rel = data.get("outDir")
+    if (not isinstance(out_rel, str) or Path(out_rel).is_absolute()
+            or "\\" in out_rel or (ROOT / out_rel).resolve() != BROWSER_EVIDENCE.resolve()):
+        problems.append(f"unstable outDir path {out_rel!r}")
+
+    # Real-browser evidence must stay machine-independent.
+    absolute_path = re.compile(
+        r"(?:^|[\s\"(=])[A-Za-z]:[\\/]|(?:^|[\s\"(=])/(?:tmp|home|Users|root)/"
+    )
+    if any(absolute_path.search(text) for text in _report_strings(data)):
+        problems.append("absolute path in report")
+
+    # Every context must be clean; the no-WebGL page logs its own failure with
+    # console.error, so only its page/external/failed counters must be zero.
+    diagnostics = data.get("diagnostics")
+    if not isinstance(diagnostics, dict) or not diagnostics:
+        problems.append("diagnostics missing")
+    else:
+        for context_name, bucket in diagnostics.items():
+            if not isinstance(bucket, dict):
+                problems.append(f"diagnostics.{context_name} malformed")
+                continue
+            for field in ("page_errors", "external_requests", "failed_requests"):
+                if bucket.get(field) != 0:
+                    problems.append(f"diagnostics.{context_name}.{field}={bucket.get(field)}")
+            if context_name != "fallback" and bucket.get("console_errors") != 0:
+                problems.append(f"diagnostics.{context_name}.console_errors={bucket.get('console_errors')}")
+
+    screenshots = data.get("screenshots")
+    if not isinstance(screenshots, list) or not screenshots:
+        problems.append("screenshots missing")
+    else:
+        found = set()
+        for shot in screenshots:
+            if not isinstance(shot, dict) or not isinstance(shot.get("name"), str):
+                problems.append("malformed screenshot entry")
+                continue
+            shot_name = shot["name"]
+            found.add(shot_name)
+            if Path(shot_name).is_absolute() or "/" in shot_name or "\\" in shot_name:
+                problems.append(f"unstable screenshot path {shot_name!r}")
+                continue
+            file_path = BROWSER_EVIDENCE / shot_name
+            if not file_path.is_file():
+                problems.append(f"missing screenshot {shot_name}")
+            elif file_path.stat().st_size != shot.get("bytes"):
+                problems.append(f"screenshot size mismatch {shot_name}")
+        missing = sorted(set(WALK_BROWSER_SHOTS) - found)
+        if missing:
+            problems.append("missing screenshots " + ", ".join(missing))
+
+    # Recorded acceptance thresholds: load time and interaction frame rate.
+    results = data.get("threshold_results")
+    if not isinstance(results, dict):
+        problems.append("threshold_results missing")
+    else:
+        for key, threshold in WALK_BROWSER_THRESHOLDS.items():
+            item = results.get(key)
+            if not isinstance(item, dict):
+                problems.append(f"threshold {key} missing")
+                continue
+            value = item.get("value")
+            if not is_number(value):
+                problems.append(f"threshold {key} has no numeric value")
+                continue
+            if item.get("within") is not True:
+                problems.append(f"threshold {key} not within: {value} vs {threshold}")
+            if key == "interaction_fps":
+                if value < threshold:
+                    problems.append(f"interaction_fps {value} < {threshold}")
+            elif value > threshold:
+                problems.append(f"{key} {value} ms > {threshold} ms")
+
+    finish_check(
+        report, name, problems,
+        f"walkthrough-report.json ok with {len(checks)} checks "
+        f"({len(WALK_BROWSER_CHECKS)} required), stable paths, "
+        f"{len(screenshots) if isinstance(screenshots, list) else 0} screenshots with matching sizes, "
+        f"desktop/mobile load and interaction fps within thresholds",
+    )
+
+
 def verify_accessibility(report: Report) -> None:
     check_accessibility_reduced_motion(report)
     check_accessibility_semantics(report)
@@ -5585,6 +5746,7 @@ def verify_walkthrough(report: Report) -> None:
 
     verify_walkthrough_collision(report, html, config)
     verify_walkthrough_bake(report, html, config)
+    check_walkthrough_review_evidence(report)
 
     entry_problems: list[str] = []
     try:
