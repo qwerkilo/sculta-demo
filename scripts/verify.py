@@ -54,8 +54,20 @@ WALKTHROUGH = ROOT / "walkthrough.html"
 WALKTHROUGH_TEMPLATE = ROOT / "scripts" / "walkthrough-template.html"
 WALKTHROUGH_BUILD = ROOT / "scripts" / "build-walkthrough.py"
 WALKTHROUGH_SMOKE = ROOT / "scripts" / "verify-walkthrough.js"
+WALKTHROUGH_COLLISION = ROOT / "walkthrough-collision.json"
+COLLISION_BUILD = ROOT / "scripts" / "build-collision-manifest.py"
 WALKTHROUGH_ENTRY = "进入第一人称漫游"
 WALKTHROUGH_RETURN = "返回展示页"
+# Ticket 02 collision contract: a build-time AABB manifest derived from named
+# GLB volumes only, and the capsule the walkthrough page uses to resolve it.
+COLLISION_KINDS = ("building", "wall", "canopy")
+COLLISION_MIN_BOXES = {"building": 20, "wall": 8, "canopy": 190}
+COLLISION_CAPSULE = {"radius": 0.35, "height": 1.8}
+COLLISION_BOX_TOLERANCE = 0.0011
+COLLISION_DETAIL_NAMES = re.compile(
+    r"^(road_|plaza_|parking|park_|court\d|pool_|track|car|person_|bench|"
+    r"road_lamp|plaza_bollard|land_)"
+)
 BROWSER_EVIDENCE = ROOT / "docs" / "browser-evidence"
 BROWSER_REPORT = BROWSER_EVIDENCE / "report.json"
 GALLERY_DIR = ROOT / "assets" / "gallery"
@@ -5529,6 +5541,8 @@ def verify_walkthrough(report: Report) -> None:
         "1.6 m eye height inside the north gate, facing the central axis",
     )
 
+    verify_walkthrough_collision(report, html, config)
+
     entry_problems: list[str] = []
     try:
         template = TEMPLATE_SOURCE.read_text(encoding="utf-8")
@@ -5613,6 +5627,213 @@ def verify_walkthrough(report: Report) -> None:
             bool(item.get("ok")),
             str(item.get("detail", "")),
         )
+
+
+def verify_walkthrough_collision(report: Report, html: str, config: dict) -> None:
+    """Ticket 02: build-time AABB manifest, derived from named volumes only.
+
+    The walkthrough page must not scan meshes at runtime, so the manifest is a
+    committed artifact: this seam proves it parses, is derived from the named
+    GLB nodes it lists, stays inside the building/wall/canopy contract, leaves
+    the north-gate start walkable, and is reproduced byte-for-byte by
+    ``scripts/build-collision-manifest.py``.
+    """
+    problems: list[str] = []
+    boxes: list[dict] = []
+    doc: dict | None = None
+    try:
+        raw_doc = json.loads(WALKTHROUGH_COLLISION.read_text(encoding="utf-8"))
+        doc = raw_doc if isinstance(raw_doc, dict) else None
+    except OSError as exc:
+        problems.append(str(exc))
+    except ValueError as exc:
+        problems.append(f"not JSON: {exc}")
+    if doc is None:
+        problems.append("walkthrough-collision.json missing or not a JSON object")
+    else:
+        if doc.get("version") != 1:
+            problems.append(f"version={doc.get('version')!r} is not 1")
+        if doc.get("units") != "m":
+            problems.append(f"units={doc.get('units')!r} is not m")
+        if doc.get("source") != "gzwpc.glb":
+            problems.append(f"source={doc.get('source')!r} is not gzwpc.glb")
+        capsule = doc.get("capsule") if isinstance(doc.get("capsule"), dict) else {}
+        for key, value in COLLISION_CAPSULE.items():
+            if not isinstance(capsule.get(key), (int, float)) or abs(float(capsule[key]) - value) > 1e-9:
+                problems.append(f"capsule {key}={capsule.get(key)!r} is not {value}")
+        raw_boxes = doc.get("boxes")
+        if not isinstance(raw_boxes, list) or not raw_boxes:
+            problems.append("boxes is missing or empty")
+        else:
+            boxes = [item for item in raw_boxes if isinstance(item, dict)]
+            if len(boxes) != len(raw_boxes):
+                problems.append(f"{len(raw_boxes) - len(boxes)} boxes are not objects")
+            counts = {kind: 0 for kind in COLLISION_KINDS}
+            names: list[str] = []
+            for item in boxes:
+                name = str(item.get("name", ""))
+                kind = str(item.get("kind", ""))
+                nodes = item.get("nodes")
+                low, high = item.get("min"), item.get("max")
+                names.append(name)
+                if not name:
+                    problems.append("box without a name")
+                if kind not in COLLISION_KINDS:
+                    problems.append(f"{name}: kind={kind!r}")
+                else:
+                    counts[kind] += 1
+                if not isinstance(nodes, list) or not nodes or not all(isinstance(n, str) and n for n in nodes):
+                    problems.append(f"{name}: nodes is not a non-empty list of names")
+                if COLLISION_DETAIL_NAMES.match(name):
+                    problems.append(f"{name}: road/detail volume in the manifest")
+                if not (
+                    isinstance(low, list) and isinstance(high, list)
+                    and len(low) == 3 and len(high) == 3
+                    and all(isinstance(v, (int, float)) for v in low + high)
+                ):
+                    problems.append(f"{name}: min/max are not 3-number arrays")
+                elif any(float(a) >= float(b) for a, b in zip(low, high)):
+                    problems.append(f"{name}: min is not below max")
+            if len(set(names)) != len(names):
+                problems.append("box names are not unique")
+            order = [(COLLISION_KINDS.index(box["kind"]), box["name"]) for box in boxes if box.get("kind") in COLLISION_KINDS]
+            if order != sorted(order):
+                problems.append("boxes are not sorted by kind then name")
+            for kind, minimum in COLLISION_MIN_BOXES.items():
+                if counts[kind] < minimum:
+                    problems.append(f"{counts[kind]} {kind} boxes (< {minimum})")
+    finish_check(
+        report,
+        "page.walkthrough-collision-manifest",
+        problems,
+        "walkthrough-collision.json: versioned metre AABB boxes for buildings, walls and tree canopies",
+    )
+
+    derived: list[str] = []
+    try:
+        bounds = inspect_glb(ROOT / "gzwpc.glb")["node_bounds"]
+    except (OSError, GlbError, ValueError) as exc:
+        derived.append(f"GLB unreadable: {exc}")
+        bounds = None
+    if bounds is not None and boxes:
+        for item in boxes:
+            name = str(item.get("name", ""))
+            nodes = [n for n in (item.get("nodes") or []) if isinstance(n, str)]
+            missing = [n for n in nodes if n not in bounds]
+            if missing:
+                derived.append(f"{name}: unknown nodes {', '.join(missing[:3])}")
+                continue
+            if not nodes:
+                continue
+            low = [min(bounds[n][0][i] for n in nodes) for i in range(3)]
+            high = [max(bounds[n][1][i] for n in nodes) for i in range(3)]
+            for got, want, edge in (
+                (item.get("min"), low, "min"), (item.get("max"), high, "max"),
+            ):
+                if not isinstance(got, list) or len(got) != 3:
+                    continue
+                if any(abs(float(g) - float(w)) > COLLISION_BOX_TOLERANCE for g, w in zip(got, want)):
+                    derived.append(
+                        f"{name}: {edge} {got} != node bounds "
+                        f"[{', '.join(f'{w:.3f}' for w in want)}]"
+                    )
+    finish_check(
+        report,
+        "page.walkthrough-collision-source",
+        derived,
+        "every box is the union of the named GLB nodes it lists (no hand-typed geometry)",
+    )
+
+    build: list[str] = []
+    if not COLLISION_BUILD.exists():
+        build.append("scripts/build-collision-manifest.py missing")
+    elif boxes:
+        probe = VERIFY / "walkthrough-collision.json"
+        result = run(
+            [sys.executable, str(COLLISION_BUILD), "--out", str(probe)],
+            "walkthrough-collision-build",
+            timeout=120,
+        )
+        if result.returncode != 0:
+            build.append(f"build exit {result.returncode}: {tail(result.stderr or result.stdout, 3)}")
+        elif not probe.exists() or probe.read_bytes() != WALKTHROUGH_COLLISION.read_bytes():
+            build.append("rebuild differs from tracked walkthrough-collision.json")
+    try:
+        rebuild_source = (ROOT / "scripts" / "rebuild.py").read_text(encoding="utf-8")
+    except OSError as exc:
+        build.append(str(exc))
+        rebuild_source = ""
+    if WALKTHROUGH_COLLISION.name not in rebuild_source:
+        build.append(f"{WALKTHROUGH_COLLISION.name} missing from rebuild.py ARTIFACTS")
+    finish_check(
+        report,
+        "page.walkthrough-collision-build",
+        build,
+        "scripts/build-collision-manifest.py reproduces the committed manifest byte-for-byte",
+    )
+
+    wiring: list[str] = []
+    collision = config.get("collision") if isinstance(config.get("collision"), dict) else {}
+    if collision.get("url") != WALKTHROUGH_COLLISION.name:
+        wiring.append(f"config collision.url={collision.get('url')!r}")
+    for key, value in COLLISION_CAPSULE.items():
+        if not isinstance(collision.get(key), (int, float)) or abs(float(collision[key]) - value) > 1e-9:
+            wiring.append(f"config collision.{key}={collision.get(key)!r} is not {value}")
+    if WALKTHROUGH_COLLISION.name not in html:
+        wiring.append(f"{WALKTHROUGH_COLLISION.name} not referenced by the page")
+    try:
+        viewer_source = VIEWER_SOURCE.read_text(encoding="utf-8")
+    except OSError as exc:
+        wiring.append(str(exc))
+        viewer_source = ""
+    for marker in ("collision", "capsule", "resolveWalkMove"):
+        if marker not in viewer_source:
+            wiring.append(f"viewer source has no {marker!r} path")
+    if not VIEWER_BUNDLE.exists():
+        wiring.append("assets/campus-viewer.bundle.js missing")
+    finish_check(
+        report,
+        "page.walkthrough-collision-runtime",
+        wiring,
+        "page hands the manifest to the viewer; the walk reads it instead of scanning meshes",
+    )
+
+    start: list[str] = []
+    spawn = config.get("spawn") if isinstance(config.get("spawn"), dict) else {}
+    ground = config.get("groundY")
+    x, z = spawn.get("x"), spawn.get("z")
+    if not all(isinstance(v, (int, float)) for v in (x, z, ground)):
+        start.append(f"spawn/ground are not metres: spawn={spawn!r}, groundY={ground!r}")
+    elif boxes:
+        radius = COLLISION_CAPSULE["radius"]
+        feet = float(ground)
+        head = feet + COLLISION_CAPSULE["height"]
+        px, pz = float(x), float(z)
+        inside = []
+        nearest = None
+        for item in boxes:
+            low, high = item.get("min"), item.get("max")
+            if not (isinstance(low, list) and isinstance(high, list) and len(low) == 3 == len(high)):
+                continue
+            if float(high[1]) <= feet + 0.05 or float(low[1]) >= head:
+                continue
+            dx = max(float(low[0]) - px, 0.0, px - float(high[0]))
+            dz = max(float(low[2]) - pz, 0.0, pz - float(high[2]))
+            distance = math.hypot(dx, dz)
+            if nearest is None or distance < nearest[0]:
+                nearest = (distance, str(item.get("name", "")))
+            if distance < radius:
+                inside.append(str(item.get("name", "")))
+        if inside:
+            start.append(f"spawn inside {', '.join(sorted(inside)[:4])} (capsule radius {radius} m)")
+        if nearest and nearest[0] > 80.0:
+            start.append(f"nearest blocker is {nearest[0]:.1f} m away ({nearest[1]}): manifest not usable")
+    finish_check(
+        report,
+        "page.walkthrough-collision-start",
+        start,
+        "north-gate spawn is walkable and the manifest blocks something nearby",
+    )
 
 
 def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:

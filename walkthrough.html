@@ -45,6 +45,12 @@
   .walk-fail b{color:var(--brick-2)}
   .walk-hint{position:absolute;left:16px;bottom:14px;z-index:3;margin:0;display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.88);border:1px solid var(--line-2);padding:6px 9px;border-radius:999px;pointer-events:none}
   .walk-hint i{width:5px;height:5px;border-radius:50%;background:var(--brick)}
+  .walk-reset{position:absolute;right:16px;bottom:14px;z-index:3;appearance:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.92);border:1px solid var(--line-2);padding:7px 11px;border-radius:999px;cursor:pointer}
+  .walk-reset:hover{background:#f7efe1;color:var(--ink)}
+  .walk-joystick{position:absolute;left:92px;bottom:92px;width:104px;height:104px;z-index:3;border-radius:50%;border:1px solid rgba(143,68,48,.32);background:rgba(255,253,247,.4);display:grid;place-items:center;opacity:0;transition:opacity .2s;pointer-events:none}
+  .walk-joystick.on{opacity:1}
+  .walk-joystick-knob{width:44px;height:44px;border-radius:50%;background:rgba(169,85,60,.55);transition:transform .08s linear}
+  @media (hover:none){ .walk-joystick{opacity:.6} }
   .viewer-notice{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:rgba(251,248,241,.94);color:var(--ink-2);font-family:var(--sans);font-size:12.5px;line-height:1.75}
   .viewer-notice[hidden]{display:none}
   .viewer-notice p{margin:0;max-width:340px}
@@ -82,23 +88,25 @@
 <main id="walk-stage">
   <div class="walk-loading" id="walk-loading" role="status" aria-live="polite"><div><div class="spinner"></div>正在载入漫游…</div></div>
   <div class="walk-view" id="walk-view" role="region" aria-label="第一人称漫游画面：从北门内侧以 1.6 m 眼高步行浏览校园沙盘" aria-describedby="walk-hint"></div>
-  <p class="walk-hint" id="walk-hint"><i></i>第一人称视角 · 起点北门内侧 · 示意沙盘</p>
+  <p class="walk-hint" id="walk-hint"><i></i>WASD / 左摇杆移动 · 拖拽或点击锁定鼠标转向 · R 回到北门</p>
+  <button class="walk-reset" id="walk-reset" type="button" aria-label="回到北门起点">回到北门</button>
 </main>
 
 <footer class="walk-foot">
-  <p><b>示意沙盘 · 非测绘</b> · 广东女子职业技术学院番禺主校区 · 与展示页共享同一份压缩 GLB（<b>2770 KB</b>） · 本页不发起任何外部网络请求 · 打开 <b>file://</b> 时浏览器需允许读取本地文件，否则模型无法载入。</p>
+  <p><b>示意沙盘 · 非测绘</b> · 广东女子职业技术学院番禺主校区 · 与展示页共享同一份压缩 GLB（<b>2770 KB</b>） · 碰撞用构建期导出的 <b>walkthrough-collision.json</b>（建筑、围墙、树冠），运行时只读清单 · 起点可用 <b>?spawn=x,z&amp;yaw=度</b> 指定，用于复现检查 · 本页不发起任何外部网络请求 · 打开 <b>file://</b> 时浏览器需允许读取本地文件，否则模型无法载入。</p>
 </footer>
 
 <script type="application/json" id="walkthrough-config">{
   "glb": "gzwpc.compressed.glb",
   "glbKb": 2770,
   "bundle": "assets/campus-viewer.bundle.js",
-  "bundleKb": 647,
+  "bundleKb": 654,
   "mode": "walk",
   "eyeHeight": 1.6,
   "groundY": 0.5,
   "spawn": { "x": 46, "z": -208 },
-  "yawDeg": 180
+  "yawDeg": 180,
+  "collision": { "url": "walkthrough-collision.json", "radius": 0.35, "height": 1.8 }
 }</script>
 <script src="assets/campus-viewer.bundle.js"></script>
 <script>
@@ -107,6 +115,24 @@
   const view = document.getElementById('walk-view');
   const loading = document.getElementById('walk-loading');
   const hint = document.getElementById('walk-hint');
+
+  // Deep link for reproducible checks and hand-off: ?spawn=x,z&yaw=deg starts
+  // elsewhere, but the "回到北门" reset always returns to the configured gate.
+  const start = { x: config.spawn.x, z: config.spawn.z, yawDeg: config.yawDeg };
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const match = String(params.get('spawn') || '').match(/^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/);
+    if (match) {
+      start.x = Number(match[1]);
+      start.z = Number(match[2]);
+    }
+    if (params.has('yaw')) {
+      const yaw = Number(params.get('yaw'));
+      if (Number.isFinite(yaw)) start.yawDeg = yaw;
+    }
+  } catch (err) {
+    // A malformed query falls back to the north gate.
+  }
 
   function fail(message) {
     loading.classList.remove('done');
@@ -127,8 +153,10 @@
       walk: {
         eyeHeight: config.eyeHeight,
         groundY: config.groundY,
-        spawn: [config.spawn.x, config.spawn.z],
-        yawDeg: config.yawDeg
+        spawn: [start.x, start.z],
+        home: [config.spawn.x, config.spawn.z],
+        yawDeg: start.yawDeg,
+        collision: config.collision || null
       },
       onReady: function () {
         loading.classList.add('done');
@@ -140,6 +168,12 @@
       }
     });
     window.walkthroughApi = api;
+    const reset = document.getElementById('walk-reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        if (api && typeof api.resetWalk === 'function') api.resetWalk();
+      });
+    }
   } catch (err) {
     if (window.console) console.error(err);
     fail('漫游初始化失败。请使用支持 <b>WebGL</b> 的浏览器打开本页。');

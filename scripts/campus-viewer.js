@@ -33,6 +33,60 @@ const QUALITY_PRESETS = {
 };
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
+// First-person walk (walkthrough page, ticket 02): a capsule of radius 0.35 m
+// and height 1.8 m resolved against the build-time AABB manifest, so the walk
+// reads a committed list instead of scanning the GLB's meshes.
+const WALK = {
+  speed: 3.0,
+  mouseLook: 0.0024,
+  touchLook: 0.0042,
+  pitchLimit: 1.15,
+  capsule: { radius: 0.35, height: 1.8 },
+  joystickRadius: 52,
+  joystickMargin: 92,
+};
+const WALK_KEYS = {
+  KeyW: [0, 1], ArrowUp: [0, 1],
+  KeyS: [0, -1], ArrowDown: [0, -1],
+  KeyA: [-1, 0], ArrowLeft: [-1, 0],
+  KeyD: [1, 0], ArrowRight: [1, 0],
+};
+
+function boxBlocksCapsule(box, x, z, radius, feet, head) {
+  if (box.max[1] <= feet + 0.05 || box.min[1] >= head) return false;
+  const dx = Math.max(box.min[0] - x, 0, x - box.max[0]);
+  const dz = Math.max(box.min[2] - z, 0, z - box.max[2]);
+  return dx * dx + dz * dz < radius * radius;
+}
+
+function firstBlocker(boxes, x, z, radius, feet, head) {
+  for (let i = 0; i < boxes.length; i += 1) {
+    if (boxBlocksCapsule(boxes[i], x, z, radius, feet, head)) return boxes[i].name;
+  }
+  return '';
+}
+
+function boxContains(box, x, z, feet, head) {
+  return box.min[0] < x && x < box.max[0]
+    && box.min[2] < z && z < box.max[2]
+    && box.max[1] > feet && box.min[1] < head;
+}
+
+// Move one axis at a time so a blocked axis still slides along the other one.
+function resolveWalkMove(state, boxes, dx, dz, radius, feet, head) {
+  let blocked = 0;
+  let hit = '';
+  if (dx) {
+    const name = firstBlocker(boxes, state.x + dx, state.z, radius, feet, head);
+    if (name) { blocked += 1; hit = name; } else state.x += dx;
+  }
+  if (dz) {
+    const name = firstBlocker(boxes, state.x, state.z + dz, radius, feet, head);
+    if (name) { blocked += 1; hit = name; } else state.z += dz;
+  }
+  return { blocked, hit };
+}
+
 function normalizeQualityChoice(value) {
   const choice = String(value || '').trim().toLowerCase();
   return choice === 'high' || choice === 'low' ? choice : 'auto';
@@ -144,10 +198,28 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
   // page: a fixed 1.6 m eye-height start on the ground plane, no orbit
   // controls, no hotspot layer (the walkthrough HUD owns those later).
   const walkMode = mode === 'walk';
+  const walkCollision = {
+    url: '',
+    radius: WALK.capsule.radius,
+    height: WALK.capsule.height,
+    available: false,
+    source: '',
+    boxes: [],
+    blocked: 0,
+    hit: '',
+  };
+  if (walkMode && walk && walk.collision && typeof walk.collision === 'object') {
+    if (typeof walk.collision.url === 'string') walkCollision.url = walk.collision.url;
+    if (Number(walk.collision.radius) > 0) walkCollision.radius = Number(walk.collision.radius);
+    if (Number(walk.collision.height) > 0) walkCollision.height = Number(walk.collision.height);
+  }
   const walkStart = walkMode && walk ? {
     eyeHeight: Number(walk.eyeHeight) || 1.6,
     groundY: Number(walk.groundY) || 0,
     spawn: Array.isArray(walk.spawn) ? [Number(walk.spawn[0]), Number(walk.spawn[1])] : [0, 0],
+    home: Array.isArray(walk.home)
+      ? [Number(walk.home[0]), Number(walk.home[1])]
+      : (Array.isArray(walk.spawn) ? [Number(walk.spawn[0]), Number(walk.spawn[1])] : [0, 0]),
     yawDeg: Number(walk.yawDeg) || 0,
   } : null;
   const width = () => container.clientWidth || 1;
@@ -273,6 +345,331 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     });
   }
 
+  // --------------------------------------------------------------- walk mode
+  // First-person walking, mouse/touch looking and capsule collision. Only the
+  // walkthrough page takes this path; the showcase page keeps OrbitControls.
+  const player = walkMode && walkStart ? {
+    x: walkStart.spawn[0],
+    z: walkStart.spawn[1],
+    yaw: THREE.MathUtils.degToRad(walkStart.yawDeg),
+    pitch: 0,
+  } : null;
+  const walkKeys = new Set();
+  const joystick = { active: false, pointerId: -1, x: 0, y: 0, originX: 0, originY: 0 };
+  const look = { dragging: false, pointerId: -1, lastX: 0, lastY: 0, moved: false };
+  const walkForward = new THREE.Vector3();
+  const walkListeners = [];
+  let pointerLocked = false;
+  let lastFrameTime = 0;
+  let walkSource = 'none';
+  let walkInside = 0;
+  let joystickBase = null;
+  let joystickKnob = null;
+
+  function onWalk(target, type, handler, options) {
+    target.addEventListener(type, handler, options);
+    walkListeners.push([target, type, handler, options]);
+  }
+
+  function applyWalkCamera() {
+    if (!player) return;
+    const feet = walkStart.groundY;
+    camera.position.set(player.x, feet + walkStart.eyeHeight, player.z);
+    const cosPitch = Math.cos(player.pitch);
+    walkForward.set(
+      Math.sin(player.yaw) * cosPitch,
+      Math.sin(player.pitch),
+      -Math.cos(player.yaw) * cosPitch,
+    );
+    camera.lookAt(
+      camera.position.x + walkForward.x,
+      camera.position.y + walkForward.y,
+      camera.position.z + walkForward.z,
+    );
+  }
+
+  function applyLook(dx, dy, sensitivity) {
+    if (!player || (!dx && !dy)) return;
+    player.yaw += dx * sensitivity;
+    player.pitch = THREE.MathUtils.clamp(
+      player.pitch - dy * sensitivity, -WALK.pitchLimit, WALK.pitchLimit,
+    );
+    if (player.yaw > Math.PI) player.yaw -= Math.PI * 2;
+    if (player.yaw < -Math.PI) player.yaw += Math.PI * 2;
+    applyWalkCamera();
+    requestRender();
+  }
+
+  function updateJoystickKnob() {
+    if (!joystickKnob) return;
+    joystickKnob.style.transform = `translate(${(joystick.x * WALK.joystickRadius).toFixed(1)}px, ${(-joystick.y * WALK.joystickRadius).toFixed(1)}px)`;
+  }
+
+  function makeJoystick() {
+    if (!player) return;
+    joystickBase = document.createElement('div');
+    joystickBase.className = 'walk-joystick';
+    joystickBase.setAttribute('aria-hidden', 'true');
+    joystickKnob = document.createElement('div');
+    joystickKnob.className = 'walk-joystick-knob';
+    joystickBase.appendChild(joystickKnob);
+    container.appendChild(joystickBase);
+  }
+
+  function walkPoint(event) {
+    const rect = container.getBoundingClientRect();
+    return {
+      x: event.clientX - rect.left,
+      y: event.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+    };
+  }
+
+  function startJoystick(event, point) {
+    joystick.active = true;
+    joystick.pointerId = event.pointerId;
+    joystick.x = 0;
+    joystick.y = 0;
+    joystick.originX = WALK.joystickMargin + WALK.joystickRadius;
+    joystick.originY = point.height - WALK.joystickMargin - WALK.joystickRadius;
+    if (joystickBase) joystickBase.classList.add('on');
+    updateJoystickKnob();
+    try { renderer.domElement.setPointerCapture(event.pointerId); } catch (err) { /* synthetic pointer */ }
+    walkSource = 'joystick';
+    event.preventDefault();
+    requestRender();
+  }
+
+  function moveJoystick(event) {
+    const point = walkPoint(event);
+    const dx = point.x - joystick.originX;
+    const dy = point.y - joystick.originY;
+    const length = Math.hypot(dx, dy);
+    if (!length) {
+      joystick.x = 0;
+      joystick.y = 0;
+    } else {
+      const clamped = Math.min(length, WALK.joystickRadius) / WALK.joystickRadius;
+      joystick.x = (dx / length) * clamped;
+      joystick.y = (-dy / length) * clamped;
+    }
+    updateJoystickKnob();
+  }
+
+  function endJoystick(event) {
+    if (event) {
+      try { renderer.domElement.releasePointerCapture(event.pointerId); } catch (err) { /* synthetic pointer */ }
+    }
+    joystick.active = false;
+    joystick.pointerId = -1;
+    joystick.x = 0;
+    joystick.y = 0;
+    if (joystickBase) joystickBase.classList.remove('on');
+    updateJoystickKnob();
+    requestRender();
+  }
+
+  function startLook(event) {
+    look.dragging = true;
+    look.pointerId = event.pointerId;
+    look.lastX = event.clientX;
+    look.lastY = event.clientY;
+    look.moved = false;
+    try { renderer.domElement.setPointerCapture(event.pointerId); } catch (err) { /* synthetic pointer */ }
+    walkSource = event.pointerType === 'mouse' ? 'mouse-drag' : 'touch-drag';
+  }
+
+  function onWalkPointerDown(event) {
+    if (!player) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const point = walkPoint(event);
+    const touchLike = event.pointerType === 'touch' || event.pointerType === 'pen';
+    const inJoystickZone = point.x < point.width * 0.5 && point.y > point.height * 0.35;
+    if (touchLike && inJoystickZone) {
+      startJoystick(event, point);
+      return;
+    }
+    if (pointerLocked) return;
+    startLook(event);
+  }
+
+  function onWalkPointerMove(event) {
+    if (!player) return;
+    if (pointerLocked && event.pointerType === 'mouse') {
+      if (event.movementX || event.movementY) {
+        walkSource = 'pointer-lock';
+        applyLook(event.movementX, event.movementY, WALK.mouseLook);
+      }
+      return;
+    }
+    if (joystick.active && event.pointerId === joystick.pointerId) {
+      moveJoystick(event);
+      requestRender();
+      return;
+    }
+    if (look.dragging && event.pointerId === look.pointerId) {
+      const dx = event.clientX - look.lastX;
+      const dy = event.clientY - look.lastY;
+      look.lastX = event.clientX;
+      look.lastY = event.clientY;
+      if (dx || dy) look.moved = true;
+      applyLook(dx, dy, event.pointerType === 'mouse' ? WALK.mouseLook : WALK.touchLook);
+    }
+  }
+
+  function onWalkPointerUp(event) {
+    if (joystick.active && event.pointerId === joystick.pointerId) endJoystick(event);
+    if (look.dragging && event.pointerId === look.pointerId) {
+      look.dragging = false;
+      look.pointerId = -1;
+      try { renderer.domElement.releasePointerCapture(event.pointerId); } catch (err) { /* synthetic pointer */ }
+      requestRender();
+    }
+  }
+
+  function onWalkClick() {
+    if (!player || pointerLocked || look.moved) return;
+    if (typeof renderer.domElement.requestPointerLock !== 'function') return;
+    try {
+      const result = renderer.domElement.requestPointerLock();
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch (err) {
+      // Pointer lock is optional: dragging still turns the view.
+    }
+  }
+
+  function onPointerLockChange() {
+    pointerLocked = document.pointerLockElement === renderer.domElement;
+    container.dataset.walkPointerLock = pointerLocked ? 'locked' : 'free';
+  }
+
+  function onWalkKeyDown(event) {
+    if (!player) return;
+    const tag = event.target && event.target.tagName ? String(event.target.tagName).toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (event.code === 'KeyR' && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
+      resetWalk();
+      return;
+    }
+    if (!WALK_KEYS[event.code]) return;
+    event.preventDefault();
+    if (walkKeys.has(event.code)) return;
+    walkKeys.add(event.code);
+    walkSource = 'keyboard';
+    requestRender();
+  }
+
+  function onWalkKeyUp(event) {
+    if (walkKeys.delete(event.code)) requestRender();
+  }
+
+  function clearWalkInput() {
+    const hadInput = walkKeys.size > 0 || joystick.active || look.dragging;
+    walkKeys.clear();
+    if (joystick.active) endJoystick(null);
+    look.dragging = false;
+    if (hadInput) requestRender();
+  }
+
+  function updateWalk(now) {
+    if (!player) return;
+    const dt = lastFrameTime ? Math.min(Math.max((now - lastFrameTime) / 1000, 0), 0.05) : 0;
+    lastFrameTime = now;
+    let forward = 0;
+    let strafe = 0;
+    walkKeys.forEach((code) => {
+      const axis = WALK_KEYS[code];
+      if (!axis) return;
+      strafe += axis[0];
+      forward += axis[1];
+    });
+    if (joystick.active) {
+      strafe += joystick.x;
+      forward += joystick.y;
+    }
+    const magnitude = Math.hypot(strafe, forward);
+    if (magnitude > 1) {
+      strafe /= magnitude;
+      forward /= magnitude;
+    }
+    if (dt > 0 && magnitude > 0.001) {
+      const sin = Math.sin(player.yaw);
+      const cos = Math.cos(player.yaw);
+      const step = WALK.speed * dt;
+      const feet = walkStart.groundY;
+      const head = feet + walkCollision.height;
+      const result = resolveWalkMove(
+        player,
+        walkCollision.boxes,
+        (sin * forward + cos * strafe) * step,
+        (-cos * forward + sin * strafe) * step,
+        walkCollision.radius,
+        feet,
+        head,
+      );
+      if (result.blocked) {
+        walkCollision.blocked += result.blocked;
+        walkCollision.hit = result.hit;
+      }
+    }
+    applyWalkCamera();
+    let inside = 0;
+    for (let i = 0; i < walkCollision.boxes.length; i += 1) {
+      if (boxContains(
+        walkCollision.boxes[i], player.x, player.z,
+        walkStart.groundY, walkStart.groundY + walkCollision.height,
+      )) inside += 1;
+    }
+    walkInside = inside;
+    if (magnitude > 0.001 || look.dragging) requestRender();
+  }
+
+  function applyCollision(doc) {
+    const list = doc && Array.isArray(doc.boxes) ? doc.boxes : [];
+    const boxes = [];
+    for (const item of list) {
+      if (!item || !Array.isArray(item.min) || !Array.isArray(item.max)) continue;
+      if (item.min.length !== 3 || item.max.length !== 3) continue;
+      const min = item.min.map(Number);
+      const max = item.max.map(Number);
+      if (!min.concat(max).every((value) => Number.isFinite(value))) continue;
+      boxes.push({ name: String(item.name || ''), min, max });
+    }
+    walkCollision.boxes = boxes;
+    walkCollision.available = boxes.length > 0;
+    walkCollision.source = doc && typeof doc.source === 'string' ? doc.source : '';
+    if (doc && doc.capsule) {
+      if (Number(doc.capsule.radius) > 0) walkCollision.radius = Number(doc.capsule.radius);
+      if (Number(doc.capsule.height) > 0) walkCollision.height = Number(doc.capsule.height);
+    }
+    container.dataset.walkCollision = String(boxes.length);
+    requestRender();
+  }
+
+  function loadCollision(url) {
+    if (!url) return;
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.responseType = 'text';
+    xhr.onload = () => {
+      if (!xhr.response) {
+        if (window.console) console.warn(`collision manifest ${url} is empty`);
+        return;
+      }
+      try {
+        applyCollision(JSON.parse(xhr.response));
+      } catch (err) {
+        if (window.console) console.warn(err);
+      }
+    };
+    xhr.onerror = () => {
+      if (window.console) console.warn(`cannot read ${url}`);
+    };
+    xhr.send();
+  }
+
   let homePos = null;
   let homeTarget = null;
   let ready = false;
@@ -372,6 +769,21 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     loader.parse(bytes.buffer, '', applyModel, loadFailed);
   }
 
+  if (walkMode) {
+    loadCollision(walkCollision.url);
+    makeJoystick();
+    renderer.domElement.style.touchAction = 'none';
+    onWalk(renderer.domElement, 'pointerdown', onWalkPointerDown);
+    onWalk(renderer.domElement, 'click', onWalkClick);
+    onWalk(window, 'pointermove', onWalkPointerMove);
+    onWalk(window, 'pointerup', onWalkPointerUp);
+    onWalk(window, 'pointercancel', onWalkPointerUp);
+    onWalk(window, 'keydown', onWalkKeyDown);
+    onWalk(window, 'keyup', onWalkKeyUp);
+    onWalk(window, 'blur', clearWalkInput);
+    onWalk(document, 'pointerlockchange', onPointerLockChange);
+  }
+
   // Fit the 8 bounding-box corners of the 300 x 480 m portrait campus against
   // the live camera frustum at a 38 degree north-side elevation. The old fit
   // used the 480 m long axis on both screen axes and ignored foreshortening,
@@ -419,15 +831,29 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
   }
 
   // First-person start: eye height above the ground plane, facing the campus
-  // axis. Ticket 02 adds walking and collision on top of this camera.
+  // axis. Walking, looking and collision live in the walk block above.
   function applyWalkStart() {
-    if (!walkStart) return;
-    const [x, z] = walkStart.spawn;
-    camera.position.set(x, walkStart.groundY + walkStart.eyeHeight, z);
-    const yaw = THREE.MathUtils.degToRad(walkStart.yawDeg);
-    const forward = new THREE.Vector3(Math.sin(yaw), 0, -Math.cos(yaw));
-    camera.lookAt(camera.position.clone().add(forward));
-    camera.updateProjectionMatrix();
+    if (!walkStart || !player) return;
+    player.x = walkStart.spawn[0];
+    player.z = walkStart.spawn[1];
+    player.yaw = THREE.MathUtils.degToRad(walkStart.yawDeg);
+    player.pitch = 0;
+    lastFrameTime = 0;
+    applyWalkCamera();
+    requestRender();
+  }
+
+  function resetWalk() {
+    if (!walkStart || !player) return;
+    player.x = walkStart.home[0];
+    player.z = walkStart.home[1];
+    player.yaw = THREE.MathUtils.degToRad(walkStart.yawDeg);
+    player.pitch = 0;
+    walkKeys.clear();
+    walkCollision.blocked = 0;
+    walkCollision.hit = '';
+    lastFrameTime = 0;
+    applyWalkCamera();
     requestRender();
   }
 
@@ -460,12 +886,13 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     scheduleFrame();
   }
 
-  function frame() {
+  function frame(now) {
     raf = 0;
     if (disposed || contextLost) return;
     const hadPendingRender = needsRender;
     needsRender = false;
     if (controls) controls.update();
+    if (walkMode) updateWalk(now);
     if (!ready || (!hadPendingRender && !needsRender)) return;
     renderer.render(scene, camera);
     project();
@@ -483,7 +910,7 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     renderer.setSize(w, h);
     container.dataset.viewerDpr = String(renderer.getPixelRatio());
     if (ready && !interacted) {
-      if (walkMode) applyWalkStart();
+      if (walkMode) applyWalkCamera();
       else applyHome();
     }
     requestRender();
@@ -569,7 +996,7 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
   function resetView() {
     if (!ready) return;
     interacted = false;
-    if (walkMode) applyWalkStart();
+    if (walkMode) resetWalk();
     else applyHome();
     requestRender();
   }
@@ -594,7 +1021,36 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
         eyeHeight: walkStart.eyeHeight,
         groundY: walkStart.groundY,
         spawn: walkStart.spawn.slice(),
+        home: walkStart.home.slice(),
         yawDeg: walkStart.yawDeg,
+        headingDeg: player ? Number(THREE.MathUtils.radToDeg(player.yaw).toFixed(2)) : 0,
+        pitchDeg: player ? Number(THREE.MathUtils.radToDeg(player.pitch).toFixed(2)) : 0,
+        position: player
+          ? [Number(player.x.toFixed(3)), Number(player.z.toFixed(3))]
+          : null,
+        speed: WALK.speed,
+        collision: {
+          available: walkCollision.available,
+          source: walkCollision.source,
+          url: walkCollision.url,
+          boxes: walkCollision.boxes.length,
+          radius: walkCollision.radius,
+          height: walkCollision.height,
+          blocked: walkCollision.blocked,
+          hit: walkCollision.hit,
+          inside: walkInside,
+        },
+        input: {
+          keys: Array.from(walkKeys),
+          joystick: {
+            active: joystick.active,
+            x: Number(joystick.x.toFixed(3)),
+            y: Number(joystick.y.toFixed(3)),
+          },
+          pointerLocked,
+          dragging: look.dragging,
+          source: walkSource,
+        },
       } : null,
       quality: {
         mode: quality.mode,
@@ -623,6 +1079,7 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
 
   return {
     resetView,
+    resetWalk,
     setHotspotsVisible,
     refreshShadows,
     getRuntimeStats,
@@ -631,6 +1088,15 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(restoreTimer);
       ro.disconnect();
+      for (const [target, type, handler, options] of walkListeners) {
+        target.removeEventListener(type, handler, options);
+      }
+      walkListeners.length = 0;
+      if (joystickBase) {
+        joystickBase.remove();
+        joystickBase = null;
+        joystickKnob = null;
+      }
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pageshow', onPageShow);
       window.removeEventListener('resize', updateRendererSize);
