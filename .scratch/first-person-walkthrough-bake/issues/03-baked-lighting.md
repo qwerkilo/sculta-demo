@@ -1,13 +1,13 @@
 # 03: 烘焙资产与三套光照
 
-**What to build:** 用 Jolteon 生成白天/黄昏/夜晚参考图，用 Hullyeah 烘一套 AO/ORM，覆盖建筑、围墙、地面与树冠；把 AO/ORM 接入运行时贴图，页面按钮循环三套光照，切换时不重载 GLB。
+**What to build:** 用 Jolteon 生成白天/黄昏/夜晚参考图，用 Hullyeah 提供 AO/ORM 证据；运行时 AO/ORM 用确定性 box-UV 烘焙覆盖建筑、围墙、地面与树冠；把 AO/ORM 接入漫游页独立 baked GLB，页面按钮循环三套光照，切换时不重载 GLB。
 
 **Blocked by:** 02 步行、视角与 AABB 碰撞
 
-**Status:** ready-for-agent
+**Status:** resolved (2026-12-16)
 
 - [x] Jolteon 三套参考图可复现，作为光照调参依据。→ `docs/bake/jolteon-{day,dusk,night}.png`，复现命令见 `docs/bake/README.md`。
-- [~] Hullyeah AO/ORM 资产覆盖建筑、围墙、地面、树冠。→ Hullyeah `bake_maps` 已对近景 `gate.glb` 实烘（`docs/bake/hullyeah-gate-{ao,orm}.png`，mean_ao=0.60）；全场景烘焙会 `uv_pack` 重建 UV 图集，与共享的 box-projected UV 不兼容，会改动展示页，故未发货。运行时改用 `scripts/build-bake-assets.py` 在现有 box UV 空间确定性烘焙的 8 套 AO/ORM（tile/panel/paint/roof/paving/asphalt/ground/water），覆盖建筑、围墙、地面、树冠。blocker 与解锁路径见 `docs/bake/README.md`。
+- [x] AO/ORM 资产覆盖建筑、围墙、地面、树冠。→ Hullyeah `bake_maps` 已对近景 `gate.glb` 实烘（`docs/bake/hullyeah-gate-{ao,orm}.png`，mean_ao=0.60）作为证据；运行时 AO/ORM 由 `scripts/build-bake-assets.py` 在现有 box UV 空间确定性烘焙的 8 套图覆盖（tile/panel/paint/roof/paving/asphalt/ground/water）。Hullyeah 全场景图集需重排 UV，作为后续独立事项；用户已接受当前路线。
 - [x] 建筑贴图 1024、地面贴图 2048；资产带哈希清单。→ `assets/bake/ao-orm-*.png` + `assets/bake/bake-manifest.json`（sha256、尺寸、材质列表）。
 - [x] 贴图后处理能写入 AO/ORM 通道，不只写 `baseColorTexture`。→ `scripts/texture-glb.py --bake` 写入 `occlusionTexture`（R）与 `metallicRoughnessTexture`（G/B），复用 box UV。
 - [x] 页面按钮可循环白天/黄昏/夜晚，切换不重载 GLB。→ `#walk-lighting` 调 `api.cycleLighting()`；`verify-walkthrough.js` 断言 day→dusk→night→day 且 GLB 只请求一次。

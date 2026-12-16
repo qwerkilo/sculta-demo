@@ -16,7 +16,7 @@ Seams confirmed: reuse `verify.py`, `browser-review.js`, `rebuild.py --check`
 
 新增一个独立的 `walkthrough.html` 第一人称步行页，与现有展示页并列；展示页页首加入口，同标签进入，漫游页提供返回按钮。漫游从北门内侧出发，桌面用 WASD + 鼠标，手机用左固定摇杆 + 右拖拽，碰撞用构建期导出的 AABB 清单。
 
-光照采用组合方案：Jolteon 生成白天/黄昏/夜晚参考图；Hullyeah 烘一套 AO/ORM，覆盖建筑、围墙、地面与树冠；运行时用 AO/ORM 加三套灯光参数表现三套光照。切换光照只换贴图与灯光参数，不重载 GLB。展示页保持现有轨道查看器与验收不变。
+光照采用组合方案：Jolteon 生成白天/黄昏/夜晚参考图；Hullyeah 提供 AO/ORM 证据；运行时 AO/ORM 由确定性 box-UV 烘焙生成，覆盖建筑、围墙、地面与树冠；运行时用 AO/ORM 加三套灯光参数表现三套光照。切换光照只换贴图与灯光参数，不重载 GLB。展示页保持现有轨道查看器与验收不变。
 
 ## User Stories
 
@@ -59,11 +59,11 @@ Seams confirmed: reuse `verify.py`, `browser-review.js`, `rebuild.py --check`
 ## Implementation Decisions
 
 - **独立页面与入口**：新增 `walkthrough.html`，与展示页并列；`index.html` 页首加入口，同标签进入；漫游页提供返回按钮。展示页的轨道查看器、热点、图集和项目说明不改。
-- **共享资源**：漫游页引用同目录的压缩 GLB 与烘焙资产；不要求漫游页单文件内嵌。展示页仍保持单文件离线交付。单文件漫游作为后续可选项，不在本轮。
+- **独立烘焙 GLB**：漫游页使用独立的 `gzwpc-walk.compressed.glb`（含 AO/ORM）与烘焙资产；展示页的 `gzwpc.compressed.glb` 保持不变。不要求漫游页单文件内嵌；单文件漫游作为后续可选项。
 - **漫游控制器**：复用现有 viewer bundle，新增漫游入口模块，负责步行相机、输入、碰撞、HUD 与光照切换；接口包括启动/停止、设置光照预设、重置到北门、销毁。
 - **相机与输入**：眼高 1.6 m；桌面 WASD + 鼠标视角；手机左固定摇杆 + 右半屏拖拽；不引入飞行、手柄或点击地面移动。
 - **碰撞**：构建期从 GLB 命名节点包围盒导出 AABB 清单；只取建筑、围墙、树冠等命名体量；运行时读清单，不逐 mesh 扫描。胶囊半径与楼梯近似按主要体量处理。
-- **光照组合**：Jolteon 负责三套参考渲染；Hullyeah `bake_maps` 负责一套 AO/ORM；运行时用 AO/ORM 与三套灯光参数表现白天/黄昏/夜晚。三套不是三次真实重烘。
+- **光照组合**：Jolteon 负责三套参考渲染；Hullyeah `bake_maps` 作为 AO/ORM 证据（全场景图集需重排 UV，不在本轮）；运行时 AO/ORM 由确定性 box-UV 烘焙生成，再与三套灯光参数表现白天/黄昏/夜晚。三套不是三次真实重烘。
 - **贴图**：建筑 1024、地面 2048；AO/ORM 覆盖建筑、围墙、地面、树冠；需要扩展贴图后处理以写入 AO/ORM 通道，不能只写 `baseColorTexture`。
 - **光照切换**：页面按钮循环三套；只换贴图与灯光参数，不重载 GLB；阴影与材质刷新一次完成。
 - **HUD**：准星、操作提示、底部 7 个热点按钮、光照切换、返回按钮；不放小地图、罗盘、帧率面板或图集。
@@ -93,11 +93,11 @@ Seams confirmed: reuse `verify.py`, `browser-review.js`, `rebuild.py --check`
 - 不把 Jolteon/Hullyeah MCP 调用塞进 `rebuild.py`。
 - 不在漫游页放图集、小地图、罗盘或帧率面板。
 - 不新增或修改校园建筑几何，不重新研究证据缺口。
-- 不要求漫游页单文件内嵌；共享 GLB 与资产是默认交付。
+- 不要求漫游页单文件内嵌；独立 baked GLB 与资产是默认交付。
 - 不修改静态 sculta 渲染与图集。
 
 ## Further Notes
 
 - 事实：Jolteon 可出 PNG/EXR/contact sheet，但没有 lightmap/UV/贴图写入；Hullyeah 有 `bake_maps`，可出 AO/ORM/albedo，但没有证据会写回 GLB。现有贴图后处理只写 `baseColorTexture`。
-- 风险：Hullyeah 对实例化校园 GLB 的适配未验证；AO/ORM 通道与 box-projected UV 可能不匹配；AABB 碰撞粗糙；手工烘焙依赖操作者；共享 GLB 使漫游页不是单文件。
-- 设计文档与 ADR 记录锁定决策；本 spec 的“共享 GLB”是对设计文档 open thread 的收口。
+- 风险：Hullyeah 全场景烘焙会重排 UV，因此只作为证据；AO/ORM 通道与 box-projected UV 可能不匹配；AABB 碰撞粗糙；独立 baked GLB 使漫游页不是单文件。
+- 设计文档与 ADR 记录锁定决策；本 spec 的“独立 baked GLB”是对设计文档 open thread 的收口。

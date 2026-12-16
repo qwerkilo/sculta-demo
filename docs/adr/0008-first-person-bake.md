@@ -20,6 +20,10 @@ Date: 2026-12-16
 7. **代码复用**：复用 `assets/campus-viewer.bundle.js`，新增漫游入口模块；扩展 `scripts/browser-review.js` 覆盖键盘、触控、碰撞与三套光照。
 8. **烘焙资产**：MCP 手工烘焙，提交资产并做哈希校验；不把 MCP 调用塞进 `rebuild.py`，直到有稳定 CLI。
 
+## Amendment (2026-12-16)
+
+Hullyeah `bake_maps` re-packs UVs; a full-scene atlas would change the shared showcase GLB. The accepted route is a walkthrough-only baked GLB with deterministic box-UV AO/ORM; Jolteon provides the three reference renders and Hullyeah remains AO/ORM evidence. The showcase GLB is untouched. This supersedes the Hullyeah full-scene part of decision 4.
+
 ## Consequences
 
 - 展示页不受影响；漫游页是第二个离线入口。
@@ -27,7 +31,7 @@ Date: 2026-12-16
 - 三套光照是 AO + 灯光参数的近似，不是三次真实重烘；黄昏/夜晚观感需人工验收。
 - AABB 碰撞粗糙，楼梯与坡道按主要体量近似；复杂碰撞留待后续。
 - 手工烘焙意味着重烘需人工触发；提交资产 + 哈希校验保证可复现。
-- 漫游页引用同目录 `gzwpc.compressed.glb`，不是单文件；单文件内嵌留作后续可选项。
+- 漫游页引用同目录的独立 baked GLB，不是单文件；单文件内嵌留作后续可选项。
 
 ## Alternatives rejected
 

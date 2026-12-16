@@ -5,7 +5,7 @@ Date: 2026-12-16
 
 ## Summary
 
-在现有校园展示页旁新增独立的 `walkthrough.html` 第一人称步行页，复用同一份校园 GLB 与 viewer bundle。页面从北门内侧出发，支持桌面 WASD/鼠标与手机左摇杆/右拖拽，使用构建期 AABB 清单做碰撞。Jolteon 负责三套光照参考图，Hullyeah 烘一套 AO/ORM，运行时以 AO/ORM 加三套灯光参数表现白天、黄昏、夜晚。展示页保持不变，仅在页首加入口。
+在现有校园展示页旁新增独立的 `walkthrough.html` 第一人称步行页，复用现有 viewer bundle，使用漫游页独立的 baked GLB。页面从北门内侧出发，支持桌面 WASD/鼠标与手机左摇杆/右拖拽，使用构建期 AABB 清单做碰撞。Jolteon 负责三套光照参考图，Hullyeah 提供 AO/ORM 证据；运行时 AO/ORM 由确定性 box-UV 烘焙生成，再与三套灯光参数表现白天、黄昏、夜晚。展示页保持不变，仅在页首加入口。
 
 ## Terms
 
@@ -20,7 +20,7 @@ Date: 2026-12-16
 - **D1 独立漫游页**：新增 `walkthrough.html`，与展示页并列；`index.html` 页首主按钮“进入第一人称漫游”，同标签进入，漫游页内提供返回按钮。展示页的轨道查看器、热点、图集与验收保持不变。拒绝替换首页、同页 URL 参数进入。见 [ADR 0008](adr/0008-first-person-bake.md)。
 - **D2 步行第一人称**：眼高 1.6 m；桌面 WASD + 鼠标视角，手机左固定摇杆 + 右半屏拖拽；胶囊碰撞。拒绝自由飞行、只贴地高度。
 - **D3 碰撞清单**：构建期从 GLB 命名节点包围盒导出 JSON；只取建筑、围墙、树冠等命名体量；运行时读清单，不逐 mesh 计算。拒绝全网格 BVH、手写白名单。
-- **D4 烘焙组合**：Jolteon 出白天/黄昏/夜晚参考图；Hullyeah `bake_maps` 出一套 AO/ORM，覆盖建筑、围墙、地面、树冠；运行时用 AO/ORM + 三套灯光参数表现三套光照。拒绝只做参考图、自建 EXR→lightmap、三次真实重烘。
+- **D4 烘焙组合**：Jolteon 出白天/黄昏/夜晚参考图；Hullyeah `bake_maps` 提供 AO/ORM 证据；运行时 AO/ORM 由确定性 box-UV 烘焙生成，覆盖建筑、围墙、地面、树冠，再与三套灯光参数表现三套光照。Hullyeah 全场景图集需重排 UV，作为后续独立事项。拒绝只做参考图、自建 EXR→lightmap、三次真实重烘。
 - **D5 贴图规格**：建筑 1024、地面 2048；切换光照只换贴图与灯光参数，不重载 GLB。拒绝全部 2048、全部 512、三套独立页面。
 - **D6 质量优先**：独立页不设体积硬上限；验收看 `file://` 加载（桌面 ≤5 s、手机 ≤8 s）与交互 ≥30 fps。展示页不接入新光照。见 [ADR 0008](adr/0008-first-person-bake.md)。
 - **D7 代码复用**：复用 `assets/campus-viewer.bundle.js`，新增漫游入口模块；扩展 `scripts/browser-review.js` 覆盖漫游页。拒绝独立 bundle、复制 viewer。
