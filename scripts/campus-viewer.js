@@ -139,7 +139,17 @@ function makeStageBackdrop() {
   return texture;
 }
 
-function init({ container, glbBase64, onSelect, onReady, onError }) {
+function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode = 'orbit', walk = null }) {
+  // Orbit mode is the showcase page. Walk mode is the separate first-person
+  // page: a fixed 1.6 m eye-height start on the ground plane, no orbit
+  // controls, no hotspot layer (the walkthrough HUD owns those later).
+  const walkMode = mode === 'walk';
+  const walkStart = walkMode && walk ? {
+    eyeHeight: Number(walk.eyeHeight) || 1.6,
+    groundY: Number(walk.groundY) || 0,
+    spawn: Array.isArray(walk.spawn) ? [Number(walk.spawn[0]), Number(walk.spawn[1])] : [0, 0],
+    yawDeg: Number(walk.yawDeg) || 0,
+  } : null;
   const width = () => container.clientWidth || 1;
   const height = () => container.clientHeight || 1;
   const quality = resolveQuality();
@@ -162,8 +172,11 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   renderer.domElement.style.width = '100%';
   renderer.domElement.style.height = '100%';
   renderer.domElement.setAttribute('role', 'img');
-  renderer.domElement.setAttribute('aria-label', '3D 校园沙盘渲染画布（拖动旋转，滚轮或双指缩放）');
+  renderer.domElement.setAttribute('aria-label', walkMode
+    ? '第一人称漫游渲染画布（北门内侧，眼高 1.6 米）'
+    : '3D 校园沙盘渲染画布（拖动旋转，滚轮或双指缩放）');
   container.appendChild(renderer.domElement);
+  container.dataset.viewerMode = walkMode ? 'walk' : 'orbit';
   container.dataset.viewerQuality = quality.mode;
   container.dataset.viewerDprCap = String(quality.maxPixelRatio);
   container.dataset.viewerShadowSize = String(quality.shadowMapSize);
@@ -174,7 +187,9 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   const scene = new THREE.Scene();
   scene.background = makeStageBackdrop();
   scene.fog = new THREE.Fog(0xf0e6d6, 800, 2800);
-  const camera = new THREE.PerspectiveCamera(35, width() / height(), 1, 6000);
+  const camera = new THREE.PerspectiveCamera(
+    walkMode ? 65 : 35, width() / height(), walkMode ? 0.1 : 1, 6000,
+  );
 
   const hemi = new THREE.HemisphereLight(0xe7eff7, 0x8a7458, 1.12);
   hemi.name = 'lighting-hemisphere';
@@ -200,26 +215,22 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   fill.position.set(-300, 210, 300);
   scene.add(fill);
 
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = !reducedMotion;
-  controls.dampingFactor = 0.08;
-  controls.rotateSpeed = 0.55;
-  controls.zoomSpeed = 0.8;
-  controls.panSpeed = 0.6;
-  controls.minDistance = 120;
-  controls.maxDistance = 1800;
-  controls.minPolarAngle = 0.12;
-  controls.maxPolarAngle = Math.PI * 0.485;
-  controls.screenSpacePanning = false;
-  controls.addEventListener('start', () => { interacted = true; requestRender(); });
-  controls.addEventListener('change', () => requestRender());
-  controls.addEventListener('end', () => requestRender());
-
-  const layer = document.createElement('div');
-  layer.className = 'hotspot-layer';
-  layer.setAttribute('role', 'group');
-  layer.setAttribute('aria-label', '校园地标热点');
-  container.appendChild(layer);
+  const controls = walkMode ? null : new OrbitControls(camera, renderer.domElement);
+  if (controls) {
+    controls.enableDamping = !reducedMotion;
+    controls.dampingFactor = 0.08;
+    controls.rotateSpeed = 0.55;
+    controls.zoomSpeed = 0.8;
+    controls.panSpeed = 0.6;
+    controls.minDistance = 120;
+    controls.maxDistance = 1800;
+    controls.minPolarAngle = 0.12;
+    controls.maxPolarAngle = Math.PI * 0.485;
+    controls.screenSpacePanning = false;
+    controls.addEventListener('start', () => { interacted = true; requestRender(); });
+    controls.addEventListener('change', () => requestRender());
+    controls.addEventListener('end', () => requestRender());
+  }
 
   const notice = document.createElement('div');
   notice.className = 'viewer-notice';
@@ -236,22 +247,31 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   notice.appendChild(reloadButton);
   container.appendChild(notice);
 
-  const buttons = HOTSPOTS.map((h) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'hotspot';
-    b.dataset.landmark = h.key;
-    b.dataset.name = h.label;
-    b.setAttribute('aria-label', h.label);
-    b.setAttribute('aria-pressed', 'false');
-    b.textContent = String(HOTSPOTS.indexOf(h) + 1);
-    b.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (onSelect) onSelect(h.key);
+  const buttons = [];
+  if (!walkMode) {
+    const layer = document.createElement('div');
+    layer.className = 'hotspot-layer';
+    layer.setAttribute('role', 'group');
+    layer.setAttribute('aria-label', '校园地标热点');
+    container.appendChild(layer);
+
+    HOTSPOTS.forEach((h) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'hotspot';
+      b.dataset.landmark = h.key;
+      b.dataset.name = h.label;
+      b.setAttribute('aria-label', h.label);
+      b.setAttribute('aria-pressed', 'false');
+      b.textContent = String(HOTSPOTS.indexOf(h) + 1);
+      b.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (onSelect) onSelect(h.key);
+      });
+      layer.appendChild(b);
+      buttons.push({ h, b, v: new THREE.Vector3(...h.pos) });
     });
-    layer.appendChild(b);
-    return { h, b, v: new THREE.Vector3(...h.pos) };
-  });
+  }
 
   let homePos = null;
   let homeTarget = null;
@@ -271,14 +291,13 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   const HOME_MARGIN = 1.10;
 
   const loader = new GLTFLoader();
-  // The page embeds a Meshopt-compressed GLB; the decoder (with its wasm
-  // inlined) ships in this bundle, so file:// works without CDN fetches.
+  // The showcase page embeds a Meshopt-compressed GLB; the decoder (with its
+  // wasm inlined) ships in this bundle, so file:// works without CDN fetches.
+  // The walkthrough page passes glbUrl instead and loads the same compressed
+  // GLB from its own directory (no copy, no inline blob).
   loader.setMeshoptDecoder(MeshoptDecoder);
-  const bin = atob(glbBase64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
 
-  loader.parse(bytes.buffer, '', (gltf) => {
+  function applyModel(gltf) {
     const model = gltf.scene;
     model.traverse((o) => {
       if (o.isMesh) {
@@ -310,15 +329,48 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     scene.add(contact);
 
     modelBox = box;
-    applyHome();
+    if (walkMode) applyWalkStart();
+    else applyHome();
 
     ready = true;
     markShadowsDirty();
     requestRender();
     if (onReady) onReady();
-  }, (err) => {
+  }
+
+  function loadFailed(err) {
     if (onError) onError(err);
-  });
+  }
+
+  // The walkthrough page reads the shared compressed GLB from its own
+  // directory. fetch() refuses file:// URLs outright, so read the bytes with
+  // XHR (which a browser may allow for local files) and parse them with the
+  // same Meshopt decoder path the embedded showcase page uses.
+  function loadGlbFromUrl(url, onLoad) {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.responseType = 'arraybuffer';
+    xhr.onload = () => {
+      if (!xhr.response) {
+        loadFailed(new Error(`empty response for ${url} (status ${xhr.status})`));
+        return;
+      }
+      loader.parse(xhr.response, '', onLoad, loadFailed);
+    };
+    xhr.onerror = () => {
+      loadFailed(new Error(`cannot read ${url}; a file:// page needs a browser that allows local file access`));
+    };
+    xhr.send();
+  }
+
+  if (glbUrl) {
+    loadGlbFromUrl(glbUrl, applyModel);
+  } else {
+    const bin = atob(glbBase64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    loader.parse(bytes.buffer, '', applyModel, loadFailed);
+  }
 
   // Fit the 8 bounding-box corners of the 300 x 480 m portrait campus against
   // the live camera frustum at a 38 degree north-side elevation. The old fit
@@ -366,6 +418,19 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     requestRender();
   }
 
+  // First-person start: eye height above the ground plane, facing the campus
+  // axis. Ticket 02 adds walking and collision on top of this camera.
+  function applyWalkStart() {
+    if (!walkStart) return;
+    const [x, z] = walkStart.spawn;
+    camera.position.set(x, walkStart.groundY + walkStart.eyeHeight, z);
+    const yaw = THREE.MathUtils.degToRad(walkStart.yawDeg);
+    const forward = new THREE.Vector3(Math.sin(yaw), 0, -Math.cos(yaw));
+    camera.lookAt(camera.position.clone().add(forward));
+    camera.updateProjectionMatrix();
+    requestRender();
+  }
+
   function project() {
     if (!ready) return;
     const w = width();
@@ -400,7 +465,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     if (disposed || contextLost) return;
     const hadPendingRender = needsRender;
     needsRender = false;
-    controls.update();
+    if (controls) controls.update();
     if (!ready || (!hadPendingRender && !needsRender)) return;
     renderer.render(scene, camera);
     project();
@@ -417,7 +482,10 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
     container.dataset.viewerDpr = String(renderer.getPixelRatio());
-    if (ready && !interacted) applyHome();
+    if (ready && !interacted) {
+      if (walkMode) applyWalkStart();
+      else applyHome();
+    }
     requestRender();
   }
 
@@ -439,8 +507,10 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   function onMotionPreferenceChange(event) {
     reducedMotion = !!(event && event.matches);
     container.dataset.reducedMotion = String(reducedMotion);
-    controls.enableDamping = !reducedMotion;
-    controls.update();
+    if (controls) {
+      controls.enableDamping = !reducedMotion;
+      controls.update();
+    }
     requestRender();
   }
 
@@ -454,11 +524,15 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
     }
     clearTimeout(restoreTimer);
     container.dataset.contextState = 'lost';
-    noticeText.textContent = '3D 查看器上下文已丢失，正在尝试自动恢复。下方图集仍可查看。';
+    noticeText.textContent = walkMode
+      ? '3D 漫游上下文已丢失，正在尝试自动恢复。'
+      : '3D 查看器上下文已丢失，正在尝试自动恢复。下方图集仍可查看。';
     notice.hidden = false;
     restoreTimer = window.setTimeout(() => {
       if (!contextLost || disposed) return;
-      noticeText.textContent = '3D 查看器暂时无法自动恢复，请点击下方按钮重新载入页面；图集仍可查看。';
+      noticeText.textContent = walkMode
+        ? '3D 漫游暂时无法自动恢复，请点击下方按钮重新载入页面。'
+        : '3D 查看器暂时无法自动恢复，请点击下方按钮重新载入页面；图集仍可查看。';
     }, 6000);
   }
 
@@ -495,7 +569,8 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
   function resetView() {
     if (!ready) return;
     interacted = false;
-    applyHome();
+    if (walkMode) applyWalkStart();
+    else applyHome();
     requestRender();
   }
 
@@ -514,6 +589,13 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
 
   function getRuntimeStats() {
     return {
+      mode: walkMode ? 'walk' : 'orbit',
+      walk: walkStart ? {
+        eyeHeight: walkStart.eyeHeight,
+        groundY: walkStart.groundY,
+        spawn: walkStart.spawn.slice(),
+        yawDeg: walkStart.yawDeg,
+      } : null,
       quality: {
         mode: quality.mode,
         maxPixelRatio: quality.maxPixelRatio,
@@ -527,10 +609,14 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
       framesRendered,
       shadowInvalidations,
       reducedMotion: reducedMotion,
-      damping: controls.enableDamping,
+      damping: controls ? controls.enableDamping : false,
       camera: {
         position: camera.position.toArray().map((n) => Number(n.toFixed(3))),
-        target: controls.target.toArray().map((n) => Number(n.toFixed(3))),
+        direction: camera.getWorldDirection(new THREE.Vector3())
+          .toArray().map((n) => Number(n.toFixed(4))),
+        target: controls
+          ? controls.target.toArray().map((n) => Number(n.toFixed(3)))
+          : null,
       },
     };
   }
@@ -557,7 +643,7 @@ function init({ container, glbBase64, onSelect, onReady, onError }) {
       }
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost, false);
       renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored, false);
-      controls.dispose();
+      if (controls) controls.dispose();
       notice.remove();
       renderer.dispose();
     },

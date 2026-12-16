@@ -47,6 +47,9 @@
   .head-nav a:hover{color:var(--ink);border-color:var(--wood)}
   .head-chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--ink-2);border:1px solid var(--line-2);background:rgba(255,253,248,.6);padding:5px 9px;border-radius:999px;white-space:nowrap}
   .head-chip i{width:5px;height:5px;border-radius:50%;background:var(--brick)}
+  .head-cta{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:999px;background:var(--brick);color:#fff8f2;font-size:12px;font-weight:600;letter-spacing:.02em;text-decoration:none;white-space:nowrap;transition:background .15s}
+  .head-cta:hover{background:var(--brick-2)}
+  .head-cta svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8}
   @media (max-width:760px){
     .site-head{position:static}
     .site-head .wrap{flex-wrap:wrap;gap:2px 14px;padding:7px 0 0;min-height:0}
@@ -54,6 +57,7 @@
     .brand-mark{width:34px;height:34px}
     .brand-text b{font-size:13px}
     .head-chip{display:none}
+    .head-cta{width:100%;justify-content:center;min-height:44px;margin:6px 0 7px;font-size:13px}
     .head-nav{display:flex;width:100%;gap:2px;border-top:1px solid var(--line);margin-top:5px}
     .head-nav a{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 4px;font-size:13px}
   }
@@ -234,6 +238,9 @@
       <a href="#rebuild">重建</a>
     </nav>
     <span class="head-chip"><i></i>示意 · 非测绘</span>
+    <a class="head-cta" href="walkthrough.html" aria-label="进入第一人称漫游，从北门内侧步行浏览校园">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg>进入第一人称漫游
+    </a>
   </div>
 </header>
 

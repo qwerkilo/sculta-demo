@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第一人称漫游 · 番禺主校区校园沙盘</title>
+<meta name="description" content="广东女子职业技术学院番禺主校区校园沙盘的第一人称漫游：从北门内侧以 1.6 m 眼高进入，与展示页共享同一份压缩 GLB。示意沙盘，非测绘。">
+<style>
+  :root{
+    --paper:#f5efe4;
+    --card:#fffdf8;
+    --ink:#2b2620;
+    --ink-2:#5f574b;
+    --muted:#8a7e6c;
+    --line:#e6dccb;
+    --line-2:#d5c6af;
+    --wood:#c8a878;
+    --wood-ink:#8a6236;
+    --brick:#a9553c;
+    --brick-2:#8f4430;
+    --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC","STSong","SimSun",serif;
+    --sans:"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--brick);outline-offset:3px}
+  .walk-head{display:flex;align-items:center;gap:14px;min-height:60px;padding:9px 16px;background:rgba(245,239,228,.94);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .back{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:var(--card);color:var(--ink-2);font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+  .back:hover{background:#f7efe1;color:var(--ink)}
+  .back svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8}
+  .walk-title{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1}
+  .walk-title b{font-family:var(--serif);font-size:15px;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+  .walk-title span{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .walk-chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--brick-2);border:1px solid #d8b3a6;background:#fbf1ec;padding:5px 9px;border-radius:999px;white-space:nowrap}
+  .walk-chip i{width:5px;height:5px;border-radius:50%;background:var(--brick)}
+  main{position:relative;height:calc(100vh - 60px);min-height:420px;background:radial-gradient(120% 80% at 68% 6%,rgba(255,250,238,.92) 0%,rgba(255,250,238,0) 62%),linear-gradient(180deg,#fcf9f2 0%,#f4ecdf 48%,#ecdfca 72%,#e2d4bd 100%)}
+  .walk-view{position:absolute;inset:0;overflow:hidden}
+  .walk-view canvas{display:block}
+  .walk-loading{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:linear-gradient(180deg,#fbf8f1,#f1e8d8);transition:opacity .45s,visibility .45s;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);text-align:center;padding:0 22px}
+  .walk-loading.done{opacity:0;visibility:hidden}
+  .walk-loading .spinner{width:26px;height:26px;border:2px solid #e1d4bf;border-top-color:var(--brick);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 10px}
+  .walk-fail{max-width:360px;font-family:var(--sans);font-size:12.5px;line-height:1.85;letter-spacing:.02em;color:var(--ink-2)}
+  .walk-fail b{color:var(--brick-2)}
+  .walk-hint{position:absolute;left:16px;bottom:14px;z-index:3;margin:0;display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.88);border:1px solid var(--line-2);padding:6px 9px;border-radius:999px;pointer-events:none}
+  .walk-hint i{width:5px;height:5px;border-radius:50%;background:var(--brick)}
+  .viewer-notice{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:rgba(251,248,241,.94);color:var(--ink-2);font-family:var(--sans);font-size:12.5px;line-height:1.75}
+  .viewer-notice[hidden]{display:none}
+  .viewer-notice p{margin:0;max-width:340px}
+  .v-btn{appearance:none;border:1px solid var(--line-2);background:#fffdf8;color:var(--ink-2);font-family:inherit;font-size:11.5px;padding:7px 11px;border-radius:8px;cursor:pointer}
+  .v-btn.primary{background:var(--brick);border-color:var(--brick);color:#fff8f2}
+  .v-btn.primary:hover{background:var(--brick-2)}
+  .walk-foot{padding:14px 16px 22px;border-top:1px solid var(--line);background:var(--paper)}
+  .walk-foot p{margin:0 auto;max-width:880px;font-size:11.5px;line-height:1.75;color:var(--muted)}
+  .walk-foot b{color:var(--ink-2)}
+  .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (max-width:640px){
+    .walk-head{min-height:0;padding:8px 10px;gap:8px}
+    .walk-title{order:3;flex:1 0 100%;gap:8px}
+    .walk-title b{font-size:14px}
+    .walk-chip{margin-left:auto}
+    main{height:calc(100vh - 108px)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .walk-loading{transition:none}
+    .walk-loading .spinner{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="walk-head">
+  <a class="back" href="index.html" aria-label="返回展示页（轨道沙盘）">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8h-11M7 3.5 2.5 8 7 12.5"/></svg>返回展示页
+  </a>
+  <div class="walk-title"><b>第一人称漫游</b><span>北门内侧 · 眼高 1.6 m · 面向校园中轴</span></div>
+  <span class="walk-chip"><i></i>示意 · 非测绘</span>
+</header>
+
+<main id="walk-stage">
+  <div class="walk-loading" id="walk-loading" role="status" aria-live="polite"><div><div class="spinner"></div>正在载入漫游…</div></div>
+  <div class="walk-view" id="walk-view" role="region" aria-label="第一人称漫游画面：从北门内侧以 1.6 m 眼高步行浏览校园沙盘" aria-describedby="walk-hint"></div>
+  <p class="walk-hint" id="walk-hint"><i></i>第一人称视角 · 起点北门内侧 · 示意沙盘</p>
+</main>
+
+<footer class="walk-foot">
+  <p><b>示意沙盘 · 非测绘</b> · 广东女子职业技术学院番禺主校区 · 与展示页共享同一份压缩 GLB（<b>__GLB_KB__ KB</b>） · 本页不发起任何外部网络请求 · 打开 <b>file://</b> 时浏览器需允许读取本地文件，否则模型无法载入。</p>
+</footer>
+
+<script type="application/json" id="walkthrough-config">{
+  "glb": "gzwpc.compressed.glb",
+  "glbKb": __GLB_KB__,
+  "bundle": "assets/campus-viewer.bundle.js",
+  "bundleKb": __BUNDLE_KB__,
+  "mode": "walk",
+  "eyeHeight": 1.6,
+  "groundY": 0.5,
+  "spawn": { "x": 46, "z": -208 },
+  "yawDeg": 180
+}</script>
+<script src="assets/campus-viewer.bundle.js"></script>
+<script>
+(function () {
+  const config = JSON.parse(document.getElementById('walkthrough-config').textContent);
+  const view = document.getElementById('walk-view');
+  const loading = document.getElementById('walk-loading');
+  const hint = document.getElementById('walk-hint');
+
+  function fail(message) {
+    loading.classList.remove('done');
+    loading.innerHTML = '<div class="walk-fail">' + message + '</div>';
+    if (hint) hint.hidden = true;
+  }
+
+  if (!window.CampusViewer) {
+    fail('漫游脚本未载入。请刷新页面；若以 <b>file://</b> 打开，请确认 <b>assets/campus-viewer.bundle.js</b> 与页面在同一目录结构中。');
+    return;
+  }
+
+  try {
+    const api = window.CampusViewer.init({
+      container: view,
+      glbUrl: config.glb,
+      mode: 'walk',
+      walk: {
+        eyeHeight: config.eyeHeight,
+        groundY: config.groundY,
+        spawn: [config.spawn.x, config.spawn.z],
+        yawDeg: config.yawDeg
+      },
+      onReady: function () {
+        loading.classList.add('done');
+        view.dataset.walkReady = 'true';
+      },
+      onError: function (err) {
+        if (window.console) console.error(err);
+        fail('模型载入失败。请使用支持 <b>WebGL</b> 的浏览器，并允许页面读取同目录的 <b>' + config.glb + '</b>（<b>file://</b> 直接打开时浏览器默认会拦截本地文件请求，可用本地静态服务器或浏览器开关打开）。');
+      }
+    });
+    window.walkthroughApi = api;
+  } catch (err) {
+    if (window.console) console.error(err);
+    fail('漫游初始化失败。请使用支持 <b>WebGL</b> 的浏览器打开本页。');
+  }
+})();
+</script>
+</body>
+</html>
