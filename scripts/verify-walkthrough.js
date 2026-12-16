@@ -10,8 +10,10 @@
  * the north gate facing the campus axis, walks with WASD and mouse look (fixed
  * left joystick + right-half drag on touch), stops at the manifest's
  * buildings/walls/tree canopies, resets to the north gate, cycles the three
- * lighting presets (day/dusk/night) without reloading the GLB, and returns to
- * `index.html` in the same tab. The HUD hotspots belong to ticket 04.
+ * lighting presets (day/dusk/night) without reloading the GLB, returns to
+ * `index.html` in the same tab, and (ticket 04) drives the minimal HUD: the
+ * crosshair, control hint, 7 bottom hotspot buttons with their landmark panel,
+ * keyboard lighting/panel control, reduced motion and the context-loss notice.
  *
  * Emits one JSON object on stdout (checks + metrics) and exits 1 if any check
  * fails. Chromium runs with --allow-file-access-from-files so a `file://` page
@@ -557,6 +559,406 @@ async function runLighting(browser, metrics) {
   }
 }
 
+// Ticket 04: the HUD is the crosshair, one control hint, the bottom row of 7
+// hotspot buttons with a landmark panel, the lighting toggle and the north-gate
+// reset. No gallery, minimap, compass or FPS panel. These expectations come from
+// the spec, not from the page's own markup.
+const WALK_HUD_SPOTS = [
+  { key: 'gate', name: '北门' },
+  { key: 'plaza', name: '扇形广场' },
+  { key: 'library', name: '图书馆' },
+  { key: 'teaching', name: '教学楼群' },
+  { key: 'dorms', name: '宿舍群' },
+  { key: 'gym', name: '体育馆' },
+  { key: 'track', name: '田径场' },
+];
+
+function stageRect(page) {
+  return page.evaluate(() => {
+    const stage = document.getElementById('walk-stage');
+    const rect = stage.getBoundingClientRect();
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+  });
+}
+
+async function runHud(browser, metrics) {
+  const opened = await openWalkPage(browser);
+  try {
+    const hud = await opened.page.evaluate(() => {
+      const stage = document.getElementById('walk-stage');
+      const stageRect = stage.getBoundingClientRect();
+      const center = (el) => {
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, left: r.left, top: r.top, width: r.width, height: r.height };
+      };
+      const crosshair = document.getElementById('walk-crosshair');
+      const cross = center(crosshair);
+      const hint = document.getElementById('walk-hint');
+      const panel = document.getElementById('walk-panel');
+      const buttons = [...document.querySelectorAll('#walk-hotspots button')];
+      const extras = document.querySelectorAll(
+        '.gallery, .minimap, .compass, .fps, #gallery, #minimap, #compass, #fps',
+      ).length;
+      const text = (document.body.innerText || '');
+      return {
+        stage: { cx: stageRect.left + stageRect.width / 2, cy: stageRect.top + stageRect.height / 2 },
+        crosshair: cross
+          ? {
+            ...cross,
+            ariaHidden: crosshair.getAttribute('aria-hidden'),
+            pointerEvents: getComputedStyle(crosshair).pointerEvents,
+          }
+          : null,
+        hint: hint
+          ? { text: (hint.textContent || '').replace(/\s+/g, ' ').trim(), hidden: hint.hidden }
+          : null,
+        buttons: buttons.map((b) => ({
+          key: b.dataset.landmark || '',
+          text: (b.textContent || '').replace(/\s+/g, ' ').trim(),
+          pressed: b.getAttribute('aria-pressed'),
+          controls: b.getAttribute('aria-controls') || '',
+          rect: center(b),
+          tabIndex: b.tabIndex,
+        })),
+        panel: panel
+          ? {
+            hidden: panel.hidden,
+            live: panel.getAttribute('aria-live') || '',
+            atomic: panel.getAttribute('aria-atomic') || '',
+            label: panel.getAttribute('aria-label') || '',
+          }
+          : null,
+        controls: {
+          lighting: !!document.getElementById('walk-lighting'),
+          lightingLabel: document.getElementById('walk-lighting')
+            ? document.getElementById('walk-lighting').getAttribute('aria-label') || ''
+            : '',
+          reset: !!document.getElementById('walk-reset'),
+          back: (() => {
+            const a = document.querySelector('a.back[href="index.html"]');
+            return a ? { tabIndex: a.tabIndex, target: a.getAttribute('target') || '' } : null;
+          })(),
+        },
+        extras,
+        text,
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+      };
+    });
+
+    const cross = hud.crosshair;
+    check(
+      'walkthrough-hud-crosshair',
+      !!cross && cross.ariaHidden === 'true' && cross.pointerEvents === 'none'
+        && Math.abs(cross.cx - hud.stage.cx) < 2 && Math.abs(cross.cy - hud.stage.cy) < 2
+        && cross.width > 0 && cross.height > 0,
+      cross
+        ? `crosshair ${Math.round(cross.width)}x${Math.round(cross.height)} px at `
+          + `(${Math.round(cross.cx)}, ${Math.round(cross.cy)}) vs stage centre `
+          + `(${Math.round(hud.stage.cx)}, ${Math.round(hud.stage.cy)}), aria-hidden=${cross.ariaHidden}`
+        : 'no #walk-crosshair',
+    );
+
+    const hint = hud.hint;
+    const hintOk = !!hint && !hint.hidden
+      && /WASD/.test(hint.text) && /L/.test(hint.text) && /R/.test(hint.text)
+      && /Esc/i.test(hint.text);
+    check(
+      'walkthrough-hud-hint',
+      hintOk,
+      hint ? hint.text : 'no #walk-hint',
+    );
+
+    const keys = hud.buttons.map((b) => b.key);
+    const labelsOk = hud.buttons.every((b, i) => b.text.includes(WALK_HUD_SPOTS[i].name))
+      && hud.buttons.every((b) => b.pressed === 'false' && b.controls === 'walk-panel')
+      && hud.buttons.every((b) => b.tabIndex >= 0)
+      && hud.buttons.every((b) => b.rect && b.rect.top > hud.stage.cy);
+    check(
+      'walkthrough-hud-hotspots',
+      keys.join(',') === WALK_HUD_SPOTS.map((s) => s.key).join(',') && labelsOk
+        && !!hud.panel && hud.panel.hidden === true,
+      `${hud.buttons.length} bottom buttons: ${hud.buttons.map((b) => b.text).join(' / ')}; `
+        + `panel hidden=${hud.panel ? hud.panel.hidden : 'missing'}`,
+    );
+
+    const panelProblems = [];
+    for (let i = 0; i < WALK_HUD_SPOTS.length; i += 1) {
+      const spot = WALK_HUD_SPOTS[i];
+      await opened.page.click(`#walk-hotspots button[data-landmark="${spot.key}"]`);
+      await opened.page.waitForTimeout(40);
+      const openedPanel = await opened.page.evaluate(() => {
+        const panel = document.getElementById('walk-panel');
+        return {
+          hidden: panel.hidden,
+          index: (document.getElementById('walk-panel-index')?.textContent || '').trim(),
+          name: (document.getElementById('walk-panel-name')?.textContent || '').trim(),
+          desc: (document.getElementById('walk-panel-desc')?.textContent || '').trim(),
+          pressed: [...document.querySelectorAll('#walk-hotspots button')]
+            .map((b) => `${b.dataset.landmark}:${b.getAttribute('aria-pressed')}`),
+        };
+      });
+      const index = `SPOT ${String(i + 1).padStart(2, '0')} / 07`;
+      if (openedPanel.hidden) panelProblems.push(`${spot.key}: panel stayed hidden`);
+      if (openedPanel.index !== index) panelProblems.push(`${spot.key}: index ${openedPanel.index}`);
+      if (!openedPanel.name.includes(spot.name)) panelProblems.push(`${spot.key}: name ${openedPanel.name}`);
+      if (openedPanel.desc.length < 20) panelProblems.push(`${spot.key}: short description`);
+      const active = openedPanel.pressed.filter((entry) => entry.endsWith(':true'));
+      if (active.length !== 1 || active[0] !== `${spot.key}:true`) {
+        panelProblems.push(`${spot.key}: aria-pressed ${active.join(',') || 'none'}`);
+      }
+    }
+    check(
+      'walkthrough-hud-panel-each',
+      panelProblems.length === 0
+        && hud.panel.live === 'polite' && hud.panel.atomic === 'true' && !!hud.panel.label,
+      panelProblems.length === 0
+        ? `7 buttons open their own panel; aria-live=${hud.panel.live}/${hud.panel.atomic}, label=${hud.panel.label}`
+        : panelProblems.join('; '),
+    );
+
+    await opened.page.locator('#walk-hotspots button[data-landmark="library"]').focus();
+    await opened.page.keyboard.press('Enter');
+    await opened.page.waitForTimeout(40);
+    const enterOpen = await opened.page.evaluate(() => ({
+      hidden: document.getElementById('walk-panel').hidden,
+      name: (document.getElementById('walk-panel-name')?.textContent || '').trim(),
+    }));
+    await opened.page.keyboard.press('Escape');
+    await opened.page.waitForTimeout(40);
+    const escapeClose = await opened.page.evaluate(() => ({
+      hidden: document.getElementById('walk-panel').hidden,
+      active: document.activeElement ? document.activeElement.dataset.landmark || '' : '',
+    }));
+    await opened.page.locator('#walk-hotspots button[data-landmark="teaching"]').focus();
+    await opened.page.keyboard.press('Space');
+    await opened.page.waitForTimeout(40);
+    const spaceOpen = await opened.page.evaluate(() => ({
+      hidden: document.getElementById('walk-panel').hidden,
+      name: (document.getElementById('walk-panel-name')?.textContent || '').trim(),
+    }));
+    await opened.page.keyboard.press('Escape');
+    check(
+      'walkthrough-hud-keyboard-panel',
+      !enterOpen.hidden && enterOpen.name.includes('图书馆')
+        && escapeClose.hidden === true && escapeClose.active === 'library'
+        && !spaceOpen.hidden && spaceOpen.name.includes('教学楼'),
+      `Enter opens ${enterOpen.name}; Escape closes and keeps focus on ${escapeClose.active}; `
+        + `Space opens ${spaceOpen.name}`,
+    );
+
+    const presets = [];
+    for (let i = 0; i < 3; i += 1) {
+      await opened.page.keyboard.press('KeyL');
+      await opened.page.waitForTimeout(60);
+      presets.push(await opened.page.evaluate(() => ({
+        preset: document.getElementById('walk-view')?.dataset.lightingPreset || '',
+        label: (document.getElementById('walk-lighting-name')?.textContent || '').trim(),
+        aria: document.getElementById('walk-lighting')?.getAttribute('aria-label') || '',
+      })));
+    }
+    check(
+      'walkthrough-hud-keyboard-lighting',
+      presets.map((p) => p.preset).join(',') === 'dusk,night,day'
+        && presets.map((p) => p.label).join(',') === '黄昏,夜晚,白天'
+        && presets.every((p) => /切换光照/.test(p.aria)),
+      presets.map((p) => `${p.preset}/${p.label}`).join(' -> ')
+        + `; aria="${presets[0].aria}"`,
+    );
+
+    check(
+      'walkthrough-hud-return',
+      !!hud.controls.back && hud.controls.back.tabIndex >= 0 && hud.controls.back.target === '',
+      hud.controls.back
+        ? `back link tabIndex=${hud.controls.back.tabIndex}, target=${hud.controls.back.target || 'same tab'}`
+        : 'no back link',
+    );
+
+    const forbiddenText = ['图集', '小地图', '罗盘', '帧率', 'FPS'].filter((word) => hud.text.includes(word));
+    check(
+      'walkthrough-hud-no-extras',
+      hud.extras === 0 && forbiddenText.length === 0,
+      hud.extras === 0 && forbiddenText.length === 0
+        ? 'no gallery, minimap, compass or FPS panel'
+        : `extras=${hud.extras}, text=${forbiddenText.join(',')}`,
+    );
+
+    // Context loss: the walkthrough notice must explain the loss and offer a
+    // reload path, then clear itself once the context is restored.
+    await opened.page.evaluate(() => {
+      const canvas = document.querySelector('#walk-view canvas');
+      canvas.dispatchEvent(new Event('webglcontextlost', { cancelable: true }));
+    });
+    await opened.page.waitForTimeout(120);
+    const lost = await opened.page.evaluate(() => {
+      const view = document.getElementById('walk-view');
+      const notice = document.querySelector('.viewer-notice');
+      const button = notice ? notice.querySelector('button') : null;
+      return {
+        state: view ? view.dataset.contextState : '',
+        visible: !!notice && !notice.hidden && getComputedStyle(notice).display !== 'none',
+        role: notice ? notice.getAttribute('role') || '' : '',
+        live: notice ? notice.getAttribute('aria-live') || '' : '',
+        text: notice ? (notice.textContent || '').replace(/\s+/g, ' ').trim() : '',
+        button: button ? (button.textContent || '').trim() : '',
+      };
+    });
+    const framesBefore = await opened.page.evaluate(() => window.walkthroughApi.getRuntimeStats().framesRendered);
+    await opened.page.evaluate(() => {
+      const canvas = document.querySelector('#walk-view canvas');
+      canvas.dispatchEvent(new Event('webglcontextrestored'));
+    });
+    await opened.page.waitForTimeout(300);
+    const restored = await opened.page.evaluate(() => {
+      const view = document.getElementById('walk-view');
+      const notice = document.querySelector('.viewer-notice');
+      return {
+        state: view ? view.dataset.contextState : '',
+        hidden: !!notice && notice.hidden,
+        frames: window.walkthroughApi.getRuntimeStats().framesRendered,
+      };
+    });
+    check(
+      'walkthrough-context-loss-notice',
+      lost.state === 'lost' && lost.visible && lost.role === 'alert' && lost.live === 'assertive'
+        && /上下文/.test(lost.text) && /重新载入/.test(lost.button)
+        && restored.state === 'active' && restored.hidden && restored.frames > framesBefore,
+      `lost: ${lost.state}, role=${lost.role}/${lost.live}, button="${lost.button}", notice="${lost.text.slice(0, 40)}"; `
+        + `restored: ${restored.state}, hidden=${restored.hidden}, frames ${framesBefore}->${restored.frames}`,
+    );
+
+    const problems = [];
+    if (opened.bucket.page_errors.length) problems.push('page_errors');
+    if (opened.bucket.console_errors.length) problems.push('console_errors');
+    if (opened.bucket.external_requests.length) problems.push('external_requests');
+    check(
+      'walkthrough-hud-offline',
+      problems.length === 0,
+      problems.length === 0 ? 'HUD interactions add no errors or external requests' : problems.join(', '),
+    );
+    metrics.walk_hud = opened.bucket;
+  } finally {
+    await opened.context.close();
+  }
+
+  // Mobile: the bottom row and the panel must stay inside the viewport.
+  const mobile = await openWalkPage(browser, { viewport: { width: 390, height: 844 }, touch: true });
+  try {
+    const mobileHud = await mobile.page.evaluate(() => {
+      const stage = document.getElementById('walk-stage').getBoundingClientRect();
+      const buttons = [...document.querySelectorAll('#walk-hotspots button')];
+      const inside = (r) => r.left >= -0.5 && r.top >= -0.5 && r.right <= window.innerWidth + 0.5
+        && r.bottom <= window.innerHeight + 0.5;
+      const rects = buttons.map((b) => b.getBoundingClientRect());
+      return {
+        count: buttons.length,
+        inside: rects.every(inside),
+        inStage: rects.every((r) => r.top >= stage.top - 0.5 && r.bottom <= stage.bottom + 0.5),
+        stage: { left: stage.left, top: stage.top, width: stage.width, height: stage.height },
+        viewport: { width: window.innerWidth, height: window.innerHeight },
+      };
+    });
+    await mobile.page.click('#walk-hotspots button[data-landmark="dorms"]');
+    await mobile.page.waitForTimeout(60);
+    const mobilePanel = await mobile.page.evaluate(() => {
+      const panel = document.getElementById('walk-panel');
+      const r = panel.getBoundingClientRect();
+      const stage = document.getElementById('walk-stage').getBoundingClientRect();
+      return {
+        hidden: panel.hidden,
+        inside: r.left >= -0.5 && r.right <= window.innerWidth + 0.5
+          && r.top >= stage.top - 0.5 && r.bottom <= stage.bottom + 0.5,
+        name: (document.getElementById('walk-panel-name')?.textContent || '').trim(),
+      };
+    });
+    check(
+      'walkthrough-hud-mobile',
+      mobileHud.count === 7 && mobileHud.inside && mobileHud.inStage
+        && !mobilePanel.hidden && mobilePanel.inside && mobilePanel.name.includes('宿舍群'),
+      `${mobileHud.count} buttons inside ${mobileHud.viewport.width}x${mobileHud.viewport.height} stage `
+        + `(inside=${mobileHud.inside}/${mobileHud.inStage}); panel "${mobilePanel.name}" inside=${mobilePanel.inside}`,
+    );
+    metrics.walk_hud_mobile = mobile.bucket;
+  } finally {
+    await mobile.context.close();
+  }
+}
+
+async function runReducedMotionWalk(browser) {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    deviceScaleFactor: 1,
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(60000);
+  const bucket = makeBucket();
+  attachDiagnostics(page, bucket);
+  await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
+  try {
+    await page.waitForFunction(
+      () => document.getElementById('walk-view')?.dataset.walkReady === 'true',
+      { timeout: 30000 },
+    );
+  } catch (err) {
+    // The checks below report readiness.
+  }
+  const reduced = await page.evaluate(() => {
+    const view = document.getElementById('walk-view');
+    const stats = window.walkthroughApi ? window.walkthroughApi.getRuntimeStats() : null;
+    const durations = ['#walk-hotspots button', '#walk-lighting', '#walk-panel', '#walk-reset']
+      .map((selector) => {
+        const el = document.querySelector(selector);
+        return el ? getComputedStyle(el).transitionDuration : '';
+      });
+    return {
+      matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      dataset: view ? view.dataset.reducedMotion : '',
+      stats: stats ? stats.reducedMotion : null,
+      durations,
+      crosshairAnimation: (() => {
+        const el = document.getElementById('walk-crosshair');
+        return el ? getComputedStyle(el).animationName : '';
+      })(),
+    };
+  });
+  let liveChange = null;
+  try {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.waitForTimeout(120);
+    liveChange = await page.evaluate(() => {
+      const view = document.getElementById('walk-view');
+      const stats = window.walkthroughApi ? window.walkthroughApi.getRuntimeStats() : null;
+      return {
+        matches: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+        dataset: view ? view.dataset.reducedMotion : '',
+        stats: stats ? stats.reducedMotion : null,
+      };
+    });
+  } catch (err) {
+    liveChange = { error: String((err && err.message) || err) };
+  }
+  const noTransitions = reduced.durations.every((value) => value === '0s' || value === '');
+  check(
+    'walkthrough-reduced-motion',
+    reduced.matches && reduced.dataset === 'true' && reduced.stats === true && noTransitions
+      && liveChange && liveChange.matches === false && liveChange.dataset === 'false'
+      && liveChange.stats === false,
+    `reduce: dataset=${reduced.dataset}, stats=${reduced.stats}, HUD transitions=${reduced.durations.join('/')}; `
+      + `live change -> dataset=${liveChange ? liveChange.dataset : 'n/a'}, stats=${liveChange ? liveChange.stats : 'n/a'}`,
+  );
+  check(
+    'walkthrough-reduced-motion-no-errors',
+    bucket.page_errors.length === 0 && bucket.external_requests.length === 0,
+    bucket.page_errors.length || bucket.external_requests.length
+      ? [...bucket.page_errors, ...bucket.external_requests].slice(0, 3).join(' | ')
+      : 'no page errors or external requests',
+  );
+  await context.close();
+  return bucket;
+}
+
 async function runFallback(browser, metrics) {
   const bucket = makeBucket();
   const context = await browser.newContext({
@@ -633,6 +1035,8 @@ async function main() {
     await runWalkthrough(browser, metrics);
     await runWalkBehaviour(browser, metrics);
     await runLighting(browser, metrics);
+    await runHud(browser, metrics);
+    await runReducedMotionWalk(browser);
     await runFallback(browser, metrics);
   } catch (err) {
     check('runner', false, String((err && err.stack) || err));

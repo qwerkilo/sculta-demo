@@ -43,13 +43,30 @@
   .walk-loading .spinner{width:26px;height:26px;border:2px solid #e1d4bf;border-top-color:var(--brick);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 10px}
   .walk-fail{max-width:360px;font-family:var(--sans);font-size:12.5px;line-height:1.85;letter-spacing:.02em;color:var(--ink-2)}
   .walk-fail b{color:var(--brick-2)}
-  .walk-hint{position:absolute;left:16px;bottom:14px;z-index:3;margin:0;display:inline-flex;align-items:center;gap:7px;font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.88);border:1px solid var(--line-2);padding:6px 9px;border-radius:999px;pointer-events:none}
-  .walk-hint i{width:5px;height:5px;border-radius:50%;background:var(--brick)}
-  .walk-reset{position:absolute;right:16px;bottom:14px;z-index:3;appearance:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.92);border:1px solid var(--line-2);padding:7px 11px;border-radius:999px;cursor:pointer}
-  .walk-reset:hover{background:#f7efe1;color:var(--ink)}
-  .walk-lighting{position:absolute;right:16px;bottom:52px;z-index:3;appearance:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.92);border:1px solid var(--line-2);padding:7px 11px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-  .walk-lighting:hover{background:#f7efe1;color:var(--ink)}
+  .walk-hint{position:absolute;left:16px;top:14px;z-index:3;margin:0;display:inline-flex;align-items:center;gap:7px;max-width:calc(100% - 156px);font-family:var(--mono);font-size:10px;letter-spacing:.04em;line-height:1.6;color:var(--ink-2);background:rgba(255,253,247,.88);border:1px solid var(--line-2);padding:6px 9px;border-radius:12px;pointer-events:none}
+  .walk-hint i{flex:none;width:5px;height:5px;border-radius:50%;background:var(--brick)}
+  .walk-hud{position:absolute;right:16px;top:14px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
+  .walk-hud button{appearance:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.92);border:1px solid var(--line-2);padding:7px 11px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px;transition:background .15s,color .15s}
+  .walk-hud button:hover{background:#f7efe1;color:var(--ink)}
   .walk-lighting b{font-weight:600;color:var(--brick-2)}
+  .walk-crosshair{position:absolute;left:50%;top:50%;z-index:3;width:22px;height:22px;transform:translate(-50%,-50%);pointer-events:none;opacity:.82}
+  .walk-crosshair::before,.walk-crosshair::after{content:"";position:absolute;left:50%;top:50%;background:rgba(255,253,247,.94);box-shadow:0 0 0 1px rgba(43,38,32,.42)}
+  .walk-crosshair::before{width:2px;height:22px;transform:translate(-50%,-50%)}
+  .walk-crosshair::after{width:22px;height:2px;transform:translate(-50%,-50%)}
+  .walk-hotspots{position:absolute;left:50%;bottom:14px;z-index:3;transform:translateX(-50%);display:flex;align-items:center;gap:5px;max-width:calc(100% - 24px);padding:6px 8px;background:rgba(255,253,247,.9);border:1px solid var(--line-2);border-radius:999px;overflow-x:auto;scrollbar-width:none}
+  .walk-hotspots::-webkit-scrollbar{display:none}
+  .walk-spot{appearance:none;flex:none;display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:6px 9px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--ink-2);font-family:var(--mono);font-size:10px;letter-spacing:.02em;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+  .walk-spot b{font-weight:600;color:var(--brick-2)}
+  .walk-spot:hover{background:#f7efe1;color:var(--ink)}
+  .walk-spot[aria-pressed="true"]{background:var(--brick);border-color:var(--brick);color:#fff8f2}
+  .walk-spot[aria-pressed="true"] b{color:#fff8f2}
+  .walk-panel{position:absolute;left:50%;bottom:66px;z-index:3;transform:translateX(-50%);width:min(560px,calc(100% - 24px));padding:13px 16px 11px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px rgba(66,38,22,.16)}
+  .walk-panel[hidden]{display:none}
+  .walk-panel-index{margin:0 0 2px;font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--muted)}
+  .walk-panel-name{margin:0 0 6px;font-family:var(--serif);font-size:14.5px;font-weight:600;line-height:1.45}
+  .walk-panel-desc{margin:0 0 10px;font-size:11.5px;line-height:1.8;color:var(--ink-2)}
+  .walk-panel-close{appearance:none;border:1px solid var(--line-2);background:#fffdf8;color:var(--ink-2);font-family:var(--mono);font-size:10px;letter-spacing:.04em;padding:5px 11px;border-radius:999px;cursor:pointer;min-height:30px}
+  .walk-panel-close:hover{background:#f7efe1;color:var(--ink)}
   .walk-joystick{position:absolute;left:92px;bottom:92px;width:104px;height:104px;z-index:3;border-radius:50%;border:1px solid rgba(143,68,48,.32);background:rgba(255,253,247,.4);display:grid;place-items:center;opacity:0;transition:opacity .2s;pointer-events:none}
   .walk-joystick.on{opacity:1}
   .walk-joystick-knob{width:44px;height:44px;border-radius:50%;background:rgba(169,85,60,.55);transition:transform .08s linear}
@@ -71,10 +88,20 @@
     .walk-title b{font-size:14px}
     .walk-chip{margin-left:auto}
     main{height:calc(100vh - 108px)}
+    .walk-hint{left:10px;top:10px;max-width:calc(100% - 140px);font-size:9.5px}
+    .walk-hud{right:10px;top:10px;gap:6px}
+    .walk-hud button{font-size:10px;padding:6px 9px}
+    .walk-hotspots{left:10px;right:10px;bottom:10px;transform:none;max-width:none;justify-content:flex-start}
+    .walk-spot span{display:none}
+    .walk-spot{padding:6px 11px;min-height:34px}
+    .walk-panel{width:calc(100% - 20px);bottom:60px}
+    .walk-crosshair{opacity:.7}
   }
   @media (prefers-reduced-motion:reduce){
     .walk-loading{transition:none}
     .walk-loading .spinner{animation:none}
+    .walk-panel,.walk-hotspots,.walk-spot,.walk-hud button{transition:none}
+    .walk-joystick-knob{transition:none}
   }
 </style>
 </head>
@@ -91,9 +118,27 @@
 <main id="walk-stage">
   <div class="walk-loading" id="walk-loading" role="status" aria-live="polite"><div><div class="spinner"></div>正在载入漫游…</div></div>
   <div class="walk-view" id="walk-view" role="region" aria-label="第一人称漫游画面：从北门内侧以 1.6 m 眼高步行浏览校园沙盘" aria-describedby="walk-hint"></div>
-  <p class="walk-hint" id="walk-hint"><i></i>WASD / 左摇杆移动 · 拖拽或点击锁定鼠标转向 · R 回到北门 · 按钮切换白天/黄昏/夜晚</p>
-  <button class="walk-lighting" id="walk-lighting" type="button" aria-label="切换光照：白天、黄昏、夜晚">光照 · <b id="walk-lighting-name">白天</b></button>
-  <button class="walk-reset" id="walk-reset" type="button" aria-label="回到北门起点">回到北门</button>
+  <div class="walk-crosshair" id="walk-crosshair" aria-hidden="true"></div>
+  <p class="walk-hint" id="walk-hint"><i></i>WASD / 左摇杆移动 · 拖拽或点击锁定鼠标转向 · L 切换光照 · R 回到北门 · Esc 关闭地标说明</p>
+  <div class="walk-hud" id="walk-hud">
+    <button class="walk-lighting" id="walk-lighting" type="button" aria-label="切换光照：当前白天，下一档黄昏" aria-controls="walk-view">光照 · <b id="walk-lighting-name">白天</b></button>
+    <button class="walk-reset" id="walk-reset" type="button" aria-label="回到北门起点">回到北门</button>
+  </div>
+  <section class="walk-panel" id="walk-panel" role="region" aria-label="地标介绍" aria-live="polite" aria-atomic="true" hidden>
+    <p class="walk-panel-index" id="walk-panel-index">SPOT 01 / 07</p>
+    <h2 class="walk-panel-name" id="walk-panel-name">北门 · 白墙红字与彩色钢架塔</h2>
+    <p class="walk-panel-desc" id="walk-panel-desc">正门开在市莲路，位于扇形广场西北角，隔路是地铁 4 号线石碁站。白色长墙上是红色校名与英文校名（模型以字符块示意），彩色钢架塔是入口第一地标；进门即扇形放射广场。</p>
+    <button class="walk-panel-close" id="walk-panel-close" type="button" aria-label="关闭地标介绍">关闭</button>
+  </section>
+  <div class="walk-hotspots" id="walk-hotspots" role="group" aria-label="地标热点">
+    <button class="walk-spot" type="button" data-landmark="gate" aria-pressed="false" aria-controls="walk-panel" aria-label="北门"><b>01</b><span>北门</span></button>
+    <button class="walk-spot" type="button" data-landmark="plaza" aria-pressed="false" aria-controls="walk-panel" aria-label="扇形广场"><b>02</b><span>扇形广场</span></button>
+    <button class="walk-spot" type="button" data-landmark="library" aria-pressed="false" aria-controls="walk-panel" aria-label="图书馆"><b>03</b><span>图书馆</span></button>
+    <button class="walk-spot" type="button" data-landmark="teaching" aria-pressed="false" aria-controls="walk-panel" aria-label="教学楼群"><b>04</b><span>教学楼群</span></button>
+    <button class="walk-spot" type="button" data-landmark="dorms" aria-pressed="false" aria-controls="walk-panel" aria-label="宿舍群"><b>05</b><span>宿舍群</span></button>
+    <button class="walk-spot" type="button" data-landmark="gym" aria-pressed="false" aria-controls="walk-panel" aria-label="体育馆 / 泳池"><b>06</b><span>体育馆 / 泳池</span></button>
+    <button class="walk-spot" type="button" data-landmark="track" aria-pressed="false" aria-controls="walk-panel" aria-label="田径场"><b>07</b><span>田径场</span></button>
+  </div>
 </main>
 
 <footer class="walk-foot">
@@ -120,6 +165,115 @@
   const view = document.getElementById('walk-view');
   const loading = document.getElementById('walk-loading');
   const hint = document.getElementById('walk-hint');
+
+  // Seven landmarks, same keys/order as the showcase viewer's HOTSPOTS
+  // (scripts/campus-viewer.js). The walkthrough shows them as a bottom button
+  // row with one description panel; this page deliberately has no gallery.
+  const LANDMARKS = {
+    gate: { i: '01', name: '北门 · 白墙红字与彩色钢架塔', desc: '正门开在市莲路，位于扇形广场西北角，隔路是地铁 4 号线石碁站。白色长墙上是红色校名与英文校名（模型以字符块示意），彩色钢架塔是入口第一地标；进门即扇形放射广场。' },
+    plaza: { i: '02', name: '扇形广场 · 非对称月牙综合楼', desc: '进门后的半圆形广场，铺装呈放射状，中心环位于 (48,190)；非对称月牙综合楼包住广场东/南两侧，圆形展厅在月牙东北端，图书馆在展厅正南。' },
+    library: { i: '03', name: '图书馆 · 南北长向、5 层', desc: '南北长向的 5 层图书馆：白墙与橙色窗下墙、南端橙色实墙，四排大窗、顶层小方窗，西侧通高玻璃槽与入口，屋顶白色花架与开敞白塔架。' },
+    teaching: { i: '04', name: '教学楼群 · 3 栋 5 层、约 33° 斜置', desc: '三栋 5 层条形教学楼以约 33° 自西南向东北错位，红色檐口带、红色楼梯间端墙与竖排校训；学术报告厅在东南，带阶梯屋面与百叶带。' },
+    dorms: { i: '05', name: '宿舍群 · 8 栋', desc: '共 8 栋：3 组 U 形双栋 + 2 栋条形，6 层，白墙红横带，位于校园东南角；屋顶有太阳能板、水塔与空调机组，庭院有绿化。' },
+    gym: { i: '06', name: '体育馆与泳池', desc: '白色钢桁架、薄屋面与波浪形檐口，正面通高玻璃幕墙、斜梃、白色百叶与绿色横带，红棕色端墙；露天泳池在馆南，8 道（约 50 m）。' },
+    track: { i: '07', name: '田径场 · 11 块球场在北', desc: '南北长向的红色塑胶跑道（6 道）与中央草地，位于校园西南；11 块球场在田径场正北（4 篮球 + 4 网/排 + 2 小 + 1 大）。' }
+  };
+
+  const panel = document.getElementById('walk-panel');
+  const panelIndex = document.getElementById('walk-panel-index');
+  const panelName = document.getElementById('walk-panel-name');
+  const panelDesc = document.getElementById('walk-panel-desc');
+  const panelClose = document.getElementById('walk-panel-close');
+  const spotButtons = Array.prototype.slice.call(document.querySelectorAll('.walk-spot'));
+  const lightingBtn = document.getElementById('walk-lighting');
+  const lightingName = document.getElementById('walk-lighting-name');
+  const LIGHTING_LABELS = { day: '白天', dusk: '黄昏', night: '夜晚' };
+  const LIGHTING_NEXT = { day: '黄昏', dusk: '夜晚', night: '白天' };
+  let activeSpot = '';
+  let api = null;
+
+  function spotButton(key) {
+    for (let i = 0; i < spotButtons.length; i += 1) {
+      if (spotButtons[i].dataset.landmark === key) return spotButtons[i];
+    }
+    return null;
+  }
+
+  function openSpot(key) {
+    const item = LANDMARKS[key];
+    if (!item) return;
+    activeSpot = key;
+    panelIndex.textContent = 'SPOT ' + item.i + ' / 07';
+    panelName.textContent = item.name;
+    panelDesc.textContent = item.desc;
+    panel.hidden = false;
+    spotButtons.forEach(function (button) {
+      button.setAttribute('aria-pressed', button.dataset.landmark === key ? 'true' : 'false');
+    });
+  }
+
+  // Closing returns focus to the spot button that opened the panel, so a
+  // keyboard user never loses their place in the HUD.
+  function closePanel(refocus) {
+    if (panel.hidden) return;
+    const key = activeSpot;
+    panel.hidden = true;
+    spotButtons.forEach(function (button) { button.setAttribute('aria-pressed', 'false'); });
+    activeSpot = '';
+    if (refocus) {
+      const button = spotButton(key);
+      if (button) button.focus();
+    }
+  }
+
+  spotButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const key = button.dataset.landmark;
+      if (!panel.hidden && activeSpot === key) closePanel(false);
+      else openSpot(key);
+    });
+  });
+  if (panelClose) panelClose.addEventListener('click', function () { closePanel(true); });
+
+  function updateLightingLabel() {
+    const preset = api && typeof api.getLighting === 'function' ? api.getLighting().preset : 'day';
+    const label = LIGHTING_LABELS[preset] || preset;
+    if (lightingName) lightingName.textContent = label;
+    if (lightingBtn) {
+      lightingBtn.setAttribute(
+        'aria-label',
+        '切换光照：当前' + label + '，下一档' + (LIGHTING_NEXT[preset] || '白天'),
+      );
+    }
+  }
+
+  function cycleLighting() {
+    if (api && typeof api.cycleLighting === 'function') {
+      api.cycleLighting();
+      updateLightingLabel();
+    }
+  }
+  if (lightingBtn) lightingBtn.addEventListener('click', cycleLighting);
+
+  // Keyboard control: L cycles the lighting preset, Esc closes the landmark
+  // panel. The spot buttons, lighting toggle, reset and back link are ordinary
+  // focusable controls (Enter/Space activate them natively).
+  document.addEventListener('keydown', function (event) {
+    const tag = event.target && event.target.tagName ? String(event.target.tagName).toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'Escape') {
+      if (!panel.hidden) {
+        event.preventDefault();
+        closePanel(true);
+      }
+      return;
+    }
+    if (event.key === 'l' || event.key === 'L') {
+      event.preventDefault();
+      cycleLighting();
+    }
+  });
 
   // Deep link for reproducible checks and hand-off: ?spawn=x,z&yaw=deg starts
   // elsewhere, but the "回到北门" reset always returns to the configured gate.
@@ -151,7 +305,7 @@
   }
 
   try {
-    const api = window.CampusViewer.init({
+    api = window.CampusViewer.init({
       container: view,
       glbUrl: config.glb,
       mode: 'walk',
@@ -177,21 +331,6 @@
     if (reset) {
       reset.addEventListener('click', function () {
         if (api && typeof api.resetWalk === 'function') api.resetWalk();
-      });
-    }
-    const lightingBtn = document.getElementById('walk-lighting');
-    const lightingName = document.getElementById('walk-lighting-name');
-    const LIGHTING_LABELS = { day: '白天', dusk: '黄昏', night: '夜晚' };
-    function updateLightingLabel() {
-      const preset = api && typeof api.getLighting === 'function' ? api.getLighting().preset : 'day';
-      if (lightingName) lightingName.textContent = LIGHTING_LABELS[preset] || preset;
-    }
-    if (lightingBtn) {
-      lightingBtn.addEventListener('click', function () {
-        if (api && typeof api.cycleLighting === 'function') {
-          api.cycleLighting();
-          updateLightingLabel();
-        }
       });
     }
     updateLightingLabel();

@@ -5396,8 +5396,9 @@ def verify_walkthrough(report: Report) -> None:
 
     The walkthrough page is a second offline entry beside the showcase page.
     These checks keep the entry, the resource wiring, the 1.6 m gate start,
-    the return path and the offline contract at the page seam; movement,
-    baked lighting and the HUD belong to later tickets.
+    the return path, the offline contract and (ticket 04) the minimal HUD
+    contract at the page seam; movement, baked lighting and HUD behaviour are
+    covered by verify-walkthrough.js.
     """
     html = ""
     page_ok = False
@@ -5478,6 +5479,44 @@ def verify_walkthrough(report: Report) -> None:
         "page.walkthrough-no-external",
         external,
         "no absolute http(s) src/href: the page stays offline",
+    )
+
+    # Ticket 04 HUD contract: crosshair, one control hint, the 7 bottom hotspot
+    # buttons with one aria-live panel, the lighting toggle and the gate reset.
+    # No gallery, minimap, compass or FPS panel is allowed on this page.
+    hud_problems: list[str] = []
+    for marker in (
+        'id="walk-crosshair"',
+        'id="walk-hint"',
+        'id="walk-hotspots"',
+        'id="walk-panel"',
+        'id="walk-lighting"',
+        'id="walk-reset"',
+    ):
+        if marker not in html:
+            hud_problems.append(f"{marker} missing")
+    buttons = re.findall(r'<button[^>]*class="walk-spot"[^>]*data-landmark="([^"]+)"', html)
+    if buttons != list(HOTSPOT_ZONES):
+        hud_problems.append(f"hotspot buttons {buttons} != {list(HOTSPOT_ZONES)}")
+    panel_tag = _tag_with_id(html, "walk-panel")
+    if not panel_tag or 'aria-live="polite"' not in panel_tag or 'aria-atomic="true"' not in panel_tag:
+        hud_problems.append("landmark panel is not aria-live=polite/atomic")
+    hint_match = re.search(r'<p[^>]*\bid="walk-hint"[^>]*>(.*?)</p>', html, re.S)
+    hint_text = re.sub(r"\s+", "", re.sub(r"<[^>]+>", "", hint_match.group(1) if hint_match else ""))
+    for token in ("WASD", "L", "R", "Esc"):
+        if token not in hint_text:
+            hud_problems.append(f"control hint does not mention {token}")
+    if "prefers-reduced-motion" not in html:
+        hud_problems.append("no prefers-reduced-motion handling")
+    forbidden = [name for name in ("gallery", "minimap", "compass", "fps") if re.search(rf'class="[^"]*\b{name}\b', html)]
+    forbidden += [word for word in ("图集", "小地图", "罗盘", "帧率") if word in html]
+    if forbidden:
+        hud_problems.append("forbidden panels: " + ", ".join(forbidden))
+    finish_check(
+        report,
+        "page.walkthrough-hud",
+        hud_problems,
+        "crosshair, control hint, 7 bottom hotspot buttons with one panel, lighting toggle and gate reset; no gallery/minimap/fps",
     )
 
     start_problems: list[str] = []
