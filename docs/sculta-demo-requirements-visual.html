@@ -693,12 +693,10 @@ npx -y sculta-3d render --scene --size 2000 --view top \
   /* ---------- campus scene (simplified from gzwpc.sculta) ---------- */
   const walls = [
     [0, 62, 48, 30, 20, C.wall],          // library
-    [-52, 62, 26, 22, 18, C.wall2],       // administration
     [52, 62, 26, 22, 18, C.wall2],        // laboratory
     [58, -55, 18, 60, 26, C.wall],        // teaching A
     [-58, -55, 18, 60, 26, C.wall],       // teaching B
     [120, 45, 44, 26, 16, C.wall2],       // art building
-    [152, 100, 40, 24, 14, C.wall2],      // training centre
     [-135, 122, 34, 20, 12, C.wall]       // canteen
   ];
   for (const [cx, cy, w, d, h, col] of walls) {

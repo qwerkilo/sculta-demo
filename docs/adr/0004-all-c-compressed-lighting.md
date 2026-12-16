@@ -4,6 +4,7 @@ Status: accepted（最终结果记录于 2026-12-14）
 Date: 2026-12-13
 Finalized: 2026-12-14
 Supersedes: ADR 0003 的「A 全校 + C 切片」精度范围（保留 ADR 0002 的单文件/离线目标，但页面预算改为「压缩后 ≤10 MB」）
+Superseded in part: ADR 0007（2026-12-16 移除行政楼、图书馆侧学生活动中心、宿舍排西侧培训中心、第三食堂与全部连廊）
 
 ## Context
 

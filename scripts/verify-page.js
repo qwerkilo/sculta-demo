@@ -558,9 +558,9 @@ async function runDesktop(browser, metrics) {
   ];
   const layoutStale = [
     '原培训中心占位', '学生活动中心', '培训中心', '行政楼', '第二食堂',
-    '五段连廊', '四段连廊', '连廊', '教师公寓', '生活区在东侧',
+    '连廊', '教师公寓', '生活区在东侧',
     '馆西侧', '校园西南角',
-    '行政楼保持在 P0 位置', '8 m + 41.6 m', '右侧为培训中心', '报告厅在东北',
+    '8 m + 41.6 m', '右侧为培训中心', '报告厅在东北',
   ];
   const layoutMissing = layoutRequired.filter((text) => !copy.pageText.includes(text));
   const layoutFound = layoutStale.filter((text) => copy.pageText.includes(text));

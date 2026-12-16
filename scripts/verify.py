@@ -307,9 +307,8 @@ LIBRARY_REQUIRED_PARTS = [
 ]
 
 # Ticket 04: the dedicated C teaching-cluster close-up. It must show the three
-# bars with the corrected red cornice/stair-end/motto facade, the lecture
-# hall/tiered classrooms and corridor segments 2-5 (segment 1 was removed with
-# the admin building on 2026-12-16).
+# bars with the corrected red cornice/stair-end/motto facade and the lecture
+# hall/tiered classrooms; all corridor segments were removed on 2026-12-16.
 TEACH_REQUIRED_PARTS = [
     "teach_1", "teach_2", "teach_3",
     "teach_1_cornice", "teach_2_cornice", "teach_3_cornice",
@@ -329,8 +328,8 @@ TEACH_REQUIRED_PARTS = [
     "step_1_roof", "step_2_roof", "step_3_roof", "step_4_roof",
 ]
 
-# Ticket 03: the C close-up slice (teaching bars + corridor segments 2-5 +
-# lecture hall/tiered classrooms). Named parts are the contract.
+# Ticket 03: the C close-up slice (teaching bars + lecture hall/tiered
+# classrooms). Named parts are the contract; corridors are guarded absent.
 C_SLICE_REQUIRED_PARTS = [
     # teaching bars: corrected facade + C kit
     "teach_1_cornice", "teach_2_cornice", "teach_3_cornice",
@@ -361,7 +360,6 @@ C_SLICE_REQUIRED_PARTS = [
     "step_first", "step_first_roof", "step_first_roof_2",
     "step_first_glass", "step_first_glass_frame", "step_first_louver",
     "step_first_canopy", "step_first_step",
-    # corridors: segments 2-5, construction kit
 ]
 
 # Ticket 01 (all-C): every remaining A-level building/close-up must expose the
@@ -1559,8 +1557,7 @@ def verify_layout(report: Report, glb: dict) -> None:
     report.add(
         "model.zone_service",
         service_ok,
-        f"main canteen ({canteen_mid[0]:.1f},{canteen_mid[1]:.1f}) in the dorm "
-        f"row; activity centre / training centre / canteen3 / admin removed",
+        f"main canteen ({canteen_mid[0]:.1f},{canteen_mid[1]:.1f}) in the dorm row",
     )
 
     # --- roads and boundary ---------------------------------------------
@@ -3269,10 +3266,8 @@ REMOVED_SIGN_NAMES = ("sign_activity_vertical", "sign_training_vertical")
 
 def verify_removed_buildings(report: Report, glb: dict, doc: dict) -> None:
     """2026-12-16 cleanup: admin, activity_center, training_center, canteen3
-    and corridor 1 (plus their two CJK signs) must stay absent."""
-    removed_prefix = re.compile(
-        r"^(?:admin|activity|training|canteen3|cor_1(?:_|a_|b_))"
-    )
+    and all corridors (plus their two CJK signs) must stay absent."""
+    removed_prefix = re.compile(r"^(?:admin|activity|training|canteen3|cor_)")
     node_hits = sorted(name for name in glb["names"] if removed_prefix.match(name))
     mat_names = {str(m.get("name") or "") for m in doc.get("materials") or []}
     image_names = {str(i.get("name") or "") for i in doc.get("images") or []}
@@ -3290,7 +3285,7 @@ def verify_removed_buildings(report: Report, glb: dict, doc: dict) -> None:
     report.add(
         "model.removed_buildings",
         ok,
-        "admin, activity_center, training_center, canteen3, corridor 1 and "
+        "admin, activity_center, training_center, canteen3, corridors and "
         "sign_activity/training absent"
         if ok else
         "; ".join(filter(None, [
@@ -4041,7 +4036,8 @@ def teach_closeup_layout(glb: dict) -> tuple[bool, str]:
     bars = cluster["bars"]
     aspects = cluster["aspects"]
     roofs_ok, roofs_detail = teaching_roof_signature(glb)
-    ok = cluster_ok and roofs_ok
+    corridor_hits = sorted(name for name in glb["names"] if name.startswith("cor_"))
+    ok = cluster_ok and roofs_ok and not corridor_hits
     return ok, (
         f"bars aspects {aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg); "
         f"teach_1 ({bars[1][0]:.1f},{bars[1][1]:.1f}); "
@@ -4049,7 +4045,8 @@ def teach_closeup_layout(glb: dict) -> tuple[bool, str]:
         f"SE={cluster['report_se']}; first classroom "
         f"({cluster['step'][0]:.1f},{cluster['step'][1]:.1f}) NE="
         f"{cluster['step_ne']}; mirrored roofs="
-        f"{roofs_ok} ({roofs_detail})"
+        f"{roofs_ok} ({roofs_detail}); no corridors={not corridor_hits}"
+        + (f" ({', '.join(corridor_hits[:6])})" if corridor_hits else "")
     )
 
 

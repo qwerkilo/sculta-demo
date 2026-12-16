@@ -1626,7 +1626,7 @@ hall_report_roof_4 = box(10, 6, 0.45)
   | move(-34.4, -40, 0)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85) | move(59, 45, 0) | move(-23, -5, 0) | rot(0, 0, 0) | move(38, 25, 0)
 
-# entrance + canopy on the north face, where corridor 4 lands
+# entrance + canopy on the north face
 hall_report_canopy = box(10.0, 3.4, 0.24)
   | align_z0(4.3)
   | move(-36, -33.6, 0)
@@ -1860,33 +1860,6 @@ step_first_door = box(0.18, 4.0, 2.8)
   | rot(0, 0, 15)
   | move(24, 40, 0)
   | mat("glass", color=(0.30, 0.42, 0.47), roughness=0.35) | move(59, 45, 0) | move(-83, -85, 0) | rot(0, 0, 18) | move(70, 106, 0) | move(-19.955, 34.824, 0)
-
-# ---------- five covered corridor segments (official plan 1-5) ----------
-# Single-storey open corridor: 5 m wide, 3.4 m clear, 4.5 m column grid,
-# white-tile square columns, stainless railing, terrazzo + two dark strips,
-# solid white roof with fascia.  Ticket 02 re-routes every segment around the
-# official-plan building positions.
-def c_floor(L)=box(L, 5.0, 0.18) | align_z0(0.47) | move(L/2, 0, 0)
-def c_roof(L)=box(L + 0.3, 5.8, 0.26) | align_z0(4.05) | move(L/2, 0, 0)
-def c_fascia(L)=box(L + 0.3, 0.14, 0.5)
-  | align_z0(3.81)
-  | move(L/2, -2.88, 0)
-  | add(box(L + 0.3, 0.14, 0.5) | align_z0(3.81) | move(L/2, 2.88, 0), at=(0, 0, 0))
-def c_strip(L)=box(L, 0.09, 0.02)
-  | align_z0(0.66)
-  | move(L/2, -0.95, 0)
-  | add(box(L, 0.09, 0.02) | align_z0(0.66) | move(L/2, 0.95, 0), at=(0, 0, 0))
-def c_beam()=box(0.18, 5.3, 0.22) | align_z0(3.83)
-def c_col()=box(0.55, 0.55, 3.4)
-  | align_z0(0)
-  | add(box(0.67, 0.67, 0.12) | align_z0(3.28), at=(0, 0, 0))
-def c_rail(L,n)=a_rail(L, n)
-  | move(L/2, -2.42, 0)
-  | add(a_rail(L, n) | move(L/2, 2.42, 0), at=(0, 0, 0))
-def c_lamp()=box(0.9, 0.24, 0.08) | align_z0(3.96)
-
-_c_col = c_col() | mat("tile", color=(0.96, 0.96, 0.94), roughness=0.45)
-_c_lamp = c_lamp() | mat("lamp", color=(0.96, 0.93, 0.78), roughness=0.4)
 
 # 2026-12-16: all corridor segments were removed (admin building and teaching links).
 
@@ -3422,7 +3395,7 @@ gym_door = box(10, 0.2, 3.4)
 # Review fix: restore the original 80 m N-S roof span (ticket 07 had trimmed
 # it to 75 m).  The body footprint stays the proven original 55 E-W x 70 N-S m
 # and the roof stays thin (0.40 m).  The NE 10.5 x 2 m corner above the
-# training-centre face is split off rather than intersected, so the combined
+# former training-centre face is split off rather than intersected, so the combined
 # roof is still 66 E-W x 80 N-S m at the original centre (22.5,-106) with no
 # solid overlap; the 2 m south overhang sits 17.6 m above the pool deck edge.
 gym_roof = box(80, 55.5, 0.4)
@@ -3437,7 +3410,7 @@ gym_roof_east = box(78, 10.5, 0.4)
 
 # Ticket 07: thin wave eave (0.45 m deep, 0.55 m tall; was 1.4 x 1.4 m), five
 # segments along each long edge, low in the middle and rising at both ends.
-# East eave is trimmed to 78 m so it stops at the training-centre face; west
+# East eave is trimmed to 78 m so it stops at the former training-centre face; west
 # eave keeps the restored full 80 m N-S span.
 gym_fascia_n = box(15.6, 0.45, 0.55)
   | align_z0(17.8)

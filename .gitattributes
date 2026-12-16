@@ -1,0 +1,9 @@
+# Keep hand-edited sources LF; the Windows rebuild toolchain writes the
+# canonical page/meta artifacts with CRLF.
+* text=auto eol=lf
+*.glb binary
+*.png binary
+*.webp binary
+gzwpc-showcase.html text eol=crlf
+index.html text eol=crlf
+scripts/showcase-meta.json text eol=crlf

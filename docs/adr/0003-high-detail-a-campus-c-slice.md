@@ -3,6 +3,7 @@
 Status: accepted (final, 2026-12-13)
 Date: 2026-12-13
 Supersedes: ADR 0001（低模彩色风格）在展陈精度上的决定
+Superseded in part: ADR 0007（2026-12-16 移除行政楼、图书馆侧学生活动中心、宿舍排西侧培训中心、第三食堂与全部连廊）
 
 ## Context
 
