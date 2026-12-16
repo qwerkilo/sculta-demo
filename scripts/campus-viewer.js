@@ -52,6 +52,45 @@ const WALK_KEYS = {
   KeyD: [1, 0], ArrowRight: [1, 0],
 };
 
+// Three lighting presets for the walkthrough page (ticket 03). The orbit
+// showcase never calls them, so its lighting stays the current "day" values and
+// the showcase page is byte-for-byte unchanged. Cycling a preset only changes
+// light colours, intensities, exposure, the sky gradient and a night window
+// glow: the GLB is never reloaded.
+const LIGHTING_ORDER = ['day', 'dusk', 'night'];
+const LIGHT_PRESETS = {
+  day: {
+    label: '白天',
+    hemi: { sky: 0xe7eff7, ground: 0x8a7458, intensity: 1.12 },
+    key: { color: 0xfff1d6, intensity: 2.65, position: [280, 520, -240] },
+    fill: { color: 0xd9e6f2, intensity: 0.72, position: [-300, 210, 300] },
+    exposure: 1.0,
+    fog: { color: 0xf0e6d6, near: 800, far: 2800 },
+    sky: { top: '#fcf9f2', mid: '#f4ecdf', low: '#ecdfca', bottom: '#e2d4bd', glow: 'rgba(255,251,239,0.62)' },
+    glow: 0,
+  },
+  dusk: {
+    label: '黄昏',
+    hemi: { sky: 0xf6c79a, ground: 0x4a3a2e, intensity: 0.86 },
+    key: { color: 0xff9d5c, intensity: 2.1, position: [-260, 160, 320] },
+    fill: { color: 0x6a7fb0, intensity: 0.5, position: [280, 140, -260] },
+    exposure: 1.08,
+    fog: { color: 0xd8a074, near: 520, far: 2400 },
+    sky: { top: '#6b5a72', mid: '#c98a6a', low: '#e9b27f', bottom: '#f0c99a', glow: 'rgba(255,196,120,0.55)' },
+    glow: 0.3,
+  },
+  night: {
+    label: '夜晚',
+    hemi: { sky: 0x2a3a5c, ground: 0x14100e, intensity: 0.5 },
+    key: { color: 0xa9c2ff, intensity: 0.95, position: [-200, 320, -180] },
+    fill: { color: 0x334a7a, intensity: 0.35, position: [260, 120, 260] },
+    exposure: 1.18,
+    fog: { color: 0x121722, near: 320, far: 1900 },
+    sky: { top: '#0a0e18', mid: '#141c2c', low: '#1e2740', bottom: '#28324a', glow: 'rgba(180,200,255,0.18)' },
+    glow: 1,
+  },
+};
+
 function boxBlocksCapsule(box, x, z, radius, feet, head) {
   if (box.max[1] <= feet + 0.05 || box.min[1] >= head) return false;
   const dx = Math.max(box.min[0] - x, 0, x - box.max[0]);
@@ -193,6 +232,31 @@ function makeStageBackdrop() {
   return texture;
 }
 
+// Dusk/night sky gradient for the walkthrough presets. The day preset keeps the
+// original makeStageBackdrop() texture so the orbit showcase never changes.
+function makePresetBackdrop(sky) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, sky.top);
+  grad.addColorStop(0.48, sky.mid);
+  grad.addColorStop(0.72, sky.low);
+  grad.addColorStop(1, sky.bottom);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 256);
+  const glow = ctx.createRadialGradient(190, 26, 0, 190, 26, 190);
+  glow.addColorStop(0, sky.glow);
+  glow.addColorStop(1, 'rgba(255, 251, 239, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 256, 256);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.name = 'stage-backdrop';
+  return texture;
+}
+
 function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode = 'orbit', walk = null }) {
   // Orbit mode is the showcase page. Walk mode is the separate first-person
   // page: a fixed 1.6 m eye-height start on the ground plane, no orbit
@@ -286,6 +350,101 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
   fill.name = 'lighting-fill';
   fill.position.set(-300, 210, 300);
   scene.add(fill);
+
+  // Lighting presets (ticket 03). Day reuses the exact original light values and
+  // backdrop, so the orbit showcase is untouched; dusk/night are walk-only.
+  const dayBackdrop = scene.background;
+  let lightingPreset = 'day';
+  const presetBackdrops = {};
+  let model = null;
+  const glowMaterials = [];
+  const glowBase = new Map();
+
+  function presetBackdrop(name) {
+    if (!presetBackdrops[name]) {
+      presetBackdrops[name] = makePresetBackdrop(LIGHT_PRESETS[name].sky);
+    }
+    return presetBackdrops[name];
+  }
+
+  // Cache every glass/lamp/window material once so night can add a warm window
+  // glow without re-traversing the 644-part model on every preset switch.
+  function collectGlowMaterials(root) {
+    root.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const list = Array.isArray(o.material) ? o.material : [o.material];
+      for (const mat of list) {
+        if (!mat || !mat.emissive || glowMaterials.includes(mat)) continue;
+        const name = String(mat.name || '').toLowerCase();
+        if (!(name.includes('glass') || name.includes('window') || name.includes('lamp'))) continue;
+        glowBase.set(mat, {
+          emissive: mat.emissive.clone(),
+          intensity: typeof mat.emissiveIntensity === 'number' ? mat.emissiveIntensity : 1,
+        });
+        glowMaterials.push(mat);
+      }
+    });
+  }
+
+  function applyNightGlow(amount) {
+    for (const mat of glowMaterials) {
+      const base = glowBase.get(mat);
+      if (!mat.emissive || !base) continue;
+      if (amount > 0) {
+        mat.emissive.setRGB(1.0 * amount, 0.86 * amount, 0.6 * amount);
+        mat.emissiveIntensity = base.intensity + amount * 1.6;
+      } else {
+        mat.emissive.copy(base.emissive);
+        mat.emissiveIntensity = base.intensity;
+      }
+      mat.needsUpdate = true;
+    }
+  }
+
+  function applyLighting(name) {
+    const preset = LIGHT_PRESETS[name] ? name : 'day';
+    const cfg = LIGHT_PRESETS[preset];
+    lightingPreset = preset;
+    hemi.color.setHex(cfg.hemi.sky);
+    hemi.groundColor.setHex(cfg.hemi.ground);
+    hemi.intensity = cfg.hemi.intensity;
+    key.color.setHex(cfg.key.color);
+    key.intensity = cfg.key.intensity;
+    key.position.set(cfg.key.position[0], cfg.key.position[1], cfg.key.position[2]);
+    fill.color.setHex(cfg.fill.color);
+    fill.intensity = cfg.fill.intensity;
+    fill.position.set(cfg.fill.position[0], cfg.fill.position[1], cfg.fill.position[2]);
+    renderer.toneMappingExposure = cfg.exposure;
+    scene.fog.color.setHex(cfg.fog.color);
+    scene.fog.near = cfg.fog.near;
+    scene.fog.far = cfg.fog.far;
+    scene.background = preset === 'day' ? dayBackdrop : presetBackdrop(preset);
+    applyNightGlow(cfg.glow);
+    container.dataset.lightingPreset = preset;
+    markShadowsDirty();
+    requestRender();
+    return preset;
+  }
+
+  function cycleLighting() {
+    const index = LIGHTING_ORDER.indexOf(lightingPreset);
+    return applyLighting(LIGHTING_ORDER[(index + 1) % LIGHTING_ORDER.length]);
+  }
+
+  function getLighting() {
+    return {
+      preset: lightingPreset,
+      order: LIGHTING_ORDER.slice(),
+      exposure: renderer.toneMappingExposure,
+      glowMaterials: glowMaterials.length,
+      presets: Object.fromEntries(LIGHTING_ORDER.map((key) => [key, {
+        label: LIGHT_PRESETS[key].label,
+        keyIntensity: LIGHT_PRESETS[key].key.intensity,
+        hemiIntensity: LIGHT_PRESETS[key].hemi.intensity,
+        exposure: LIGHT_PRESETS[key].exposure,
+      }])),
+    };
+  }
 
   const controls = walkMode ? null : new OrbitControls(camera, renderer.domElement);
   if (controls) {
@@ -695,7 +854,7 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
   loader.setMeshoptDecoder(MeshoptDecoder);
 
   function applyModel(gltf) {
-    const model = gltf.scene;
+    model = gltf.scene;
     model.traverse((o) => {
       if (o.isMesh) {
         o.castShadow = true;
@@ -704,6 +863,7 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
       }
     });
     scene.add(model);
+    collectGlowMaterials(model);
 
     const box = new THREE.Box3().setFromObject(model);
     const size = box.getSize(new THREE.Vector3());
@@ -730,6 +890,7 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     else applyHome();
 
     ready = true;
+    if (walkMode) applyLighting('day');
     markShadowsDirty();
     requestRender();
     if (onReady) onReady();
@@ -1065,6 +1226,7 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
       framesRendered,
       shadowInvalidations,
       reducedMotion: reducedMotion,
+      lighting: getLighting(),
       damping: controls ? controls.enableDamping : false,
       camera: {
         position: camera.position.toArray().map((n) => Number(n.toFixed(3))),
@@ -1082,6 +1244,9 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     resetWalk,
     setHotspotsVisible,
     refreshShadows,
+    setLightingPreset: applyLighting,
+    cycleLighting,
+    getLighting,
     getRuntimeStats,
     dispose() {
       disposed = true;

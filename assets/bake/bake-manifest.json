@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "units": "m",
+  "generated_by": "scripts/build-bake-assets.py",
+  "source": "gzwpc.glb",
+  "channels": {
+    "R": "ambient-occlusion",
+    "G": "roughness",
+    "B": "metallic"
+  },
+  "textures": {
+    "tile": {
+      "file": "ao-orm-tile.png",
+      "size": 1024,
+      "bucket": "building",
+      "roughness": 0.55,
+      "metallic": 0.0,
+      "sha256": "b5c7ebda3be84ed0f882fe5d95a5a3caa42d0f37288bb96e48b1339c20275cf4",
+      "bytes": 189010,
+      "materials": [
+        "dorm_wall",
+        "hall_white",
+        "stone_white",
+        "tile",
+        "wall_white"
+      ]
+    },
+    "panel": {
+      "file": "ao-orm-panel.png",
+      "size": 1024,
+      "bucket": "building",
+      "roughness": 0.78,
+      "metallic": 0.0,
+      "sha256": "fc895cfbe63e2cbf2b04cec65b99630400fe77631d7fe12c1adc3455a464eea1",
+      "bytes": 212602,
+      "materials": [
+        "black_stone",
+        "concrete",
+        "planter",
+        "stone_grey",
+        "wall_gray",
+        "wall_seam"
+      ]
+    },
+    "paint": {
+      "file": "ao-orm-paint.png",
+      "size": 1024,
+      "bucket": "building",
+      "roughness": 0.6,
+      "metallic": 0.0,
+      "sha256": "542b855a7df07e04af0982ea5f6c2327b9b32f421b2fb3d6488a8bf3b0beb3ce",
+      "bytes": 158814,
+      "materials": [
+        "brick_red",
+        "court_green",
+        "court_pink",
+        "court_red",
+        "cream",
+        "dorm_red",
+        "flower",
+        "flower_bed",
+        "maroon",
+        "orange",
+        "red",
+        "terra",
+        "tower_blue",
+        "tower_green",
+        "tower_red",
+        "tower_yellow",
+        "track",
+        "white"
+      ]
+    },
+    "roof": {
+      "file": "ao-orm-roof.png",
+      "size": 1024,
+      "bucket": "building",
+      "roughness": 0.5,
+      "metallic": 0.18,
+      "sha256": "73c40944c11fe30db037fa90d943b0641e8da8d27e205965d7e3e66c82cf852e",
+      "bytes": 167776,
+      "materials": [
+        "ac",
+        "arm",
+        "louver",
+        "metal",
+        "rail",
+        "roof",
+        "roof_circle",
+        "roof_rib",
+        "solar",
+        "steel",
+        "strip",
+        "tank",
+        "tank_base",
+        "tank_cap",
+        "win_frame"
+      ]
+    },
+    "paving": {
+      "file": "ao-orm-paving.png",
+      "size": 2048,
+      "bucket": "ground",
+      "roughness": 0.82,
+      "metallic": 0.0,
+      "sha256": "b8e039b82640854f88c0824040bb1d8b66988aa1d8a41916d192b4b57c33062c",
+      "bytes": 651896,
+      "materials": [
+        "base",
+        "deck",
+        "inlay",
+        "line",
+        "plaza"
+      ]
+    },
+    "asphalt": {
+      "file": "ao-orm-asphalt.png",
+      "size": 2048,
+      "bucket": "ground",
+      "roughness": 0.86,
+      "metallic": 0.0,
+      "sha256": "2b1d7bf23ad44bc9e6b874201e32ec5c4488ebb866c1f0a4272842ef29203551",
+      "bytes": 381445,
+      "materials": [
+        "road"
+      ]
+    },
+    "ground": {
+      "file": "ao-orm-ground.png",
+      "size": 2048,
+      "bucket": "ground",
+      "roughness": 0.92,
+      "metallic": 0.0,
+      "sha256": "c7f1bd58850ccd4e377aadf827a3b6e118cc27afd7e7a5d1c522f09ebb559012",
+      "bytes": 643854,
+      "materials": [
+        "field",
+        "hedge",
+        "lawn",
+        "lily",
+        "palm",
+        "pine",
+        "tree"
+      ]
+    },
+    "water": {
+      "file": "ao-orm-water.png",
+      "size": 1024,
+      "bucket": "water",
+      "roughness": 0.16,
+      "metallic": 0.0,
+      "sha256": "f79e30d6384b0b6866632c64bb4af96c6a64f4ab4258954003f309786dec1b5c",
+      "bytes": 4546,
+      "materials": [
+        "pond_water",
+        "water"
+      ]
+    }
+  },
+  "provenance": {
+    "generator": "deterministic Pillow bake in the existing box-projected TEXCOORD_0 space",
+    "hullyeah": {
+      "attempted": true,
+      "tool": "Hullyeah-Pipe v0.4 bake_maps",
+      "per_cluster": "gate.glb 512px bake_maps -> mean_ao=0.60, AO/ORM/albedo PNGs (docs/bake/hullyeah-gate-ao.png, -orm.png)",
+      "full_scene_blocker": "bake_maps re-packs UVs (uv_pack) into a new atlas; the shared campus GLB uses deterministic box-projected UVs so the orbit showcase page stays byte-identical. Re-atlasing the shared GLB would change the showcase page, which ticket 03 keeps untouched, so the runtime AO/ORM is baked in the existing UV space instead. A world-space AO atlas stays blocked on a separate walkthrough GLB (out of scope here)."
+    },
+    "runtime_glb": "gzwpc-walk.compressed.glb (walkthrough only; showcase GLB unchanged)"
+  }
+}

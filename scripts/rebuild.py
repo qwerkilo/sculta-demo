@@ -44,6 +44,7 @@ GALLERY_FILES = ["overview.webp", "top.webp", "gate.webp", "library.webp", "teac
 ARTIFACTS = [
     "gzwpc.glb",
     "gzwpc.compressed.glb",
+    "gzwpc-walk.compressed.glb",
     "gzwpc-iso.png",
     "gzwpc-top.png",
     "gzwpc-quad.png",
@@ -156,19 +157,38 @@ run(
 # 2b. Deterministic material layer (procedural textures + UVs, ADR 0006).
 # sculta stays the sole geometry source; this adds TEXCOORD_0 / embedded PNGs
 # to the exported GLBs before the page artifact is compressed.
+#
+# The walkthrough gets a *separate* baked GLB: the showcase GLB must stay
+# byte-identical (its lighting and renders are out of scope for ticket 03), so
+# the raw export is copied before the showcase GLB is textured, then the AO/ORM
+# channels are wired into the copy only.
+shutil.copyfile(STAGE / "gzwpc.glb", STAGE / "gzwpc-walk.glb")
 for scene in ("gzwpc", "gate", "library", "teach-closeup"):
     run(
         [sys.executable, "scripts/texture-glb.py",
          "--input", STAGE / f"{scene}.glb"],
         f"{scene}-texture",
     )
+run(
+    [sys.executable, "scripts/texture-glb.py",
+     "--input", STAGE / "gzwpc-walk.glb",
+     "--bake", "assets/bake/bake-manifest.json"],
+    "walkthrough-texture",
+)
 
-# 2c. Compressed page artifact (uncompressed gzwpc.glb stays the scene source).
+# 2c. Compressed page artifacts: the showcase keeps its shared compressed GLB;
+# the walkthrough loads its baked variant (same geometry, AO/ORM channels).
 run(
     [sys.executable, "scripts/compress-glb.py",
      "--input", STAGE / "gzwpc.glb",
      "--output", STAGE / "gzwpc.compressed.glb"],
     "compress",
+)
+run(
+    [sys.executable, "scripts/compress-glb.py",
+     "--input", STAGE / "gzwpc-walk.glb",
+     "--output", STAGE / "gzwpc-walk.compressed.glb"],
+    "compress-walkthrough",
 )
 
 # 3b. Shared gallery light grade (sculta's studio light is fixed; document the
@@ -220,12 +240,14 @@ if META.exists():
     old_meta = json.loads(META.read_text(encoding="utf-8"))
 source_bytes = (STAGE / "gzwpc.glb").stat().st_size
 compressed_bytes = (STAGE / "gzwpc.compressed.glb").stat().st_size
+walk_bytes = (STAGE / "gzwpc-walk.compressed.glb").stat().st_size
 stage_stats = measure_stage_meta(STAGE / "gzwpc.glb")
 meta = {
     "parts": parts,
     "insts": insts,
     "glb_kb": round(source_bytes / 1024),
     "glb_compressed_kb": round(compressed_bytes / 1024),
+    "glb_walk_compressed_kb": round(walk_bytes / 1024),
     "glb_ratio_pct": round(compressed_bytes / source_bytes * 100, 1),
     **stage_stats,
     "hotspots": old_meta.get("hotspots", 7),
@@ -253,7 +275,7 @@ run(
 )
 run(
     [sys.executable, "scripts/build-walkthrough.py",
-     "--glb", STAGE / "gzwpc.compressed.glb",
+     "--glb", STAGE / "gzwpc-walk.compressed.glb",
      "--bundle", ROOT / "assets" / "campus-viewer.bundle.js",
      "--meta", STAGE / "showcase-meta.json",
      "--out", STAGE / "walkthrough.html"],

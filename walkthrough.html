@@ -47,6 +47,9 @@
   .walk-hint i{width:5px;height:5px;border-radius:50%;background:var(--brick)}
   .walk-reset{position:absolute;right:16px;bottom:14px;z-index:3;appearance:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.92);border:1px solid var(--line-2);padding:7px 11px;border-radius:999px;cursor:pointer}
   .walk-reset:hover{background:#f7efe1;color:var(--ink)}
+  .walk-lighting{position:absolute;right:16px;bottom:52px;z-index:3;appearance:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;color:var(--ink-2);background:rgba(255,253,247,.92);border:1px solid var(--line-2);padding:7px 11px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .walk-lighting:hover{background:#f7efe1;color:var(--ink)}
+  .walk-lighting b{font-weight:600;color:var(--brick-2)}
   .walk-joystick{position:absolute;left:92px;bottom:92px;width:104px;height:104px;z-index:3;border-radius:50%;border:1px solid rgba(143,68,48,.32);background:rgba(255,253,247,.4);display:grid;place-items:center;opacity:0;transition:opacity .2s;pointer-events:none}
   .walk-joystick.on{opacity:1}
   .walk-joystick-knob{width:44px;height:44px;border-radius:50%;background:rgba(169,85,60,.55);transition:transform .08s linear}
@@ -88,19 +91,21 @@
 <main id="walk-stage">
   <div class="walk-loading" id="walk-loading" role="status" aria-live="polite"><div><div class="spinner"></div>正在载入漫游…</div></div>
   <div class="walk-view" id="walk-view" role="region" aria-label="第一人称漫游画面：从北门内侧以 1.6 m 眼高步行浏览校园沙盘" aria-describedby="walk-hint"></div>
-  <p class="walk-hint" id="walk-hint"><i></i>WASD / 左摇杆移动 · 拖拽或点击锁定鼠标转向 · R 回到北门</p>
+  <p class="walk-hint" id="walk-hint"><i></i>WASD / 左摇杆移动 · 拖拽或点击锁定鼠标转向 · R 回到北门 · 按钮切换白天/黄昏/夜晚</p>
+  <button class="walk-lighting" id="walk-lighting" type="button" aria-label="切换光照：白天、黄昏、夜晚">光照 · <b id="walk-lighting-name">白天</b></button>
   <button class="walk-reset" id="walk-reset" type="button" aria-label="回到北门起点">回到北门</button>
 </main>
 
 <footer class="walk-foot">
-  <p><b>示意沙盘 · 非测绘</b> · 广东女子职业技术学院番禺主校区 · 与展示页共享同一份压缩 GLB（<b>2770 KB</b>） · 碰撞用构建期导出的 <b>walkthrough-collision.json</b>（建筑、围墙、树冠），运行时只读清单 · 起点可用 <b>?spawn=x,z&amp;yaw=度</b> 指定，用于复现检查 · 本页不发起任何外部网络请求 · 打开 <b>file://</b> 时浏览器需允许读取本地文件，否则模型无法载入。</p>
+  <p><b>示意沙盘 · 非测绘</b> · 广东女子职业技术学院番禺主校区 · 烘焙 AO/ORM 的漫游专用 GLB（<b>5129 KB</b>），展示页 GLB 保持不变 · 碰撞用构建期导出的 <b>walkthrough-collision.json</b>（建筑、围墙、树冠），运行时只读清单 · 起点可用 <b>?spawn=x,z&amp;yaw=度</b> 指定，用于复现检查 · 本页不发起任何外部网络请求 · 打开 <b>file://</b> 时浏览器需允许读取本地文件，否则模型无法载入。</p>
 </footer>
 
+<!-- bake: assets/bake/bake-manifest.json (AO/ORM maps are embedded in gzwpc-walk.compressed.glb) -->
 <script type="application/json" id="walkthrough-config">{
-  "glb": "gzwpc.compressed.glb",
-  "glbKb": 2770,
+  "glb": "gzwpc-walk.compressed.glb",
+  "glbKb": 5129,
   "bundle": "assets/campus-viewer.bundle.js",
-  "bundleKb": 654,
+  "bundleKb": 658,
   "mode": "walk",
   "eyeHeight": 1.6,
   "groundY": 0.5,
@@ -174,6 +179,22 @@
         if (api && typeof api.resetWalk === 'function') api.resetWalk();
       });
     }
+    const lightingBtn = document.getElementById('walk-lighting');
+    const lightingName = document.getElementById('walk-lighting-name');
+    const LIGHTING_LABELS = { day: '白天', dusk: '黄昏', night: '夜晚' };
+    function updateLightingLabel() {
+      const preset = api && typeof api.getLighting === 'function' ? api.getLighting().preset : 'day';
+      if (lightingName) lightingName.textContent = LIGHTING_LABELS[preset] || preset;
+    }
+    if (lightingBtn) {
+      lightingBtn.addEventListener('click', function () {
+        if (api && typeof api.cycleLighting === 'function') {
+          api.cycleLighting();
+          updateLightingLabel();
+        }
+      });
+    }
+    updateLightingLabel();
   } catch (err) {
     if (window.console) console.error(err);
     fail('漫游初始化失败。请使用支持 <b>WebGL</b> 的浏览器打开本页。');
