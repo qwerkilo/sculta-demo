@@ -50,6 +50,12 @@ VIEWER_SOURCE = ROOT / "scripts" / "campus-viewer.js"
 VIEWER_BUNDLE = ROOT / "assets" / "campus-viewer.bundle.js"
 PREPARE_IMAGES = ROOT / "scripts" / "prepare-images.py"
 TEMPLATE_SOURCE = ROOT / "scripts" / "showcase-template.html"
+WALKTHROUGH = ROOT / "walkthrough.html"
+WALKTHROUGH_TEMPLATE = ROOT / "scripts" / "walkthrough-template.html"
+WALKTHROUGH_BUILD = ROOT / "scripts" / "build-walkthrough.py"
+WALKTHROUGH_SMOKE = ROOT / "scripts" / "verify-walkthrough.js"
+WALKTHROUGH_ENTRY = "进入第一人称漫游"
+WALKTHROUGH_RETURN = "返回展示页"
 BROWSER_EVIDENCE = ROOT / "docs" / "browser-evidence"
 BROWSER_REPORT = BROWSER_EVIDENCE / "report.json"
 GALLERY_DIR = ROOT / "assets" / "gallery"
@@ -5342,7 +5348,275 @@ def verify_page_copy(report: Report) -> None:
     report.add("page.index-pipeline", probe_ok, detail)
 
 
+def _walkthrough_config(html: str) -> dict | None:
+    """Read the walkthrough page's machine-readable start config."""
+    match = re.search(
+        r'<script[^>]*id="walkthrough-config"[^>]*>(.*?)</script>', html, re.S,
+    )
+    if not match:
+        return None
+    try:
+        value = json.loads(match.group(1).strip())
+    except ValueError:
+        return None
+    return value if isinstance(value, dict) else None
+
+
+def _absolute_ref_problems(html: str) -> list[str]:
+    """Absolute URLs that would make the walkthrough page need a network."""
+    problems: list[str] = []
+    for attr, value in re.findall(r'\b(src|href)\s*=\s*"([^"]*)"', html):
+        raw = value.strip()
+        if not raw or raw.startswith("#"):
+            continue
+        if re.match(r"^(https?:)?//", raw, re.I):
+            problems.append(f"{attr}={raw}")
+    for raw in re.findall(r"https?://[^\s\"'<>)]+", html):
+        problems.append(raw)
+    return sorted(set(problems))
+
+
+def verify_walkthrough(report: Report) -> None:
+    """Ticket 01: separate first-person page, shared GLB, north-gate start.
+
+    The walkthrough page is a second offline entry beside the showcase page.
+    These checks keep the entry, the resource wiring, the 1.6 m gate start,
+    the return path and the offline contract at the page seam; movement,
+    baked lighting and the HUD belong to later tickets.
+    """
+    html = ""
+    page_ok = False
+    detail = "walkthrough.html missing"
+    try:
+        html = WALKTHROUGH.read_text(encoding="utf-8")
+        size = WALKTHROUGH.stat().st_size
+        page_ok = size > 0 and html.lstrip().lower().startswith("<!doctype html")
+        detail = f"{size} bytes, doctype {'ok' if page_ok else 'missing'}"
+    except OSError as exc:
+        detail = str(exc)
+    report.add("page.walkthrough-page", page_ok, detail)
+
+    meta: dict = {}
+    try:
+        meta = json.loads(META.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    config = _walkthrough_config(html) or {}
+    problems: list[str] = []
+    if "assets/campus-viewer.bundle.js" not in html:
+        problems.append("viewer bundle not referenced")
+    if "gzwpc.compressed.glb" not in html:
+        problems.append("shared compressed GLB not referenced")
+    if config.get("glb") != "gzwpc.compressed.glb":
+        problems.append(f"config glb={config.get('glb')!r}")
+    if not VIEWER_BUNDLE.exists():
+        problems.append("assets/campus-viewer.bundle.js missing")
+    if not COMPRESSED_GLB.exists():
+        problems.append("gzwpc.compressed.glb missing")
+    else:
+        glb_kb = round(COMPRESSED_GLB.stat().st_size / 1024)
+        if meta.get("glb_compressed_kb") != glb_kb:
+            problems.append(
+                f"meta glb_compressed_kb={meta.get('glb_compressed_kb')} != {glb_kb} KB"
+            )
+        if config.get("glbKb") not in (None, glb_kb):
+            problems.append(f"config glbKb={config.get('glbKb')} != {glb_kb} KB")
+    finish_check(
+        report,
+        "page.walkthrough-resources",
+        problems,
+        "page loads the shared viewer bundle and the same compressed GLB as the showcase page",
+    )
+
+    return_problems: list[str] = []
+    link = re.search(
+        r'<a\b[^>]*href="index\.html"[^>]*>(.*?)</a>', html, re.S,
+    )
+    if not link:
+        return_problems.append("no <a href=\"index.html\"> return link")
+    else:
+        text = re.sub(r"<[^>]+>", " ", link.group(1))
+        if WALKTHROUGH_RETURN not in re.sub(r"\s+", "", text):
+            return_problems.append(f"return link text is not {WALKTHROUGH_RETURN}")
+        if 'target="_blank"' in link.group(0):
+            return_problems.append("return link opens a new tab")
+        if 'tabindex="-1"' in link.group(0):
+            return_problems.append("return link is not keyboard reachable")
+    finish_check(
+        report,
+        "page.walkthrough-return",
+        return_problems,
+        "focusable <a> returns to index.html in the same tab",
+    )
+
+    report.add(
+        "page.walkthrough-disclaimer",
+        "示意 · 非测绘" in html,
+        "示意 · 非测绘 kept on the walkthrough page"
+        if "示意 · 非测绘" in html
+        else "missing 示意 · 非测绘 statement",
+    )
+
+    external = _absolute_ref_problems(html)
+    finish_check(
+        report,
+        "page.walkthrough-no-external",
+        external,
+        "no absolute http(s) src/href: the page stays offline",
+    )
+
+    start_problems: list[str] = []
+    eye = config.get("eyeHeight")
+    ground = config.get("groundY")
+    spawn = config.get("spawn") if isinstance(config.get("spawn"), dict) else {}
+    yaw = config.get("yawDeg")
+    try:
+        scene = inspect_glb(ROOT / "gzwpc.glb")
+        bounds = scene["node_bounds"]
+    except (OSError, GlbError, ValueError) as exc:
+        start_problems.append(f"GLB unreadable: {exc}")
+        bounds = None
+    if not isinstance(eye, (int, float)) or abs(float(eye) - 1.6) > 1e-9:
+        start_problems.append(f"eyeHeight={eye!r} is not 1.6 m")
+    if bounds is not None:
+        ground_top = bounds["ground"][1][1]
+        if not isinstance(ground, (int, float)) or abs(float(ground) - ground_top) > 0.01:
+            start_problems.append(f"groundY={ground!r} != ground top {ground_top:.2f} m")
+        low, high = bounds["gatehouse_l"], bounds["gatehouse_r"]
+        wall = bounds["gate_wall"]
+        x = spawn.get("x")
+        z = spawn.get("z")
+        if not isinstance(x, (int, float)) or not isinstance(z, (int, float)):
+            start_problems.append(f"spawn={spawn!r} is not x/z metres")
+        else:
+            opening = (low[1][0], high[0][0])
+            if not (opening[0] < float(x) < opening[1]):
+                start_problems.append(
+                    f"spawn x={float(x):.1f} outside the north gate opening "
+                    f"{opening[0]:.1f}..{opening[1]:.1f}"
+                )
+            inside = (wall[1][2], wall[1][2] + 12.0)
+            if not (inside[0] < float(z) < inside[1]):
+                start_problems.append(
+                    f"spawn z={float(z):.1f} is not {inside[0]:.1f}..{inside[1]:.1f} "
+                    "(inside the north gate)"
+                )
+            world_y = float(ground if isinstance(ground, (int, float)) else ground_top) + float(eye or 0)
+            blockers = [
+                name for name, (lo, hi) in bounds.items()
+                if lo[0] <= float(x) <= hi[0]
+                and lo[1] <= world_y <= hi[1]
+                and lo[2] <= float(z) <= hi[2]
+            ]
+            if blockers:
+                start_problems.append("spawn inside " + ", ".join(sorted(blockers)[:4]))
+            if not isinstance(yaw, (int, float)):
+                start_problems.append(f"yawDeg={yaw!r} missing")
+            else:
+                forward = (
+                    math.sin(math.radians(float(yaw))),
+                    0.0,
+                    -math.cos(math.radians(float(yaw))),
+                )
+                if forward[2] < 0.98:
+                    start_problems.append(
+                        f"yawDeg={float(yaw):.1f} does not face the campus axis (+z)"
+                    )
+    finish_check(
+        report,
+        "page.walkthrough-start",
+        start_problems,
+        "1.6 m eye height inside the north gate, facing the central axis",
+    )
+
+    entry_problems: list[str] = []
+    try:
+        template = TEMPLATE_SOURCE.read_text(encoding="utf-8")
+        index_html = (ROOT / "index.html").read_text(encoding="utf-8")
+    except OSError as exc:
+        entry_problems.append(str(exc))
+    else:
+        entry_pattern = re.compile(
+            r'<a\b[^>]*href="walkthrough\.html"[^>]*>(.*?)</a>', re.S,
+        )
+        for label, doc in (("showcase template", template), ("index.html", index_html)):
+            match = entry_pattern.search(doc)
+            if not match:
+                entry_problems.append(f"{label}: no <a href=\"walkthrough.html\">")
+                continue
+            text = re.sub(r"\s+", "", re.sub(r"<[^>]+>", "", match.group(1)))
+            if WALKTHROUGH_ENTRY not in text:
+                entry_problems.append(f"{label}: link text is not {WALKTHROUGH_ENTRY}")
+            main_at = doc.find("<main")
+            if main_at >= 0 and match.start() > main_at:
+                entry_problems.append(f"{label}: entry sits below <main>, not at the page head")
+            if 'tabindex="-1"' in match.group(0):
+                entry_problems.append(f"{label}: entry is not keyboard reachable")
+    finish_check(
+        report,
+        "page.walkthrough-entry",
+        entry_problems,
+        "showcase page head links to the walkthrough in the same tab",
+    )
+
+    build_problems: list[str] = []
+    try:
+        rebuild_source = (ROOT / "scripts" / "rebuild.py").read_text(encoding="utf-8")
+    except OSError as exc:
+        build_problems.append(str(exc))
+        rebuild_source = ""
+    if "walkthrough.html" not in rebuild_source:
+        build_problems.append("walkthrough.html missing from rebuild.py ARTIFACTS")
+    if not WALKTHROUGH_TEMPLATE.exists():
+        build_problems.append("scripts/walkthrough-template.html missing")
+    if not WALKTHROUGH_BUILD.exists():
+        build_problems.append("scripts/build-walkthrough.py missing")
+    elif page_ok:
+        probe = VERIFY / "walkthrough.html"
+        result = run(
+            [sys.executable, str(WALKTHROUGH_BUILD), "--out", str(probe)],
+            "walkthrough-build",
+            timeout=120,
+        )
+        if result.returncode != 0:
+            build_problems.append(f"build exit {result.returncode}: {tail(result.stderr or result.stdout, 3)}")
+        elif not probe.exists() or probe.read_bytes() != WALKTHROUGH.read_bytes():
+            build_problems.append("rebuild differs from tracked walkthrough.html")
+    finish_check(
+        report,
+        "page.walkthrough-build",
+        build_problems,
+        "walkthrough.html is reproduced byte-for-byte by scripts/build-walkthrough.py and tracked by rebuild.py",
+    )
+
+    smoke_cmd = ["node", str(WALKTHROUGH_SMOKE), str(WALKTHROUGH)]
+    smoke = run(smoke_cmd, "walkthrough-smoke", timeout=360)
+    result = parse_eval_json(smoke.stdout)
+    if result is None:
+        report.add(
+            "page.walkthrough-runner",
+            False,
+            f"smoke test did not emit JSON (exit {smoke.returncode}); {tail(smoke.stderr, 4)}",
+        )
+        return
+    checks = result.get("checks") if isinstance(result.get("checks"), list) else []
+    checks_ok = bool(checks) and all(bool(item.get("ok")) for item in checks)
+    expected_code = 0 if checks_ok else 1
+    report.add(
+        "page.walkthrough-runner",
+        smoke.returncode == expected_code and bool(result.get("ok")) == checks_ok,
+        f"exit {smoke.returncode} (expected {expected_code}), {len(checks)} checks",
+    )
+    for item in checks:
+        report.add(
+            "page." + str(item.get("name", "unknown")),
+            bool(item.get("ok")),
+            str(item.get("detail", "")),
+        )
+
+
 def verify_page(report: Report, metrics: dict, page_arg: str | None) -> None:
+    verify_walkthrough(report)
     page_path = Path(page_arg).expanduser().resolve() if page_arg else VERIFY / "gzwpc-showcase.html"
 
     if page_arg:

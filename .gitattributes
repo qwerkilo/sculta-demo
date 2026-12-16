@@ -6,4 +6,5 @@
 *.webp binary
 gzwpc-showcase.html text eol=crlf
 index.html text eol=crlf
+walkthrough.html text eol=crlf
 scripts/showcase-meta.json text eol=crlf

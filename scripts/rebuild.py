@@ -57,6 +57,7 @@ ARTIFACTS = [
     *[f"assets/gallery/{name}" for name in GALLERY_FILES],
     "gzwpc-showcase.html",
     "index.html",
+    "walkthrough.html",
     "scripts/showcase-meta.json",
 ]
 
@@ -247,6 +248,14 @@ run(
      "--out", STAGE / "gzwpc-showcase.html",
      "--index", STAGE / "index.html"],
     "page",
+)
+run(
+    [sys.executable, "scripts/build-walkthrough.py",
+     "--glb", STAGE / "gzwpc.compressed.glb",
+     "--bundle", ROOT / "assets" / "campus-viewer.bundle.js",
+     "--meta", STAGE / "showcase-meta.json",
+     "--out", STAGE / "walkthrough.html"],
+    "walkthrough",
 )
 
 # 6. Publish or compare.
