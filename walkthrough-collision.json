@@ -1,0 +1,4320 @@
+{
+  "version": 1,
+  "units": "m",
+  "source": "gzwpc.glb",
+  "capsule": {
+    "radius": 0.35,
+    "height": 1.8
+  },
+  "counts": {
+    "building": 41,
+    "wall": 15,
+    "canopy": 197
+  },
+  "boxes": [
+    {
+      "name": "art",
+      "kind": "building",
+      "nodes": [
+        "art"
+      ],
+      "min": [
+        -110.0,
+        0.5,
+        -73.0
+      ],
+      "max": [
+        -66.0,
+        23.5,
+        -47.0
+      ]
+    },
+    {
+      "name": "canteen",
+      "kind": "building",
+      "nodes": [
+        "canteen"
+      ],
+      "min": [
+        76.0,
+        0.5,
+        50.0
+      ],
+      "max": [
+        100.0,
+        9.5,
+        78.0
+      ]
+    },
+    {
+      "name": "canteen_c",
+      "kind": "building",
+      "nodes": [
+        "canteen_c_wall_seam"
+      ],
+      "min": [
+        34.9,
+        0.5,
+        180.9
+      ],
+      "max": [
+        70.18,
+        9.4,
+        209.18
+      ]
+    },
+    {
+      "name": "canteen_wing",
+      "kind": "building",
+      "nodes": [
+        "canteen_wing"
+      ],
+      "min": [
+        100.0,
+        0.5,
+        55.0
+      ],
+      "max": [
+        112.0,
+        9.5,
+        73.0
+      ]
+    },
+    {
+      "name": "clinic",
+      "kind": "building",
+      "nodes": [
+        "clinic"
+      ],
+      "min": [
+        9.0,
+        0.5,
+        183.0
+      ],
+      "max": [
+        33.0,
+        6.5,
+        191.0
+      ]
+    },
+    {
+      "name": "conn_1",
+      "kind": "building",
+      "nodes": [
+        "conn_1"
+      ],
+      "min": [
+        64.5,
+        0.5,
+        142.0
+      ],
+      "max": [
+        70.5,
+        23.5,
+        190.0
+      ]
+    },
+    {
+      "name": "conn_2",
+      "kind": "building",
+      "nodes": [
+        "conn_2"
+      ],
+      "min": [
+        64.5,
+        0.5,
+        80.0
+      ],
+      "max": [
+        70.5,
+        23.5,
+        128.0
+      ]
+    },
+    {
+      "name": "conn_3",
+      "kind": "building",
+      "nodes": [
+        "conn_3"
+      ],
+      "min": [
+        64.5,
+        0.5,
+        0.0
+      ],
+      "max": [
+        70.5,
+        23.5,
+        48.0
+      ]
+    },
+    {
+      "name": "dorm_body_0",
+      "kind": "building",
+      "nodes": [
+        "dorm_body_0"
+      ],
+      "min": [
+        70.5,
+        0.5,
+        206.0
+      ],
+      "max": [
+        115.5,
+        23.5,
+        218.0
+      ]
+    },
+    {
+      "name": "dorm_body_1",
+      "kind": "building",
+      "nodes": [
+        "dorm_body_1"
+      ],
+      "min": [
+        70.5,
+        0.5,
+        178.0
+      ],
+      "max": [
+        115.5,
+        23.5,
+        190.0
+      ]
+    },
+    {
+      "name": "dorm_body_2",
+      "kind": "building",
+      "nodes": [
+        "dorm_body_2"
+      ],
+      "min": [
+        70.5,
+        0.5,
+        142.0
+      ],
+      "max": [
+        115.5,
+        23.5,
+        154.0
+      ]
+    },
+    {
+      "name": "dorm_body_3",
+      "kind": "building",
+      "nodes": [
+        "dorm_body_3"
+      ],
+      "min": [
+        70.5,
+        0.5,
+        116.0
+      ],
+      "max": [
+        115.5,
+        23.5,
+        128.0
+      ]
+    },
+    {
+      "name": "dorm_body_4",
+      "kind": "building",
+      "nodes": [
+        "dorm_body_4"
+      ],
+      "min": [
+        70.5,
+        0.5,
+        80.0
+      ],
+      "max": [
+        115.5,
+        23.5,
+        92.0
+      ]
+    },
+    {
+      "name": "dorm_body_5",
+      "kind": "building",
+      "nodes": [
+        "dorm_body_5"
+      ],
+      "min": [
+        70.5,
+        0.5,
+        36.0
+      ],
+      "max": [
+        115.5,
+        23.5,
+        48.0
+      ]
+    },
+    {
+      "name": "dorm_body_6",
+      "kind": "building",
+      "nodes": [
+        "dorm_body_6"
+      ],
+      "min": [
+        70.5,
+        0.5,
+        0.0
+      ],
+      "max": [
+        115.5,
+        23.5,
+        12.0
+      ]
+    },
+    {
+      "name": "dorm_body_7",
+      "kind": "building",
+      "nodes": [
+        "dorm_body_7"
+      ],
+      "min": [
+        70.5,
+        0.5,
+        -18.0
+      ],
+      "max": [
+        115.5,
+        23.5,
+        -6.0
+      ]
+    },
+    {
+      "name": "gatehouse_l",
+      "kind": "building",
+      "nodes": [
+        "gatehouse_l"
+      ],
+      "min": [
+        38.5,
+        0.5,
+        -216.5
+      ],
+      "max": [
+        41.5,
+        4.0,
+        -213.5
+      ]
+    },
+    {
+      "name": "gatehouse_r",
+      "kind": "building",
+      "nodes": [
+        "gatehouse_r"
+      ],
+      "min": [
+        50.5,
+        0.5,
+        -216.5
+      ],
+      "max": [
+        53.5,
+        4.0,
+        -213.5
+      ]
+    },
+    {
+      "name": "gym",
+      "kind": "building",
+      "nodes": [
+        "gym"
+      ],
+      "min": [
+        -6.5,
+        0.5,
+        71.0
+      ],
+      "max": [
+        48.5,
+        16.5,
+        141.0
+      ]
+    },
+    {
+      "name": "hall",
+      "kind": "building",
+      "nodes": [
+        "hall_body"
+      ],
+      "min": [
+        96.4,
+        0.5,
+        -211.6
+      ],
+      "max": [
+        111.6,
+        9.3,
+        -196.4
+      ]
+    },
+    {
+      "name": "hall_report",
+      "kind": "building",
+      "nodes": [
+        "hall_report"
+      ],
+      "min": [
+        26.0,
+        0.5,
+        -33.0
+      ],
+      "max": [
+        50.0,
+        9.5,
+        -17.0
+      ]
+    },
+    {
+      "name": "library",
+      "kind": "building",
+      "nodes": [
+        "library"
+      ],
+      "min": [
+        84.0,
+        0.5,
+        -141.5
+      ],
+      "max": [
+        120.0,
+        20.5,
+        -86.5
+      ]
+    },
+    {
+      "name": "shixun",
+      "kind": "building",
+      "nodes": [
+        "shixun"
+      ],
+      "min": [
+        -103.0,
+        0.5,
+        -16.0
+      ],
+      "max": [
+        -73.0,
+        22.5,
+        6.0
+      ]
+    },
+    {
+      "name": "stand",
+      "kind": "building",
+      "nodes": [
+        "stand1",
+        "stand2",
+        "stand3",
+        "stand_canopy"
+      ],
+      "min": [
+        -116.6,
+        0.5,
+        107.8
+      ],
+      "max": [
+        -102.5,
+        5.5,
+        152.2
+      ]
+    },
+    {
+      "name": "step_first",
+      "kind": "building",
+      "nodes": [
+        "step_first"
+      ],
+      "min": [
+        38.309,
+        0.5,
+        -153.295
+      ],
+      "max": [
+        61.781,
+        6.5,
+        -128.352
+      ]
+    },
+    {
+      "name": "teach_1",
+      "kind": "building",
+      "nodes": [
+        "teach_1"
+      ],
+      "min": [
+        -21.721,
+        0.5,
+        -135.84
+      ],
+      "max": [
+        36.769,
+        20.5,
+        -90.582
+      ]
+    },
+    {
+      "name": "teach_2",
+      "kind": "building",
+      "nodes": [
+        "teach_2"
+      ],
+      "min": [
+        -32.483,
+        0.5,
+        -100.235
+      ],
+      "max": [
+        26.007,
+        20.5,
+        -54.977
+      ]
+    },
+    {
+      "name": "teach_3",
+      "kind": "building",
+      "nodes": [
+        "teach_3"
+      ],
+      "min": [
+        -43.245,
+        0.5,
+        -64.629
+      ],
+      "max": [
+        15.245,
+        20.5,
+        -19.371
+      ]
+    },
+    {
+      "name": "tower_base",
+      "kind": "building",
+      "nodes": [
+        "tower_base"
+      ],
+      "min": [
+        -4.0,
+        0.5,
+        -222.0
+      ],
+      "max": [
+        0.0,
+        9.5,
+        -218.0
+      ]
+    },
+    {
+      "name": "zong_seg_0",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_0"
+      ],
+      "min": [
+        -4.001,
+        0.5,
+        -206.781
+      ],
+      "max": [
+        13.068,
+        24.5,
+        -189.925
+      ]
+    },
+    {
+      "name": "zong_seg_1",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_1"
+      ],
+      "min": [
+        -0.458,
+        0.5,
+        -196.932
+      ],
+      "max": [
+        18.516,
+        24.5,
+        -178.068
+      ]
+    },
+    {
+      "name": "zong_seg_10",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_10"
+      ],
+      "min": [
+        82.932,
+        0.5,
+        -206.781
+      ],
+      "max": [
+        100.001,
+        24.5,
+        -189.925
+      ]
+    },
+    {
+      "name": "zong_seg_11",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_11"
+      ],
+      "min": [
+        86.0,
+        0.5,
+        -216.85
+      ],
+      "max": [
+        100.0,
+        24.5,
+        -203.15
+      ]
+    },
+    {
+      "name": "zong_seg_2",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_2"
+      ],
+      "min": [
+        6.387,
+        0.5,
+        -187.974
+      ],
+      "max": [
+        25.974,
+        24.5,
+        -168.387
+      ]
+    },
+    {
+      "name": "zong_seg_3",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_3"
+      ],
+      "min": [
+        16.068,
+        0.5,
+        -180.516
+      ],
+      "max": [
+        34.932,
+        24.5,
+        -161.542
+      ]
+    },
+    {
+      "name": "zong_seg_4",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_4"
+      ],
+      "min": [
+        27.925,
+        0.5,
+        -175.068
+      ],
+      "max": [
+        44.781,
+        24.5,
+        -157.999
+      ]
+    },
+    {
+      "name": "zong_seg_5",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_5"
+      ],
+      "min": [
+        41.15,
+        0.5,
+        -172.0
+      ],
+      "max": [
+        54.85,
+        24.5,
+        -158.0
+      ]
+    },
+    {
+      "name": "zong_seg_6",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_6"
+      ],
+      "min": [
+        51.219,
+        0.5,
+        -175.068
+      ],
+      "max": [
+        68.075,
+        24.5,
+        -157.999
+      ]
+    },
+    {
+      "name": "zong_seg_7",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_7"
+      ],
+      "min": [
+        61.068,
+        0.5,
+        -180.516
+      ],
+      "max": [
+        79.932,
+        24.5,
+        -161.542
+      ]
+    },
+    {
+      "name": "zong_seg_8",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_8"
+      ],
+      "min": [
+        70.026,
+        0.5,
+        -187.974
+      ],
+      "max": [
+        89.613,
+        24.5,
+        -168.387
+      ]
+    },
+    {
+      "name": "zong_seg_9",
+      "kind": "building",
+      "nodes": [
+        "zong_seg_9"
+      ],
+      "min": [
+        77.484,
+        0.5,
+        -196.932
+      ],
+      "max": [
+        96.458,
+        24.5,
+        -178.068
+      ]
+    },
+    {
+      "name": "east_wall_n",
+      "kind": "wall",
+      "nodes": [
+        "east_wall_n"
+      ],
+      "min": [
+        133.7,
+        0.5,
+        -228.0
+      ],
+      "max": [
+        134.3,
+        3.0,
+        58.0
+      ]
+    },
+    {
+      "name": "east_wall_s",
+      "kind": "wall",
+      "nodes": [
+        "east_wall_s"
+      ],
+      "min": [
+        133.7,
+        0.5,
+        66.0
+      ],
+      "max": [
+        134.3,
+        3.0,
+        224.0
+      ]
+    },
+    {
+      "name": "gate_fence_l",
+      "kind": "wall",
+      "nodes": [
+        "gate_fence_l"
+      ],
+      "min": [
+        -10.5,
+        0.5,
+        -220.4
+      ],
+      "max": [
+        -5.5,
+        3.0,
+        -219.6
+      ]
+    },
+    {
+      "name": "gate_fence_r",
+      "kind": "wall",
+      "nodes": [
+        "gate_fence_r"
+      ],
+      "min": [
+        52.0,
+        0.5,
+        -220.4
+      ],
+      "max": [
+        72.0,
+        3.0,
+        -219.6
+      ]
+    },
+    {
+      "name": "gate_wall",
+      "kind": "wall",
+      "nodes": [
+        "gate_wall"
+      ],
+      "min": [
+        4.0,
+        0.5,
+        -220.4
+      ],
+      "max": [
+        40.0,
+        5.0,
+        -219.6
+      ]
+    },
+    {
+      "name": "north_wall_e",
+      "kind": "wall",
+      "nodes": [
+        "north_wall_e"
+      ],
+      "min": [
+        40.0,
+        0.5,
+        -228.3
+      ],
+      "max": [
+        102.0,
+        3.0,
+        -227.7
+      ]
+    },
+    {
+      "name": "north_wall_ne",
+      "kind": "wall",
+      "nodes": [
+        "north_wall_ne"
+      ],
+      "min": [
+        118.0,
+        0.5,
+        -228.3
+      ],
+      "max": [
+        134.0,
+        3.0,
+        -227.7
+      ]
+    },
+    {
+      "name": "north_wall_w",
+      "kind": "wall",
+      "nodes": [
+        "north_wall_w"
+      ],
+      "min": [
+        -122.0,
+        0.5,
+        -228.3
+      ],
+      "max": [
+        4.0,
+        3.0,
+        -227.7
+      ]
+    },
+    {
+      "name": "side_gate_pier_e",
+      "kind": "wall",
+      "nodes": [
+        "side_gate_pier_e"
+      ],
+      "min": [
+        113.0,
+        0.5,
+        -229.0
+      ],
+      "max": [
+        118.0,
+        4.8,
+        -227.0
+      ]
+    },
+    {
+      "name": "side_gate_pier_w",
+      "kind": "wall",
+      "nodes": [
+        "side_gate_pier_w"
+      ],
+      "min": [
+        102.0,
+        0.5,
+        -229.0
+      ],
+      "max": [
+        107.0,
+        4.8,
+        -227.0
+      ]
+    },
+    {
+      "name": "south_wall",
+      "kind": "wall",
+      "nodes": [
+        "south_wall"
+      ],
+      "min": [
+        -122.0,
+        0.5,
+        223.7
+      ],
+      "max": [
+        134.0,
+        3.0,
+        224.3
+      ]
+    },
+    {
+      "name": "west_pier_1",
+      "kind": "wall",
+      "nodes": [
+        "west_pier_1"
+      ],
+      "min": [
+        -123.5,
+        0.5,
+        19.0
+      ],
+      "max": [
+        -120.5,
+        6.5,
+        22.0
+      ]
+    },
+    {
+      "name": "west_pier_2",
+      "kind": "wall",
+      "nodes": [
+        "west_pier_2"
+      ],
+      "min": [
+        -123.5,
+        0.5,
+        8.0
+      ],
+      "max": [
+        -120.5,
+        6.5,
+        11.0
+      ]
+    },
+    {
+      "name": "west_wall_n",
+      "kind": "wall",
+      "nodes": [
+        "west_wall_n"
+      ],
+      "min": [
+        -122.3,
+        0.5,
+        -228.0
+      ],
+      "max": [
+        -121.7,
+        3.0,
+        8.0
+      ]
+    },
+    {
+      "name": "west_wall_s",
+      "kind": "wall",
+      "nodes": [
+        "west_wall_s"
+      ],
+      "min": [
+        -122.3,
+        0.5,
+        22.0
+      ],
+      "max": [
+        -121.7,
+        3.0,
+        224.0
+      ]
+    },
+    {
+      "name": "dorm_court_tree_0",
+      "kind": "canopy",
+      "nodes": [
+        "dorm_court_tree_0"
+      ],
+      "min": [
+        79.0,
+        0.5,
+        171.0
+      ],
+      "max": [
+        85.0,
+        9.5,
+        177.0
+      ]
+    },
+    {
+      "name": "dorm_court_tree_1",
+      "kind": "canopy",
+      "nodes": [
+        "dorm_court_tree_1"
+      ],
+      "min": [
+        73.0,
+        0.5,
+        161.0
+      ],
+      "max": [
+        79.0,
+        9.5,
+        167.0
+      ]
+    },
+    {
+      "name": "dorm_court_tree_2",
+      "kind": "canopy",
+      "nodes": [
+        "dorm_court_tree_2"
+      ],
+      "min": [
+        82.0,
+        0.5,
+        154.0
+      ],
+      "max": [
+        88.0,
+        9.5,
+        160.0
+      ]
+    },
+    {
+      "name": "dorm_court_tree_3",
+      "kind": "canopy",
+      "nodes": [
+        "dorm_court_tree_3"
+      ],
+      "min": [
+        79.0,
+        0.5,
+        109.0
+      ],
+      "max": [
+        85.0,
+        9.5,
+        115.0
+      ]
+    },
+    {
+      "name": "dorm_court_tree_4",
+      "kind": "canopy",
+      "nodes": [
+        "dorm_court_tree_4"
+      ],
+      "min": [
+        73.0,
+        0.5,
+        99.0
+      ],
+      "max": [
+        79.0,
+        9.5,
+        105.0
+      ]
+    },
+    {
+      "name": "dorm_court_tree_5",
+      "kind": "canopy",
+      "nodes": [
+        "dorm_court_tree_5"
+      ],
+      "min": [
+        82.0,
+        0.5,
+        92.0
+      ],
+      "max": [
+        88.0,
+        9.5,
+        98.0
+      ]
+    },
+    {
+      "name": "dorm_court_tree_6",
+      "kind": "canopy",
+      "nodes": [
+        "dorm_court_tree_6"
+      ],
+      "min": [
+        79.0,
+        0.5,
+        29.0
+      ],
+      "max": [
+        85.0,
+        9.5,
+        35.0
+      ]
+    },
+    {
+      "name": "dorm_court_tree_7",
+      "kind": "canopy",
+      "nodes": [
+        "dorm_court_tree_7"
+      ],
+      "min": [
+        73.0,
+        0.5,
+        19.0
+      ],
+      "max": [
+        79.0,
+        9.5,
+        25.0
+      ]
+    },
+    {
+      "name": "dorm_court_tree_8",
+      "kind": "canopy",
+      "nodes": [
+        "dorm_court_tree_8"
+      ],
+      "min": [
+        82.0,
+        0.5,
+        12.0
+      ],
+      "max": [
+        88.0,
+        9.5,
+        18.0
+      ]
+    },
+    {
+      "name": "palm_0",
+      "kind": "canopy",
+      "nodes": [
+        "palm_0"
+      ],
+      "min": [
+        -4.25,
+        0.5,
+        -142.074
+      ],
+      "max": [
+        0.25,
+        8.0,
+        -137.926
+      ]
+    },
+    {
+      "name": "palm_1",
+      "kind": "canopy",
+      "nodes": [
+        "palm_1"
+      ],
+      "min": [
+        -4.25,
+        0.5,
+        -162.074
+      ],
+      "max": [
+        0.25,
+        8.0,
+        -157.926
+      ]
+    },
+    {
+      "name": "palm_10",
+      "kind": "canopy",
+      "nodes": [
+        "palm_10"
+      ],
+      "min": [
+        99.75,
+        0.5,
+        -78.074
+      ],
+      "max": [
+        104.25,
+        8.0,
+        -73.926
+      ]
+    },
+    {
+      "name": "palm_11",
+      "kind": "canopy",
+      "nodes": [
+        "palm_11"
+      ],
+      "min": [
+        107.75,
+        0.5,
+        -78.074
+      ],
+      "max": [
+        112.25,
+        8.0,
+        -73.926
+      ]
+    },
+    {
+      "name": "palm_12",
+      "kind": "canopy",
+      "nodes": [
+        "palm_12"
+      ],
+      "min": [
+        95.75,
+        0.5,
+        27.926
+      ],
+      "max": [
+        100.25,
+        8.0,
+        32.074
+      ]
+    },
+    {
+      "name": "palm_13",
+      "kind": "canopy",
+      "nodes": [
+        "palm_13"
+      ],
+      "min": [
+        105.75,
+        0.5,
+        27.926
+      ],
+      "max": [
+        110.25,
+        8.0,
+        32.074
+      ]
+    },
+    {
+      "name": "palm_14",
+      "kind": "canopy",
+      "nodes": [
+        "palm_14"
+      ],
+      "min": [
+        95.75,
+        0.5,
+        87.926
+      ],
+      "max": [
+        100.25,
+        8.0,
+        92.074
+      ]
+    },
+    {
+      "name": "palm_15",
+      "kind": "canopy",
+      "nodes": [
+        "palm_15"
+      ],
+      "min": [
+        105.75,
+        0.5,
+        87.926
+      ],
+      "max": [
+        110.25,
+        8.0,
+        92.074
+      ]
+    },
+    {
+      "name": "palm_16",
+      "kind": "canopy",
+      "nodes": [
+        "palm_16"
+      ],
+      "min": [
+        95.75,
+        0.5,
+        147.926
+      ],
+      "max": [
+        100.25,
+        8.0,
+        152.074
+      ]
+    },
+    {
+      "name": "palm_17",
+      "kind": "canopy",
+      "nodes": [
+        "palm_17"
+      ],
+      "min": [
+        105.75,
+        0.5,
+        147.926
+      ],
+      "max": [
+        110.25,
+        8.0,
+        152.074
+      ]
+    },
+    {
+      "name": "palm_2",
+      "kind": "canopy",
+      "nodes": [
+        "palm_2"
+      ],
+      "min": [
+        -4.25,
+        0.5,
+        -187.074
+      ],
+      "max": [
+        0.25,
+        8.0,
+        -182.926
+      ]
+    },
+    {
+      "name": "palm_3",
+      "kind": "canopy",
+      "nodes": [
+        "palm_3"
+      ],
+      "min": [
+        109.75,
+        0.5,
+        -152.074
+      ],
+      "max": [
+        114.25,
+        8.0,
+        -147.926
+      ]
+    },
+    {
+      "name": "palm_4",
+      "kind": "canopy",
+      "nodes": [
+        "palm_4"
+      ],
+      "min": [
+        109.75,
+        0.5,
+        -172.074
+      ],
+      "max": [
+        114.25,
+        8.0,
+        -167.926
+      ]
+    },
+    {
+      "name": "palm_5",
+      "kind": "canopy",
+      "nodes": [
+        "palm_5"
+      ],
+      "min": [
+        109.75,
+        0.5,
+        -192.074
+      ],
+      "max": [
+        114.25,
+        8.0,
+        -187.926
+      ]
+    },
+    {
+      "name": "palm_6",
+      "kind": "canopy",
+      "nodes": [
+        "palm_6"
+      ],
+      "min": [
+        67.75,
+        0.5,
+        -78.074
+      ],
+      "max": [
+        72.25,
+        8.0,
+        -73.926
+      ]
+    },
+    {
+      "name": "palm_7",
+      "kind": "canopy",
+      "nodes": [
+        "palm_7"
+      ],
+      "min": [
+        75.75,
+        0.5,
+        -78.074
+      ],
+      "max": [
+        80.25,
+        8.0,
+        -73.926
+      ]
+    },
+    {
+      "name": "palm_8",
+      "kind": "canopy",
+      "nodes": [
+        "palm_8"
+      ],
+      "min": [
+        83.75,
+        0.5,
+        -78.074
+      ],
+      "max": [
+        88.25,
+        8.0,
+        -73.926
+      ]
+    },
+    {
+      "name": "palm_9",
+      "kind": "canopy",
+      "nodes": [
+        "palm_9"
+      ],
+      "min": [
+        91.75,
+        0.5,
+        -78.074
+      ],
+      "max": [
+        96.25,
+        8.0,
+        -73.926
+      ]
+    },
+    {
+      "name": "tree_pine_0",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_0"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -107.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_1",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_1"
+      ],
+      "min": [
+        -103.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -97.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_10",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_10"
+      ],
+      "min": [
+        -13.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -7.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_11",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_11"
+      ],
+      "min": [
+        57.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        63.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_12",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_12"
+      ],
+      "min": [
+        67.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        73.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_13",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_13"
+      ],
+      "min": [
+        77.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        83.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_2",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_2"
+      ],
+      "min": [
+        -93.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -87.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_3",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_3"
+      ],
+      "min": [
+        -83.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -77.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_4",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_4"
+      ],
+      "min": [
+        -73.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -67.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_5",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_5"
+      ],
+      "min": [
+        -63.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -57.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_6",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_6"
+      ],
+      "min": [
+        -53.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -47.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_7",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_7"
+      ],
+      "min": [
+        -43.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -37.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_8",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_8"
+      ],
+      "min": [
+        -33.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -27.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_pine_9",
+      "kind": "canopy",
+      "nodes": [
+        "tree_pine_9"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        -17.0,
+        7.0,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_round_0",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_0"
+      ],
+      "min": [
+        87.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        93.0,
+        9.5,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_round_1",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_1"
+      ],
+      "min": [
+        97.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        103.0,
+        9.5,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_round_10",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_10"
+      ],
+      "min": [
+        -63.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -57.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_100",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_100"
+      ],
+      "min": [
+        -18.328,
+        0.5,
+        -58.446
+      ],
+      "max": [
+        -12.328,
+        9.5,
+        -52.446
+      ]
+    },
+    {
+      "name": "tree_round_101",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_101"
+      ],
+      "min": [
+        -11.619,
+        0.5,
+        -62.803
+      ],
+      "max": [
+        -5.619,
+        9.5,
+        -56.803
+      ]
+    },
+    {
+      "name": "tree_round_102",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_102"
+      ],
+      "min": [
+        -4.91,
+        0.5,
+        -67.16
+      ],
+      "max": [
+        1.09,
+        9.5,
+        -61.16
+      ]
+    },
+    {
+      "name": "tree_round_103",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_103"
+      ],
+      "min": [
+        -20.985,
+        0.5,
+        -85.337
+      ],
+      "max": [
+        -14.985,
+        9.5,
+        -79.337
+      ]
+    },
+    {
+      "name": "tree_round_104",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_104"
+      ],
+      "min": [
+        -14.276,
+        0.5,
+        -89.694
+      ],
+      "max": [
+        -8.276,
+        9.5,
+        -83.694
+      ]
+    },
+    {
+      "name": "tree_round_105",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_105"
+      ],
+      "min": [
+        -7.566,
+        0.5,
+        -94.051
+      ],
+      "max": [
+        -1.566,
+        9.5,
+        -88.051
+      ]
+    },
+    {
+      "name": "tree_round_106",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_106"
+      ],
+      "min": [
+        -0.857,
+        0.5,
+        -98.408
+      ],
+      "max": [
+        5.143,
+        9.5,
+        -92.408
+      ]
+    },
+    {
+      "name": "tree_round_107",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_107"
+      ],
+      "min": [
+        5.852,
+        0.5,
+        -102.766
+      ],
+      "max": [
+        11.852,
+        9.5,
+        -96.766
+      ]
+    },
+    {
+      "name": "tree_round_108",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_108"
+      ],
+      "min": [
+        45.0,
+        0.5,
+        -121.0
+      ],
+      "max": [
+        51.0,
+        9.5,
+        -115.0
+      ]
+    },
+    {
+      "name": "tree_round_109",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_109"
+      ],
+      "min": [
+        -98.0,
+        0.5,
+        -13.0
+      ],
+      "max": [
+        -92.0,
+        9.5,
+        -7.0
+      ]
+    },
+    {
+      "name": "tree_round_11",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_11"
+      ],
+      "min": [
+        -53.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -47.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_110",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_110"
+      ],
+      "min": [
+        -98.0,
+        0.5,
+        -33.0
+      ],
+      "max": [
+        -92.0,
+        9.5,
+        -27.0
+      ]
+    },
+    {
+      "name": "tree_round_111",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_111"
+      ],
+      "min": [
+        -98.0,
+        0.5,
+        -53.0
+      ],
+      "max": [
+        -92.0,
+        9.5,
+        -47.0
+      ]
+    },
+    {
+      "name": "tree_round_112",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_112"
+      ],
+      "min": [
+        -98.0,
+        0.5,
+        -73.0
+      ],
+      "max": [
+        -92.0,
+        9.5,
+        -67.0
+      ]
+    },
+    {
+      "name": "tree_round_113",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_113"
+      ],
+      "min": [
+        -93.0,
+        0.5,
+        -83.0
+      ],
+      "max": [
+        -87.0,
+        9.5,
+        -77.0
+      ]
+    },
+    {
+      "name": "tree_round_114",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_114"
+      ],
+      "min": [
+        -83.0,
+        0.5,
+        -83.0
+      ],
+      "max": [
+        -77.0,
+        9.5,
+        -77.0
+      ]
+    },
+    {
+      "name": "tree_round_115",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_115"
+      ],
+      "min": [
+        -73.0,
+        0.5,
+        -83.0
+      ],
+      "max": [
+        -67.0,
+        9.5,
+        -77.0
+      ]
+    },
+    {
+      "name": "tree_round_116",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_116"
+      ],
+      "min": [
+        -63.0,
+        0.5,
+        -83.0
+      ],
+      "max": [
+        -57.0,
+        9.5,
+        -77.0
+      ]
+    },
+    {
+      "name": "tree_round_117",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_117"
+      ],
+      "min": [
+        -47.0,
+        0.5,
+        -83.0
+      ],
+      "max": [
+        -41.0,
+        9.5,
+        -77.0
+      ]
+    },
+    {
+      "name": "tree_round_118",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_118"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        177.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        183.0
+      ]
+    },
+    {
+      "name": "tree_round_119",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_119"
+      ],
+      "min": [
+        -103.0,
+        0.5,
+        177.0
+      ],
+      "max": [
+        -97.0,
+        9.5,
+        183.0
+      ]
+    },
+    {
+      "name": "tree_round_12",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_12"
+      ],
+      "min": [
+        -43.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -37.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_120",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_120"
+      ],
+      "min": [
+        -93.0,
+        0.5,
+        177.0
+      ],
+      "max": [
+        -87.0,
+        9.5,
+        183.0
+      ]
+    },
+    {
+      "name": "tree_round_121",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_121"
+      ],
+      "min": [
+        -83.0,
+        0.5,
+        177.0
+      ],
+      "max": [
+        -77.0,
+        9.5,
+        183.0
+      ]
+    },
+    {
+      "name": "tree_round_122",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_122"
+      ],
+      "min": [
+        -73.0,
+        0.5,
+        177.0
+      ],
+      "max": [
+        -67.0,
+        9.5,
+        183.0
+      ]
+    },
+    {
+      "name": "tree_round_123",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_123"
+      ],
+      "min": [
+        -63.0,
+        0.5,
+        177.0
+      ],
+      "max": [
+        -57.0,
+        9.5,
+        183.0
+      ]
+    },
+    {
+      "name": "tree_round_124",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_124"
+      ],
+      "min": [
+        -53.0,
+        0.5,
+        177.0
+      ],
+      "max": [
+        -47.0,
+        9.5,
+        183.0
+      ]
+    },
+    {
+      "name": "tree_round_125",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_125"
+      ],
+      "min": [
+        -43.0,
+        0.5,
+        177.0
+      ],
+      "max": [
+        -37.0,
+        9.5,
+        183.0
+      ]
+    },
+    {
+      "name": "tree_round_126",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_126"
+      ],
+      "min": [
+        -33.0,
+        0.5,
+        177.0
+      ],
+      "max": [
+        -27.0,
+        9.5,
+        183.0
+      ]
+    },
+    {
+      "name": "tree_round_127",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_127"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        167.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        173.0
+      ]
+    },
+    {
+      "name": "tree_round_128",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_128"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        152.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        158.0
+      ]
+    },
+    {
+      "name": "tree_round_129",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_129"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        137.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        143.0
+      ]
+    },
+    {
+      "name": "tree_round_13",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_13"
+      ],
+      "min": [
+        -33.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -27.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_130",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_130"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        122.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        128.0
+      ]
+    },
+    {
+      "name": "tree_round_131",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_131"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        107.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        113.0
+      ]
+    },
+    {
+      "name": "tree_round_132",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_132"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        77.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        83.0
+      ]
+    },
+    {
+      "name": "tree_round_133",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_133"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        69.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        75.0
+      ]
+    },
+    {
+      "name": "tree_round_134",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_134"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        61.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        67.0
+      ]
+    },
+    {
+      "name": "tree_round_135",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_135"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        53.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        59.0
+      ]
+    },
+    {
+      "name": "tree_round_136",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_136"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        45.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        51.0
+      ]
+    },
+    {
+      "name": "tree_round_137",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_137"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        37.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        43.0
+      ]
+    },
+    {
+      "name": "tree_round_138",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_138"
+      ],
+      "min": [
+        -18.0,
+        0.5,
+        57.0
+      ],
+      "max": [
+        -12.0,
+        9.5,
+        63.0
+      ]
+    },
+    {
+      "name": "tree_round_139",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_139"
+      ],
+      "min": [
+        -13.0,
+        0.5,
+        57.0
+      ],
+      "max": [
+        -7.0,
+        9.5,
+        63.0
+      ]
+    },
+    {
+      "name": "tree_round_14",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_14"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_140",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_140"
+      ],
+      "min": [
+        -8.0,
+        0.5,
+        57.0
+      ],
+      "max": [
+        -2.0,
+        9.5,
+        63.0
+      ]
+    },
+    {
+      "name": "tree_round_141",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_141"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        87.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        93.0
+      ]
+    },
+    {
+      "name": "tree_round_142",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_142"
+      ],
+      "min": [
+        7.0,
+        0.5,
+        42.0
+      ],
+      "max": [
+        13.0,
+        9.5,
+        48.0
+      ]
+    },
+    {
+      "name": "tree_round_143",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_143"
+      ],
+      "min": [
+        17.0,
+        0.5,
+        42.0
+      ],
+      "max": [
+        23.0,
+        9.5,
+        48.0
+      ]
+    },
+    {
+      "name": "tree_round_144",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_144"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        187.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        193.0
+      ]
+    },
+    {
+      "name": "tree_round_145",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_145"
+      ],
+      "min": [
+        -13.0,
+        0.5,
+        187.0
+      ],
+      "max": [
+        -7.0,
+        9.5,
+        193.0
+      ]
+    },
+    {
+      "name": "tree_round_146",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_146"
+      ],
+      "min": [
+        -3.0,
+        0.5,
+        187.0
+      ],
+      "max": [
+        3.0,
+        9.5,
+        193.0
+      ]
+    },
+    {
+      "name": "tree_round_147",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_147"
+      ],
+      "min": [
+        67.0,
+        0.5,
+        -123.0
+      ],
+      "max": [
+        73.0,
+        9.5,
+        -117.0
+      ]
+    },
+    {
+      "name": "tree_round_148",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_148"
+      ],
+      "min": [
+        -41.0,
+        0.5,
+        -73.0
+      ],
+      "max": [
+        -35.0,
+        9.5,
+        -67.0
+      ]
+    },
+    {
+      "name": "tree_round_149",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_149"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        -153.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        -147.0
+      ]
+    },
+    {
+      "name": "tree_round_15",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_15"
+      ],
+      "min": [
+        -13.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -7.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_150",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_150"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        -168.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        -162.0
+      ]
+    },
+    {
+      "name": "tree_round_151",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_151"
+      ],
+      "min": [
+        -23.0,
+        0.5,
+        -183.0
+      ],
+      "max": [
+        -17.0,
+        9.5,
+        -177.0
+      ]
+    },
+    {
+      "name": "tree_round_152",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_152"
+      ],
+      "min": [
+        109.0,
+        0.5,
+        -148.0
+      ],
+      "max": [
+        115.0,
+        9.5,
+        -142.0
+      ]
+    },
+    {
+      "name": "tree_round_153",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_153"
+      ],
+      "min": [
+        109.0,
+        0.5,
+        -163.0
+      ],
+      "max": [
+        115.0,
+        9.5,
+        -157.0
+      ]
+    },
+    {
+      "name": "tree_round_154",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_154"
+      ],
+      "min": [
+        109.0,
+        0.5,
+        -178.0
+      ],
+      "max": [
+        115.0,
+        9.5,
+        -172.0
+      ]
+    },
+    {
+      "name": "tree_round_155",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_155"
+      ],
+      "min": [
+        109.0,
+        0.5,
+        -193.0
+      ],
+      "max": [
+        115.0,
+        9.5,
+        -187.0
+      ]
+    },
+    {
+      "name": "tree_round_16",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_16"
+      ],
+      "min": [
+        -3.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        3.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_17",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_17"
+      ],
+      "min": [
+        7.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        13.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_18",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_18"
+      ],
+      "min": [
+        17.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        23.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_19",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_19"
+      ],
+      "min": [
+        27.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        33.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_2",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_2"
+      ],
+      "min": [
+        119.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        125.0,
+        9.5,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_round_20",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_20"
+      ],
+      "min": [
+        37.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        43.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_21",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_21"
+      ],
+      "min": [
+        47.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        53.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_22",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_22"
+      ],
+      "min": [
+        45.0,
+        0.5,
+        223.0
+      ],
+      "max": [
+        51.0,
+        9.5,
+        229.0
+      ]
+    },
+    {
+      "name": "tree_round_23",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_23"
+      ],
+      "min": [
+        67.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        73.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_24",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_24"
+      ],
+      "min": [
+        77.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        83.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_25",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_25"
+      ],
+      "min": [
+        87.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        93.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_26",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_26"
+      ],
+      "min": [
+        97.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        103.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_27",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_27"
+      ],
+      "min": [
+        107.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        113.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_28",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_28"
+      ],
+      "min": [
+        117.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        123.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_29",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_29"
+      ],
+      "min": [
+        127.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        133.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_3",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_3"
+      ],
+      "min": [
+        123.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        129.0,
+        9.5,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_round_30",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_30"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        197.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        203.0
+      ]
+    },
+    {
+      "name": "tree_round_31",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_31"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        185.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        191.0
+      ]
+    },
+    {
+      "name": "tree_round_32",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_32"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        101.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        107.0
+      ]
+    },
+    {
+      "name": "tree_round_33",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_33"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        89.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        95.0
+      ]
+    },
+    {
+      "name": "tree_round_34",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_34"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        97.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        103.0
+      ]
+    },
+    {
+      "name": "tree_round_35",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_35"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        107.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        113.0
+      ]
+    },
+    {
+      "name": "tree_round_36",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_36"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        117.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        123.0
+      ]
+    },
+    {
+      "name": "tree_round_37",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_37"
+      ],
+      "min": [
+        -21.0,
+        0.5,
+        127.0
+      ],
+      "max": [
+        -15.0,
+        9.5,
+        133.0
+      ]
+    },
+    {
+      "name": "tree_round_38",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_38"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        5.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        11.0
+      ]
+    },
+    {
+      "name": "tree_round_39",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_39"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -7.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -1.0
+      ]
+    },
+    {
+      "name": "tree_round_4",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_4"
+      ],
+      "min": [
+        127.0,
+        0.5,
+        -227.0
+      ],
+      "max": [
+        133.0,
+        9.5,
+        -221.0
+      ]
+    },
+    {
+      "name": "tree_round_40",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_40"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -19.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -13.0
+      ]
+    },
+    {
+      "name": "tree_round_41",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_41"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -31.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -25.0
+      ]
+    },
+    {
+      "name": "tree_round_42",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_42"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -43.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -37.0
+      ]
+    },
+    {
+      "name": "tree_round_43",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_43"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -55.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -49.0
+      ]
+    },
+    {
+      "name": "tree_round_44",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_44"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -67.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -61.0
+      ]
+    },
+    {
+      "name": "tree_round_45",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_45"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -79.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -73.0
+      ]
+    },
+    {
+      "name": "tree_round_46",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_46"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -91.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -85.0
+      ]
+    },
+    {
+      "name": "tree_round_47",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_47"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -103.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -97.0
+      ]
+    },
+    {
+      "name": "tree_round_48",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_48"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -115.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -109.0
+      ]
+    },
+    {
+      "name": "tree_round_49",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_49"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -127.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -121.0
+      ]
+    },
+    {
+      "name": "tree_round_5",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_5"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_50",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_50"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -139.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -133.0
+      ]
+    },
+    {
+      "name": "tree_round_51",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_51"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -151.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -145.0
+      ]
+    },
+    {
+      "name": "tree_round_52",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_52"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -163.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -157.0
+      ]
+    },
+    {
+      "name": "tree_round_53",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_53"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -175.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -169.0
+      ]
+    },
+    {
+      "name": "tree_round_54",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_54"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -187.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -181.0
+      ]
+    },
+    {
+      "name": "tree_round_55",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_55"
+      ],
+      "min": [
+        -113.0,
+        0.5,
+        -199.0
+      ],
+      "max": [
+        -107.0,
+        9.5,
+        -193.0
+      ]
+    },
+    {
+      "name": "tree_round_56",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_56"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        197.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        203.0
+      ]
+    },
+    {
+      "name": "tree_round_57",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_57"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        185.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        191.0
+      ]
+    },
+    {
+      "name": "tree_round_58",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_58"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        173.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        179.0
+      ]
+    },
+    {
+      "name": "tree_round_59",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_59"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        161.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        167.0
+      ]
+    },
+    {
+      "name": "tree_round_6",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_6"
+      ],
+      "min": [
+        -103.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -97.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_60",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_60"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        149.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        155.0
+      ]
+    },
+    {
+      "name": "tree_round_61",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_61"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        137.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        143.0
+      ]
+    },
+    {
+      "name": "tree_round_62",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_62"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        125.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        131.0
+      ]
+    },
+    {
+      "name": "tree_round_63",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_63"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        113.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        119.0
+      ]
+    },
+    {
+      "name": "tree_round_64",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_64"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        101.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        107.0
+      ]
+    },
+    {
+      "name": "tree_round_65",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_65"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        89.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        95.0
+      ]
+    },
+    {
+      "name": "tree_round_66",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_66"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        77.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        83.0
+      ]
+    },
+    {
+      "name": "tree_round_67",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_67"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        41.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        47.0
+      ]
+    },
+    {
+      "name": "tree_round_68",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_68"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        29.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        35.0
+      ]
+    },
+    {
+      "name": "tree_round_69",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_69"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        17.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        23.0
+      ]
+    },
+    {
+      "name": "tree_round_7",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_7"
+      ],
+      "min": [
+        -93.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -87.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_70",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_70"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        5.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        11.0
+      ]
+    },
+    {
+      "name": "tree_round_71",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_71"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -7.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -1.0
+      ]
+    },
+    {
+      "name": "tree_round_72",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_72"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -19.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -13.0
+      ]
+    },
+    {
+      "name": "tree_round_73",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_73"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -31.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -25.0
+      ]
+    },
+    {
+      "name": "tree_round_74",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_74"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -43.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -37.0
+      ]
+    },
+    {
+      "name": "tree_round_75",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_75"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -55.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -49.0
+      ]
+    },
+    {
+      "name": "tree_round_76",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_76"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -67.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -61.0
+      ]
+    },
+    {
+      "name": "tree_round_77",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_77"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -79.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -73.0
+      ]
+    },
+    {
+      "name": "tree_round_78",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_78"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -91.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -85.0
+      ]
+    },
+    {
+      "name": "tree_round_79",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_79"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -103.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -97.0
+      ]
+    },
+    {
+      "name": "tree_round_8",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_8"
+      ],
+      "min": [
+        -83.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -77.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_80",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_80"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -115.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -109.0
+      ]
+    },
+    {
+      "name": "tree_round_81",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_81"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -127.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -121.0
+      ]
+    },
+    {
+      "name": "tree_round_82",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_82"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -139.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -133.0
+      ]
+    },
+    {
+      "name": "tree_round_83",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_83"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -151.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -145.0
+      ]
+    },
+    {
+      "name": "tree_round_84",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_84"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -163.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -157.0
+      ]
+    },
+    {
+      "name": "tree_round_85",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_85"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -175.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -169.0
+      ]
+    },
+    {
+      "name": "tree_round_86",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_86"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -187.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -181.0
+      ]
+    },
+    {
+      "name": "tree_round_87",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_87"
+      ],
+      "min": [
+        129.0,
+        0.5,
+        -199.0
+      ],
+      "max": [
+        135.0,
+        9.5,
+        -193.0
+      ]
+    },
+    {
+      "name": "tree_round_88",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_88"
+      ],
+      "min": [
+        67.0,
+        0.5,
+        -78.0
+      ],
+      "max": [
+        73.0,
+        9.5,
+        -72.0
+      ]
+    },
+    {
+      "name": "tree_round_89",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_89"
+      ],
+      "min": [
+        77.0,
+        0.5,
+        -78.0
+      ],
+      "max": [
+        83.0,
+        9.5,
+        -72.0
+      ]
+    },
+    {
+      "name": "tree_round_9",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_9"
+      ],
+      "min": [
+        -73.0,
+        0.5,
+        219.0
+      ],
+      "max": [
+        -67.0,
+        9.5,
+        225.0
+      ]
+    },
+    {
+      "name": "tree_round_90",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_90"
+      ],
+      "min": [
+        87.0,
+        0.5,
+        -78.0
+      ],
+      "max": [
+        93.0,
+        9.5,
+        -72.0
+      ]
+    },
+    {
+      "name": "tree_round_91",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_91"
+      ],
+      "min": [
+        97.0,
+        0.5,
+        -78.0
+      ],
+      "max": [
+        103.0,
+        9.5,
+        -72.0
+      ]
+    },
+    {
+      "name": "tree_round_92",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_92"
+      ],
+      "min": [
+        107.0,
+        0.5,
+        -78.0
+      ],
+      "max": [
+        113.0,
+        9.5,
+        -72.0
+      ]
+    },
+    {
+      "name": "tree_round_93",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_93"
+      ],
+      "min": [
+        67.0,
+        0.5,
+        -73.0
+      ],
+      "max": [
+        73.0,
+        9.5,
+        -67.0
+      ]
+    },
+    {
+      "name": "tree_round_94",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_94"
+      ],
+      "min": [
+        77.0,
+        0.5,
+        -73.0
+      ],
+      "max": [
+        83.0,
+        9.5,
+        -67.0
+      ]
+    },
+    {
+      "name": "tree_round_95",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_95"
+      ],
+      "min": [
+        87.0,
+        0.5,
+        -73.0
+      ],
+      "max": [
+        93.0,
+        9.5,
+        -67.0
+      ]
+    },
+    {
+      "name": "tree_round_96",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_96"
+      ],
+      "min": [
+        97.0,
+        0.5,
+        -73.0
+      ],
+      "max": [
+        103.0,
+        9.5,
+        -67.0
+      ]
+    },
+    {
+      "name": "tree_round_97",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_97"
+      ],
+      "min": [
+        107.0,
+        0.5,
+        -73.0
+      ],
+      "max": [
+        113.0,
+        9.5,
+        -67.0
+      ]
+    },
+    {
+      "name": "tree_round_98",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_98"
+      ],
+      "min": [
+        -31.747,
+        0.5,
+        -49.731
+      ],
+      "max": [
+        -25.747,
+        9.5,
+        -43.731
+      ]
+    },
+    {
+      "name": "tree_round_99",
+      "kind": "canopy",
+      "nodes": [
+        "tree_round_99"
+      ],
+      "min": [
+        -25.038,
+        0.5,
+        -54.089
+      ],
+      "max": [
+        -19.038,
+        9.5,
+        -48.089
+      ]
+    }
+  ]
+}

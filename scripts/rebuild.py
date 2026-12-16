@@ -9,6 +9,7 @@ Runs the same pipeline documented in README.md:
   gallery     scripts/prepare-images.py (5 WebP images)
   page        scripts/build-showcase.py (single-file offline HTML)
   metadata    scripts/showcase-meta.json (parts/insts/glb_kb/...)
+  manifest    walkthrough-collision.json (named building/wall/canopy AABBs)
 
 Usage:
   python3 scripts/rebuild.py            # rebuild the tracked artifacts
@@ -58,6 +59,7 @@ ARTIFACTS = [
     "gzwpc-showcase.html",
     "index.html",
     "walkthrough.html",
+    "walkthrough-collision.json",
     "scripts/showcase-meta.json",
 ]
 
@@ -256,6 +258,13 @@ run(
      "--meta", STAGE / "showcase-meta.json",
      "--out", STAGE / "walkthrough.html"],
     "walkthrough",
+)
+# 5b. Walkthrough collision manifest: named building/wall/tree volumes only.
+run(
+    [sys.executable, "scripts/build-collision-manifest.py",
+     "--glb", STAGE / "gzwpc.glb",
+     "--out", STAGE / "walkthrough-collision.json"],
+    "walkthrough-collision",
 )
 
 # 6. Publish or compare.

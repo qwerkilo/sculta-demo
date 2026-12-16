@@ -79,3 +79,7 @@ _Avoid_: 多套烘焙、时段
 **漫游入口**:
 展示页 `index.html` 上进入独立第一人称页面的按钮或链接。
 _Avoid_: 漫游模式、子页面
+
+**碰撞清单**:
+构建期由 `scripts/build-collision-manifest.py` 从 GLB 命名体量（建筑、围墙、树冠）包围盒导出的 AABB JSON（`walkthrough-collision.json`，带 `nodes` 来源与胶囊半径/身高）；漫游运行时只读该清单，不逐 mesh 扫描，也不挡道路、广场与细节。
+_Avoid_: 碰撞网格、碰撞数据、BVH

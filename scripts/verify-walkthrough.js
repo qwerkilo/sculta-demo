@@ -5,10 +5,13 @@
  * Usage: node scripts/verify-walkthrough.js /absolute/path/to/walkthrough.html
  *
  * The walkthrough page is a second offline entry: it loads the shared
- * `assets/campus-viewer.bundle.js` and the same `gzwpc.compressed.glb` as the
- * showcase page, starts at 1.6 m eye height inside the north gate facing the
- * campus axis, and returns to `index.html` in the same tab. Movement, baked
- * lighting and the HUD belong to later tickets and are not asserted here.
+ * `assets/campus-viewer.bundle.js`, the same `gzwpc.compressed.glb` and the
+ * build-time `walkthrough-collision.json` as the showcase page, starts at 1.6 m
+ * eye height inside the north gate facing the campus axis, walks with WASD and
+ * mouse look (fixed left joystick + right-half drag on touch), stops at the
+ * manifest's buildings/walls/tree canopies, resets to the north gate, and
+ * returns to `index.html` in the same tab. Baked lighting and the HUD belong to
+ * later tickets and are not asserted here.
  *
  * Emits one JSON object on stdout (checks + metrics) and exits 1 if any check
  * fails. Chromium runs with --allow-file-access-from-files so a `file://` page
@@ -57,7 +60,10 @@ function isLocalResourceUrl(rawUrl) {
 }
 
 function makeBucket() {
-  return { page_errors: [], console_errors: [], external_requests: [], failed_requests: [], glb_requests: [] };
+  return {
+    page_errors: [], console_errors: [], external_requests: [], failed_requests: [],
+    glb_requests: [], manifest_requests: [],
+  };
 }
 
 function attachDiagnostics(page, bucket) {
@@ -71,6 +77,7 @@ function attachDiagnostics(page, bucket) {
     const url = request.url();
     if (!isLocalResourceUrl(url)) bucket.external_requests.push(url);
     if (/gzwpc\.compressed\.glb(\?|$)/.test(url)) bucket.glb_requests.push(url);
+    if (/walkthrough-collision\.json(\?|$)/.test(url)) bucket.manifest_requests.push(url);
   });
   page.on('websocket', (ws) => {
     if (!isLocalResourceUrl(ws.url())) bucket.external_requests.push(ws.url());
@@ -221,6 +228,256 @@ async function runWalkthrough(browser, metrics) {
   return bucket;
 }
 
+async function openWalkPage(browser, options = {}) {
+  const viewport = options.viewport || { width: 1440, height: 900 };
+  const touch = !!options.touch;
+  const bucket = makeBucket();
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor: 1,
+    hasTouch: touch,
+    isMobile: touch,
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(60000);
+  attachDiagnostics(page, bucket);
+  await page.goto(pathToFileURL(pagePath).href + (options.query || ''), { waitUntil: 'load', timeout: 60000 });
+  try {
+    await page.waitForFunction(
+      () => document.getElementById('walk-view')?.dataset.walkReady === 'true',
+      { timeout: 30000 },
+    );
+  } catch (err) {
+    // The caller reports readiness through the runtime stats.
+  }
+  return { context, page, bucket };
+}
+
+function readWalk(page) {
+  return page.evaluate(() => {
+    const api = window.walkthroughApi;
+    const stats = api && typeof api.getRuntimeStats === 'function' ? api.getRuntimeStats() : null;
+    return { stats, walk: (stats && stats.walk) || {}, camera: (stats && stats.camera) || {} };
+  });
+}
+
+// Yaw is reported in (-180, 180], so a look across north wraps sign.
+function headingDelta(after, before) {
+  let delta = (Number(after) - Number(before)) % 360;
+  if (delta > 180) delta -= 360;
+  if (delta < -180) delta += 360;
+  return Math.abs(delta);
+}
+
+function planDistance(a, b) {
+  if (!a || !b) return null;
+  return Math.hypot(Number(a[0]) - Number(b[0]), Number(b[2]) - Number(a[2]));
+}
+
+async function runWalkBehaviour(browser, metrics) {
+  // Ticket 02: desktop WASD + mouse look, capsule collision against the
+  // build-time AABB manifest, and the north-gate reset.
+  const desktop = await openWalkPage(browser);
+  try {
+    const start = await readWalk(desktop.page);
+    const collision = start.walk.collision || {};
+    check(
+      'walkthrough-collision-manifest',
+      desktop.bucket.manifest_requests.length === 1
+        && collision.available === true
+        && Number(collision.boxes) > 190,
+      `${desktop.bucket.manifest_requests.length} manifest request(s), available=${collision.available}, `
+        + `boxes=${collision.boxes}, source=${collision.source || 'n/a'}`,
+    );
+
+    await desktop.page.keyboard.down('KeyW');
+    await desktop.page.waitForTimeout(800);
+    await desktop.page.keyboard.up('KeyW');
+    const afterForward = await readWalk(desktop.page);
+    const forwardZ = Number(afterForward.camera.position && afterForward.camera.position[2]);
+    const startZ = Number(start.camera.position && start.camera.position[2]);
+    const eyeY = Number(afterForward.camera.position && afterForward.camera.position[1]);
+    const ground = Number(start.walk.groundY);
+    check(
+      'walkthrough-keyboard-forward',
+      Number.isFinite(forwardZ) && forwardZ - startZ > 1.0
+        && Math.abs(eyeY - (ground + 1.6)) < 0.02,
+      `W for 800 ms: z ${startZ.toFixed(2)} -> ${forwardZ.toFixed(2)} (delta ${(forwardZ - startZ).toFixed(2)} m), `
+        + `camera y ${eyeY.toFixed(2)} m`,
+    );
+
+    const beforeStrafe = (await readWalk(desktop.page)).camera.position;
+    await desktop.page.keyboard.down('KeyD');
+    await desktop.page.waitForTimeout(600);
+    await desktop.page.keyboard.up('KeyD');
+    const afterStrafe = (await readWalk(desktop.page)).camera.position;
+    const strafeX = Math.abs(Number(afterStrafe[0]) - Number(beforeStrafe[0]));
+    check(
+      'walkthrough-keyboard-strafe',
+      Number.isFinite(strafeX) && strafeX > 0.6,
+      `D for 600 ms: x ${Number(beforeStrafe[0]).toFixed(2)} -> ${Number(afterStrafe[0]).toFixed(2)} `
+        + `(delta ${strafeX.toFixed(2)} m)`,
+    );
+
+    const box = await desktop.page.locator('#walk-view canvas').boundingBox();
+    const beforeLook = await readWalk(desktop.page);
+    if (box) {
+      await desktop.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await desktop.page.mouse.down();
+      await desktop.page.mouse.move(box.x + box.width / 2 + 220, box.y + box.height / 2 + 40, { steps: 12 });
+      await desktop.page.mouse.up();
+      await desktop.page.waitForTimeout(120);
+    }
+    const afterLook = await readWalk(desktop.page);
+    const yawDelta = headingDelta(afterLook.walk.headingDeg, beforeLook.walk.headingDeg);
+    const lookDrift = planDistance(beforeLook.camera.position, afterLook.camera.position);
+    check(
+      'walkthrough-mouse-look',
+      yawDelta > 10 && lookDrift !== null && lookDrift < 0.05,
+      `drag look: yaw ${Number(beforeLook.walk.headingDeg).toFixed(1)} -> `
+        + `${Number(afterLook.walk.headingDeg).toFixed(1)} deg (delta ${yawDelta.toFixed(1)}), `
+        + `plan drift ${lookDrift === null ? 'n/a' : lookDrift.toFixed(3)} m`,
+    );
+
+    await desktop.page.click('#walk-reset').catch(() => {});
+    await desktop.page.waitForTimeout(150);
+    const afterReset = await readWalk(desktop.page);
+    const spawn = afterReset.walk.spawn || [];
+    const resetX = Number(afterReset.camera.position[0]);
+    const resetZ = Number(afterReset.camera.position[2]);
+    check(
+      'walkthrough-reset-north-gate',
+      Math.abs(resetX - Number(spawn[0])) < 0.02
+        && Math.abs(resetZ - Number(spawn[1])) < 0.02
+        && Math.abs(Number(afterReset.walk.headingDeg) - 180) < 0.5,
+      `reset: (${resetX.toFixed(1)}, ${resetZ.toFixed(1)}) vs gate spawn `
+        + `(${Number(spawn[0]).toFixed(1)}, ${Number(spawn[1]).toFixed(1)}), yaw ${Number(afterReset.walk.headingDeg).toFixed(1)} deg`,
+    );
+  } finally {
+    metrics.walk_desktop = desktop.bucket;
+    await desktop.context.close();
+  }
+
+  // Deterministic collision probe: start 6 m in front of the hall and walk
+  // straight at it. The capsule must stop outside the building's AABB.
+  const probe = await openWalkPage(browser, { query: '?spawn=104,-190&yaw=0' });
+  try {
+    const before = await readWalk(probe.page);
+    await probe.page.keyboard.down('KeyW');
+    await probe.page.waitForTimeout(3000);
+    await probe.page.keyboard.up('KeyW');
+    const after = await readWalk(probe.page);
+    const z = Number(after.camera.position[2]);
+    const blocked = Number((after.walk.collision || {}).blocked);
+    const stillInside = await probe.page.evaluate(() => {
+      const stats = window.walkthroughApi.getRuntimeStats();
+      return stats.walk.collision.inside;
+    });
+    check(
+      'walkthrough-collision-blocks',
+      Number.isFinite(z) && z > -196.15 && z < -195.0 && blocked > 0 && stillInside === 0,
+      `walk into hall_body from (104, -190): z ${Number(before.camera.position[2]).toFixed(2)} -> ${z.toFixed(2)} `
+        + `(wall at -196.40), blocked ${blocked} contact(s), inside=${stillInside}`,
+    );
+    metrics.walk_collision = probe.bucket;
+  } finally {
+    await probe.context.close();
+  }
+
+  // Mobile: fixed left joystick walks, right-half drag looks.
+  const mobile = await openWalkPage(browser, {
+    viewport: { width: 390, height: 844 },
+    touch: true,
+  });
+  try {
+    const before = await readWalk(mobile.page);
+    await mobile.page.evaluate(() => {
+      const canvas = document.querySelector('#walk-view canvas');
+      const rect = canvas.getBoundingClientRect();
+      const event = (type, x, y) => new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 11,
+        pointerType: 'touch',
+        isPrimary: true,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: x,
+        clientY: y,
+      });
+      // The joystick is fixed 92 px from the left and bottom edges; push it
+      // straight up from its centre so the walk is forward (+z at yaw 180).
+      const x = rect.left + 144;
+      const y = rect.top + rect.height - 144;
+      canvas.dispatchEvent(event('pointerdown', x, y));
+      window.dispatchEvent(event('pointermove', x, y - 70));
+    });
+    await mobile.page.waitForTimeout(900);
+    const moved = await readWalk(mobile.page);
+    await mobile.page.evaluate(() => {
+      window.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 11, pointerType: 'touch', isPrimary: true,
+        buttons: 0, clientX: 70, clientY: 0,
+      }));
+    });
+    const walked = Number(moved.camera.position[2]) - Number(before.camera.position[2]);
+    const joystick = (moved.walk.input || {}).joystick || {};
+    check(
+      'walkthrough-mobile-joystick',
+      Number.isFinite(walked) && walked > 1.0 && joystick.active === true
+        && Number(joystick.y) > 0.9,
+      `left joystick 900 ms: z delta ${walked.toFixed(2)} m forward, `
+        + `joystick=${joystick.active ? 'active' : 'idle'} (${Number(joystick.x || 0).toFixed(2)}, ${Number(joystick.y || 0).toFixed(2)})`,
+    );
+
+    const beforeLook = await readWalk(mobile.page);
+    await mobile.page.evaluate(() => {
+      const canvas = document.querySelector('#walk-view canvas');
+      const rect = canvas.getBoundingClientRect();
+      const event = (type, x, y) => new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 12,
+        pointerType: 'touch',
+        isPrimary: true,
+        buttons: 1,
+        clientX: x,
+        clientY: y,
+      });
+      const x = rect.left + rect.width * 0.75;
+      const y = rect.top + rect.height * 0.5;
+      canvas.dispatchEvent(event('pointerdown', x, y));
+      window.dispatchEvent(event('pointermove', x - 140, y));
+      window.dispatchEvent(event('pointerup', x - 140, y));
+    });
+    await mobile.page.waitForTimeout(120);
+    const afterLook = await readWalk(mobile.page);
+    const yawDelta = headingDelta(afterLook.walk.headingDeg, beforeLook.walk.headingDeg);
+    check(
+      'walkthrough-mobile-look',
+      yawDelta > 10,
+      `right-half drag: yaw ${Number(beforeLook.walk.headingDeg).toFixed(1)} -> `
+        + `${Number(afterLook.walk.headingDeg).toFixed(1)} deg (delta ${yawDelta.toFixed(1)})`,
+    );
+
+    const problems = [];
+    if (mobile.bucket.page_errors.length) problems.push('page_errors');
+    if (mobile.bucket.console_errors.length) problems.push('console_errors');
+    if (mobile.bucket.external_requests.length) problems.push('external_requests');
+    if (mobile.bucket.manifest_requests.length !== 1) problems.push('manifest requests');
+    check(
+      'walkthrough-mobile-offline',
+      problems.length === 0,
+      problems.length === 0
+        ? 'mobile context: one local manifest request, no external requests or errors'
+        : problems.join(', '),
+    );
+    metrics.walk_mobile = mobile.bucket;
+  } finally {
+    await mobile.context.close();
+  }
+}
+
 async function runFallback(browser, metrics) {
   const bucket = makeBucket();
   const context = await browser.newContext({
@@ -295,6 +552,7 @@ async function main() {
       args: chromiumLaunchArgs(['--allow-file-access-from-files']),
     });
     await runWalkthrough(browser, metrics);
+    await runWalkBehaviour(browser, metrics);
     await runFallback(browser, metrics);
   } catch (err) {
     check('runner', false, String((err && err.stack) || err));
