@@ -62,10 +62,12 @@ COLLISION_BUILD = ROOT / "scripts" / "build-collision-manifest.py"
 WALKTHROUGH_ENTRY = "进入第一人称漫游"
 WALKTHROUGH_RETURN = "返回展示页"
 # Ticket 02 collision contract: a build-time AABB manifest derived from named
-# GLB volumes only, and the capsule the walkthrough page uses to resolve it.
+# GLB volumes only. The capsule the walkthrough page uses to resolve it is
+# carried by the manifest itself (single source, written by
+# scripts/build-collision-manifest.py); verify.py reads it from there rather
+# than duplicating the metres as a literal.
 COLLISION_KINDS = ("building", "wall", "canopy")
 COLLISION_MIN_BOXES = {"building": 20, "wall": 8, "canopy": 190}
-COLLISION_CAPSULE = {"radius": 0.35, "height": 1.8}
 COLLISION_BOX_TOLERANCE = 0.0011
 COLLISION_DETAIL_NAMES = re.compile(
     r"^(road_|plaza_|parking|park_|court\d|pool_|track|car|person_|bench|"
@@ -5841,11 +5843,14 @@ def verify_walkthrough_collision(report: Report, html: str, config: dict) -> Non
     committed artifact: this seam proves it parses, is derived from the named
     GLB nodes it lists, stays inside the building/wall/canopy contract, leaves
     the north-gate start walkable, and is reproduced byte-for-byte by
-    ``scripts/build-collision-manifest.py``.
+    ``scripts/build-collision-manifest.py``. The capsule metres are read from
+    the manifest itself (the single source), not duplicated as a literal, and
+    the page config is cross-checked against them.
     """
     problems: list[str] = []
     boxes: list[dict] = []
     doc: dict | None = None
+    capsule: dict | None = None
     try:
         raw_doc = json.loads(WALKTHROUGH_COLLISION.read_text(encoding="utf-8"))
         doc = raw_doc if isinstance(raw_doc, dict) else None
@@ -5862,10 +5867,17 @@ def verify_walkthrough_collision(report: Report, html: str, config: dict) -> Non
             problems.append(f"units={doc.get('units')!r} is not m")
         if doc.get("source") != "gzwpc.glb":
             problems.append(f"source={doc.get('source')!r} is not gzwpc.glb")
-        capsule = doc.get("capsule") if isinstance(doc.get("capsule"), dict) else {}
-        for key, value in COLLISION_CAPSULE.items():
-            if not isinstance(capsule.get(key), (int, float)) or abs(float(capsule[key]) - value) > 1e-9:
-                problems.append(f"capsule {key}={capsule.get(key)!r} is not {value}")
+        # The capsule is the manifest's single source of truth: it must be a
+        # positive finite metre pair, and every other consumer (page config,
+        # runtime default, spawn check) is cross-checked against it below.
+        capsule = doc.get("capsule") if isinstance(doc.get("capsule"), dict) else None
+        if capsule is None:
+            problems.append("capsule is missing or not an object")
+        else:
+            for key in ("radius", "height"):
+                value = capsule.get(key)
+                if not isinstance(value, (int, float)) or not math.isfinite(float(value)) or float(value) <= 0:
+                    problems.append(f"capsule {key}={value!r} is not a positive finite metre value")
         raw_boxes = doc.get("boxes")
         if not isinstance(raw_boxes, list) or not raw_boxes:
             problems.append("boxes is missing or empty")
@@ -5981,9 +5993,10 @@ def verify_walkthrough_collision(report: Report, html: str, config: dict) -> Non
     collision = config.get("collision") if isinstance(config.get("collision"), dict) else {}
     if collision.get("url") != WALKTHROUGH_COLLISION.name:
         wiring.append(f"config collision.url={collision.get('url')!r}")
-    for key, value in COLLISION_CAPSULE.items():
-        if not isinstance(collision.get(key), (int, float)) or abs(float(collision[key]) - value) > 1e-9:
-            wiring.append(f"config collision.{key}={collision.get(key)!r} is not {value}")
+    if capsule:
+        for key, value in capsule.items():
+            if not isinstance(collision.get(key), (int, float)) or abs(float(collision[key]) - float(value)) > 1e-9:
+                wiring.append(f"config collision.{key}={collision.get(key)!r} is not {value}")
     if WALKTHROUGH_COLLISION.name not in html:
         wiring.append(f"{WALKTHROUGH_COLLISION.name} not referenced by the page")
     try:
@@ -6009,10 +6022,10 @@ def verify_walkthrough_collision(report: Report, html: str, config: dict) -> Non
     x, z = spawn.get("x"), spawn.get("z")
     if not all(isinstance(v, (int, float)) for v in (x, z, ground)):
         start.append(f"spawn/ground are not metres: spawn={spawn!r}, groundY={ground!r}")
-    elif boxes:
-        radius = COLLISION_CAPSULE["radius"]
+    elif boxes and capsule:
+        radius = float(capsule["radius"])
         feet = float(ground)
-        head = feet + COLLISION_CAPSULE["height"]
+        head = feet + float(capsule["height"])
         px, pz = float(x), float(z)
         inside = []
         nearest = None

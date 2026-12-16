@@ -17,6 +17,11 @@ Only named volumes that a visitor should not walk through are exported
   canopy    tree_round_*, tree_pine_*, palm_*, dorm_court_tree_* (one box per
             tree, so canopies block the visitor)
 
+ `canteen_c` is special: instead of listing one node it unions every
+ `canteen_c_*` node, so the box covers the building's window sills, mullions,
+ roof vent, downpipe, entry portal and step rail, not just its wall seam
+ (see PREFIX_VOLUMES).
+
 Roads, the plaza, parking, courts, the pool, the track, benches, lamps, cars
 and people are deliberately absent: they are surface detail, not volumes. Each
 box is the union of the named nodes it lists, so the manifest is derived from
@@ -50,7 +55,6 @@ VOLUMES: list[tuple[str, str, tuple[str, ...]]] = [
     ("building", "library", ("library",)),
     ("building", "canteen", ("canteen",)),
     ("building", "canteen_wing", ("canteen_wing",)),
-    ("building", "canteen_c", ("canteen_c_wall_seam",)),
     ("building", "clinic", ("clinic",)),
     ("building", "conn_1", ("conn_1",)),
     ("building", "conn_2", ("conn_2",)),
@@ -91,6 +95,14 @@ FAMILIES: list[tuple[str, str, str]] = [
     ("canopy", "dorm_court_tree_{index}", r"^dorm_court_tree_(\d+)$"),
 ]
 
+# Prefix volumes: one box unioning every named node under a shared prefix, so a
+# building's whole footprint is blocked including its window sills, mullions,
+# roof vent, downpipe and entry portal. The trailing underscore in the prefix
+# keeps sibling prefixes out (canteen_c_* is not canteen_canopy_*).
+PREFIX_VOLUMES: list[tuple[str, str, str]] = [
+    ("building", "canteen_c", "canteen_c_"),
+]
+
 
 def node_bounds(glb: Path) -> dict[str, tuple[tuple[float, float, float], tuple[float, float, float]]]:
     sys.path.insert(0, str(ROOT / "scripts"))
@@ -128,6 +140,11 @@ def build_manifest(glb: Path) -> dict:
         )
         for index, node in matches:
             add(kind, template.format(index=index), (node,))
+    for kind, name, prefix in PREFIX_VOLUMES:
+        nodes = tuple(sorted(n for n in bounds if n.startswith(prefix)))
+        if not nodes:
+            raise SystemExit(f"{glb}: volume {name} has no nodes under prefix {prefix!r}")
+        add(kind, name, nodes)
 
     boxes.sort(key=lambda box: (KIND_ORDER.index(box["kind"]), box["name"]))
     counts = {kind: sum(1 for box in boxes if box["kind"] == kind) for kind in KIND_ORDER}

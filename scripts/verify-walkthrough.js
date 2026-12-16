@@ -370,12 +370,28 @@ async function runWalkBehaviour(browser, metrics) {
   }
 
   // Deterministic collision probe: start 6 m in front of the hall and walk
-  // straight at it. The capsule must stop outside the building's AABB.
+  // straight at it. The capsule must stop outside the building's AABB. A fixed
+  // wait is not enough under CPU contention (a throttled walk can cover only a
+  // few of the 6.4 m), so hold W until the walk reports contact, bounded by a
+  // deadline; the assertions below are unchanged and not weakened.
   const probe = await openWalkPage(browser, { query: '?spawn=104,-190&yaw=0' });
   try {
     const before = await readWalk(probe.page);
     await probe.page.keyboard.down('KeyW');
-    await probe.page.waitForTimeout(3000);
+    let contacted = false;
+    try {
+      await probe.page.waitForFunction(
+        () => {
+          const stats = window.walkthroughApi && window.walkthroughApi.getRuntimeStats();
+          const collision = stats && stats.walk && stats.walk.collision;
+          return !!(collision && collision.blocked > 0);
+        },
+        { timeout: 15000, polling: 100 },
+      );
+      contacted = true;
+    } catch (err) {
+      contacted = false;
+    }
     await probe.page.keyboard.up('KeyW');
     const after = await readWalk(probe.page);
     const z = Number(after.camera.position[2]);
@@ -386,9 +402,9 @@ async function runWalkBehaviour(browser, metrics) {
     });
     check(
       'walkthrough-collision-blocks',
-      Number.isFinite(z) && z > -196.15 && z < -195.0 && blocked > 0 && stillInside === 0,
+      contacted && Number.isFinite(z) && z > -196.15 && z < -195.0 && blocked > 0 && stillInside === 0,
       `walk into hall_body from (104, -190): z ${Number(before.camera.position[2]).toFixed(2)} -> ${z.toFixed(2)} `
-        + `(wall at -196.40), blocked ${blocked} contact(s), inside=${stillInside}`,
+        + `(wall at -196.40), contacted=${contacted}, blocked ${blocked} contact(s), inside=${stillInside}`,
     );
     metrics.walk_collision = probe.bucket;
   } finally {

@@ -20,3 +20,9 @@
 - **独立烘焙 GLB**：漫游页改用 `gzwpc-walk.compressed.glb`（仅漫游使用，AO/ORM 通道已接入），展示页继续用 `gzwpc.compressed.glb` 且字节不变。这是为满足“展示页光照保持不变”对 spec 中“共享 GLB”的收口；`rebuild.py` 一次导出、两份 texture、两份压缩。
 - **Hullyeah 诚实边界**：Hullyeah 能烘真实世界空间 AO，但通过 `uv_pack` 重建图集；共享 GLB 用确定性 box UV，重建会改动展示页。全场景 2309 部件、84044 组件、387 图元中仅 313 有 UV，全场景烘焙不可行。故运行时 AO/ORM 在既有 box UV 空间确定性烘焙，Hullyeah 近景烘焙作为证据保留；世界空间 AO 留作后续独立漫游 GLB。
 - **不改 MCP 入 rebuild**：`rebuild.py` 只消费提交的 `assets/bake/*`，不调用 Jolteon/Hullyeah MCP。
+
+## Answer（2026-12-16）
+
+- **实现**：`scripts/build-bake-assets.py` 在既有 box UV 空间确定性烘焙 8 套 AO/ORM（tile/panel/paint/roof/paving/asphalt/ground/water）→ `assets/bake/ao-orm-*.png` + `assets/bake/bake-manifest.json`（sha256、尺寸、材质列表）；`scripts/texture-glb.py --bake` 写入 `occlusionTexture`（R）与 `metallicRoughnessTexture`（G/B），复用 box UV。漫游页改用仅漫游使用的 `gzwpc-walk.compressed.glb`（AO/ORM 已接入，`rebuild.py` 一次导出、两份 texture、两份压缩），展示页 `gzwpc.compressed.glb` 字节不变；`#walk-lighting` 调 `api.cycleLighting()` 循环白天/黄昏/夜晚且不重载 GLB。Jolteon 三套参考图 `docs/bake/jolteon-{day,dusk,night}.png`（复现命令见 `docs/bake/README.md`）与 Hullyeah 近景证据 `docs/bake/hullyeah-gate-{ao,orm}.png`（mean_ao=0.60）。
+- **检查**：`verify.py` 新增 `page.walkthrough-bake-assets`/`page.walkthrough-bake-channels`/`page.walkthrough-lighting-wiring`；`verify-walkthrough.js` 断言 day→dusk→night→day 且 GLB 只请求一次、三套曝光/主光/半球光各异且 >0、夜间玻璃自发光。展示页 157 项不回归（`gzwpc.glb` 与 `gzwpc.compressed.glb` 未改）。
+- **提交**：`ca0f299`（`ticket/03-baked-lighting`，经 `37fb6c3` 合入 `integration/first-person-walkthrough-bake`）。
