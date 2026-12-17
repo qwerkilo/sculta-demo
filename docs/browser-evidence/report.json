@@ -41,22 +41,22 @@
     {
       "name": "desktop-render-nonblank",
       "ok": true,
-      "detail": "stage screenshot 288871 bytes"
+      "detail": "stage screenshot 288766 bytes"
     },
     {
       "name": "desktop-interaction-renders",
       "ok": true,
-      "detail": "orbit drag scheduled +137 rAF, fired +137 rAF callbacks"
+      "detail": "orbit drag scheduled +148 rAF, fired +148 rAF callbacks"
     },
     {
       "name": "desktop-interaction-settles-idle",
       "ok": true,
-      "detail": "post-damping idle 800 ms (settled in 137 frames): rAF scheduled +0, fired +0"
+      "detail": "post-damping idle 800 ms (settled in 148 frames): rAF scheduled +0, fired +0"
     },
     {
       "name": "desktop-interaction-visual",
       "ok": true,
-      "detail": "orbit screenshot 354769 bytes, differs from default 288871 bytes"
+      "detail": "orbit screenshot 354569 bytes, differs from default 288766 bytes"
     },
     {
       "name": "desktop-static-shadows",
@@ -126,7 +126,7 @@
     {
       "name": "mobile-render-nonblank",
       "ok": true,
-      "detail": "stage screenshot 125169 bytes"
+      "detail": "stage screenshot 125131 bytes"
     },
     {
       "name": "mobile-hotspots-inside-stage",
@@ -171,7 +171,7 @@
     {
       "name": "quality-override-render-nonblank",
       "ok": true,
-      "detail": "stage screenshot 932279 bytes"
+      "detail": "stage screenshot 932343 bytes"
     },
     {
       "name": "quality-override-no-page-errors",
@@ -196,7 +196,7 @@
     {
       "name": "context-loss-restores",
       "ok": true,
-      "detail": "state=active, restores=1, frames 1->2, restored shot 288822 B vs baseline 288822 B, offscreen binds +3"
+      "detail": "state=active, restores=1, frames 1->2, restored shot 288862 B vs baseline 288862 B, offscreen binds +3"
     },
     {
       "name": "context-loss-no-page-errors",
@@ -226,7 +226,7 @@
     {
       "name": "mobile-touch-pinch",
       "ok": true,
-      "detail": "touch pinch 1280 ms: frames +57, camera distance 906.569 -> 686.419 (delta -220.15)"
+      "detail": "touch pinch 1325 ms: frames +58, camera distance 906.568 -> 686.419 (delta -220.149)"
     },
     {
       "name": "desktop-reduced-motion",
@@ -236,7 +236,7 @@
     {
       "name": "desktop-performance-metrics",
       "ok": true,
-      "detail": "load=352ms (<=5000, within=true), viewer_ready=831ms (<=10000, within=true), idle_fps=0 (<=0.5, within=true), interaction_fps=51.19 (>=30, within=true); thresholds recorded/advisory"
+      "detail": "load=896ms (<=5000, within=true), viewer_ready=1725ms (<=10000, within=true), idle_fps=0 (<=0.5, within=true), interaction_fps=47.15 (>=30, within=true); thresholds recorded/advisory"
     },
     {
       "name": "review-context-diagnostics",
@@ -348,20 +348,20 @@
       "failed_requests": []
     },
     "load_timing": {
-      "dom_content_loaded_ms": 350,
-      "load_event_ms": 352,
-      "response_end_ms": 166,
-      "first_paint_ms": 208,
-      "first_contentful_paint_ms": 208,
-      "viewer_ready_ms": 831
+      "dom_content_loaded_ms": 894,
+      "load_event_ms": 896,
+      "response_end_ms": 349,
+      "first_paint_ms": 248,
+      "first_contentful_paint_ms": 248,
+      "viewer_ready_ms": 1725
     },
     "performance": {
       "idle_fps": 0,
       "idle_frames_rendered": 0,
       "idle_window_ms": 800,
-      "interaction_fps": 51.19,
-      "interaction_frames_rendered": 136,
-      "interaction_ms": 2657
+      "interaction_fps": 47.15,
+      "interaction_frames_rendered": 147,
+      "interaction_ms": 3118
     },
     "runtime": {
       "idle": {
@@ -369,8 +369,8 @@
         "fired": 0
       },
       "orbit": {
-        "scheduled": 137,
-        "fired": 137,
+        "scheduled": 148,
+        "fired": 148,
         "shadow_delta": 0,
         "settled_scheduled": 0,
         "settled_fired": 0
@@ -404,7 +404,7 @@
         "shadowAutoUpdate": false,
         "contextLost": false,
         "contextRestores": 0,
-        "framesRendered": 140,
+        "framesRendered": 151,
         "shadowInvalidations": 2,
         "reducedMotion": false,
         "lighting": {
@@ -504,12 +504,12 @@
       "failed_requests": []
     },
     "load_timing": {
-      "dom_content_loaded_ms": 350,
-      "load_event_ms": 352,
-      "response_end_ms": 171,
-      "first_paint_ms": 96,
-      "first_contentful_paint_ms": 96,
-      "viewer_ready_ms": 662
+      "dom_content_loaded_ms": 427,
+      "load_event_ms": 428,
+      "response_end_ms": 188,
+      "first_paint_ms": 104,
+      "first_contentful_paint_ms": 104,
+      "viewer_ready_ms": 512
     },
     "touch": {
       "drag": {
@@ -525,8 +525,8 @@
         "frames_rendered_delta": 142,
         "camera_position_delta": 459.227,
         "camera_distance_before": 906.569,
-        "camera_distance_after": 906.569,
-        "camera_distance_delta": 0,
+        "camera_distance_after": 906.568,
+        "camera_distance_delta": -0.001,
         "before_camera": {
           "position": [
             0,
@@ -548,7 +548,7 @@
           "position": [
             351.993,
             712.312,
-            -455.863
+            -455.862
           ],
           "direction": [
             -0.3883,
@@ -575,17 +575,17 @@
             "y": 304
           }
         ],
-        "elapsed_ms": 1280,
-        "frames_rendered_delta": 57,
+        "elapsed_ms": 1325,
+        "frames_rendered_delta": 58,
         "camera_position_delta": 220.15,
-        "camera_distance_before": 906.569,
+        "camera_distance_before": 906.568,
         "camera_distance_after": 686.419,
-        "camera_distance_delta": -220.15,
+        "camera_distance_delta": -220.149,
         "before_camera": {
           "position": [
             351.993,
             712.312,
-            -455.863
+            -455.862
           ],
           "direction": [
             -0.3883,
@@ -610,7 +610,7 @@
             0.5028
           ],
           "target": [
-            0.197,
+            0.196,
             12.2,
             0.152
           ]
@@ -1217,7 +1217,7 @@
       "reducedMotion": "true"
     },
     "interaction": {
-      "manual_ms": 686,
+      "manual_ms": 738,
       "frames_rendered_delta": 9,
       "camera_position_delta": 341.561,
       "drag_point": {
@@ -1252,8 +1252,8 @@
       "frames_rendered_delta": 142,
       "camera_position_delta": 459.227,
       "camera_distance_before": 906.569,
-      "camera_distance_after": 906.569,
-      "camera_distance_delta": 0,
+      "camera_distance_after": 906.568,
+      "camera_distance_delta": -0.001,
       "before_camera": {
         "position": [
           0,
@@ -1275,7 +1275,7 @@
         "position": [
           351.993,
           712.312,
-          -455.863
+          -455.862
         ],
         "direction": [
           -0.3883,
@@ -1302,17 +1302,17 @@
           "y": 304
         }
       ],
-      "elapsed_ms": 1280,
-      "frames_rendered_delta": 57,
+      "elapsed_ms": 1325,
+      "frames_rendered_delta": 58,
       "camera_position_delta": 220.15,
-      "camera_distance_before": 906.569,
+      "camera_distance_before": 906.568,
       "camera_distance_after": 686.419,
-      "camera_distance_delta": -220.15,
+      "camera_distance_delta": -220.149,
       "before_camera": {
         "position": [
           351.993,
           712.312,
-          -455.863
+          -455.862
         ],
         "direction": [
           -0.3883,
@@ -1337,7 +1337,7 @@
           0.5028
         ],
         "target": [
-          0.197,
+          0.196,
           12.2,
           0.152
         ]
@@ -1353,12 +1353,12 @@
   },
   "threshold_results": {
     "load_ms": {
-      "value": 352,
+      "value": 896,
       "threshold": 5000,
       "within": true
     },
     "viewer_ready_ms": {
-      "value": 831,
+      "value": 1725,
       "threshold": 10000,
       "within": true
     },
@@ -1368,7 +1368,7 @@
       "within": true
     },
     "interaction_fps": {
-      "value": 51.19,
+      "value": 47.15,
       "threshold": 30,
       "within": true
     }
@@ -1376,28 +1376,28 @@
   "performance": {
     "desktop": {
       "load_timing": {
-        "dom_content_loaded_ms": 350,
-        "load_event_ms": 352,
-        "response_end_ms": 166,
-        "first_paint_ms": 208,
-        "first_contentful_paint_ms": 208,
-        "viewer_ready_ms": 831
+        "dom_content_loaded_ms": 894,
+        "load_event_ms": 896,
+        "response_end_ms": 349,
+        "first_paint_ms": 248,
+        "first_contentful_paint_ms": 248,
+        "viewer_ready_ms": 1725
       },
       "idle_fps": 0,
       "idle_frames_rendered": 0,
       "idle_window_ms": 800,
-      "interaction_fps": 51.19,
-      "interaction_frames_rendered": 136,
-      "interaction_ms": 2657
+      "interaction_fps": 47.15,
+      "interaction_frames_rendered": 147,
+      "interaction_ms": 3118
     },
     "mobile": {
       "load_timing": {
-        "dom_content_loaded_ms": 350,
-        "load_event_ms": 352,
-        "response_end_ms": 171,
-        "first_paint_ms": 96,
-        "first_contentful_paint_ms": 96,
-        "viewer_ready_ms": 662
+        "dom_content_loaded_ms": 427,
+        "load_event_ms": 428,
+        "response_end_ms": 188,
+        "first_paint_ms": 104,
+        "first_contentful_paint_ms": 104,
+        "viewer_ready_ms": 512
       }
     },
     "thresholds": {
@@ -1409,12 +1409,12 @@
     },
     "threshold_results": {
       "load_ms": {
-        "value": 352,
+        "value": 896,
         "threshold": 5000,
         "within": true
       },
       "viewer_ready_ms": {
-        "value": 831,
+        "value": 1725,
         "threshold": 10000,
         "within": true
       },
@@ -1424,7 +1424,7 @@
         "within": true
       },
       "interaction_fps": {
-        "value": 51.19,
+        "value": 47.15,
         "threshold": 30,
         "within": true
       }
@@ -1471,27 +1471,27 @@
   "screenshots": [
     {
       "name": "desktop-stage-default.png",
-      "bytes": 288871
+      "bytes": 288766
     },
     {
       "name": "desktop-1440x900-full.png",
-      "bytes": 1949560
+      "bytes": 1964868
     },
     {
       "name": "desktop-stage-orbit.png",
-      "bytes": 354769
+      "bytes": 354569
     },
     {
       "name": "mobile-stage-default.png",
-      "bytes": 125169
+      "bytes": 125131
     },
     {
       "name": "mobile-stage-touch-pinch.png",
-      "bytes": 181898
+      "bytes": 181686
     },
     {
       "name": "desktop-quality-override-low.png",
-      "bytes": 932279
+      "bytes": 932343
     },
     {
       "name": "desktop-context-lost.png",
@@ -1499,7 +1499,7 @@
     },
     {
       "name": "desktop-context-restored.png",
-      "bytes": 288822
+      "bytes": 288862
     },
     {
       "name": "desktop-lightbox-open.png",
@@ -1507,7 +1507,7 @@
     },
     {
       "name": "desktop-reduced-motion.png",
-      "bytes": 354836
+      "bytes": 354973
     }
   ],
   "ok": true
