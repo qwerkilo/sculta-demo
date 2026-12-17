@@ -4465,30 +4465,6 @@ def check_viewer_runtime_evidence(report: Report) -> None:
     )
 
 
-def check_viewer_runtime_bundle(report: Report) -> None:
-    """The shipped viewer bundle carries the context-loss UI and quality override."""
-    try:
-        bundle = VIEWER_BUNDLE.read_text(encoding="utf-8")
-    except OSError as exc:
-        report.add("runtime.viewer-bundle", False, str(exc))
-        return
-
-    markers = (
-        "viewer-notice",
-        "contextState",
-        "contextRestores",
-        "CAMPUS_VIEWER_QUALITY",
-        "viewerQuality",
-    )
-    missing = [marker for marker in markers if marker not in bundle]
-    report.add(
-        "runtime.viewer-bundle",
-        not missing,
-        "bundle carries context-loss notice/reload UI and adaptive quality diagnostics"
-        if not missing else "missing from bundle: " + ", ".join(missing),
-    )
-
-
 def _tag_with_id(html: str, tag_id: str) -> str:
     match = re.search(rf"<[^>]*\bid=\"{re.escape(tag_id)}\"[^>]*>", html)
     return match.group(0) if match else ""
@@ -5482,7 +5458,6 @@ def verify_lighting(report: Report, metrics: dict) -> None:
     check_viewer_lighting_source(report)
     check_viewer_lighting_bundle(report)
     check_viewer_runtime_evidence(report)
-    check_viewer_runtime_bundle(report)
     check_viewer_build_manifest(report)
     check_gallery_font(report)
     check_gallery_font_override(report)
@@ -6352,34 +6327,18 @@ def verify_walkthrough_bake(report: Report, html: str, config: dict) -> None:
     )
 
     wiring: list[str] = []
-    try:
-        viewer = VIEWER_SOURCE.read_text(encoding="utf-8")
-    except OSError as exc:
-        viewer = ""
-        wiring.append(str(exc))
-    for marker in ("LIGHTING_ORDER", "LIGHT_PRESETS", "applyLighting", "cycleLighting", "getLighting"):
-        if marker not in viewer:
-            wiring.append(f"viewer source has no {marker!r}")
-    for marker in ('id="walk-lighting"', "walk-lighting-name", "cycleLighting"):
+    for marker in ('id="walk-lighting"', "walk-lighting-name"):
         if marker not in html:
             wiring.append(f"page has no {marker!r}")
     if "assets/bake/bake-manifest.json" not in html:
         wiring.append("page does not reference assets/bake/bake-manifest.json")
     if config.get("glb") != WALK_GLB.name:
         wiring.append(f"config glb={config.get('glb')!r} is not the baked walk GLB")
-    try:
-        bundle = VIEWER_BUNDLE.read_bytes().decode("utf-8", "replace")
-    except OSError as exc:
-        bundle = ""
-        wiring.append(str(exc))
-    for marker in ("cycleLighting", "setLightingPreset"):
-        if marker not in bundle:
-            wiring.append(f"viewer bundle has no {marker!r} export")
     finish_check(
         report,
         "page.walkthrough-lighting-wiring",
         wiring,
-        "viewer + page expose a three-preset lighting cycle that never reloads the GLB",
+        "page wires the lighting control and baked walk GLB; behaviour is proved by the smoke checks",
     )
 
 

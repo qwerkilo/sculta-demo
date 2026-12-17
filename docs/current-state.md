@@ -20,7 +20,7 @@
 
 - 单文件页面：`gzwpc-showcase.html`，首页副本：`index.html`。
 - 第一人称漫游页：`walkthrough.html`（与展示页并列，同标签入口/返回），使用共享 `assets/campus-viewer.bundle.js`、漫游专用 `gzwpc-walk.compressed.glb`（烘焙 AO/ORM）、`walkthrough-collision.json` 与 `assets/bake/`；展示页 GLB 与光照不变。已接受偏差（整树 AABB 碰撞、`mode='walk'` 分支而非独立入口模块、三套光照只换灯光参数、`?spawn` 调试起点、HUD 另有「回到北门」按钮）见 `docs/first-person-jolteon-bake-design.md` 与 ADR 0008。
-- 模型/页面验收：`python scripts/verify.py`（218 项）。
+- 模型/页面验收：`python scripts/verify.py`（217 项）。
 - 产物字节漂移：`python scripts/rebuild.py --check`。
 - 行尾策略：`python scripts/check-eol.py`。
 - 真实浏览器证据：`node scripts/browser-review.js`（展示页 48 项 → `report.json`）与 `--walkthrough`（漫游页 33 项 → `walkthrough-report.json`），均提交在 `docs/browser-evidence/`。
