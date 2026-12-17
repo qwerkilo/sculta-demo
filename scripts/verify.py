@@ -5951,31 +5951,32 @@ def verify_walkthrough(report: Report) -> None:
     smoke_cmd = ["node", str(WALKTHROUGH_SMOKE), str(WALKTHROUGH)]
     smoke = run(smoke_cmd, "walkthrough-smoke", timeout=360)
     result = parse_eval_json(smoke.stdout)
+    checks: list = []
     if result is None:
         report.add(
             "page.walkthrough-runner",
             False,
             f"smoke test did not emit JSON (exit {smoke.returncode}); {tail(smoke.stderr, 4)}",
         )
-        return
-    checks = result.get("checks") if isinstance(result.get("checks"), list) else []
-    checks_ok = bool(checks) and all(bool(item.get("ok")) for item in checks)
-    expected_code = 0 if checks_ok else 1
-    envelope_problems: list[str] = []
-    if result.get("page") != "walkthrough.html":
-        envelope_problems.append(f"page {result.get('page')!r}")
-    if not isinstance(result.get("thresholds"), dict):
-        envelope_problems.append("thresholds not an object")
-    if not isinstance(result.get("threshold_results"), dict):
-        envelope_problems.append("threshold_results not an object")
-    report.add(
-        "page.walkthrough-runner",
-        smoke.returncode == expected_code
-        and bool(result.get("ok")) == checks_ok
-        and not envelope_problems,
-        f"exit {smoke.returncode} (expected {expected_code}), {len(checks)} checks"
-        + (f"; envelope: {', '.join(envelope_problems)}" if envelope_problems else ""),
-    )
+    else:
+        checks = result.get("checks") if isinstance(result.get("checks"), list) else []
+        checks_ok = bool(checks) and all(bool(item.get("ok")) for item in checks)
+        expected_code = 0 if checks_ok else 1
+        envelope_problems: list[str] = []
+        if result.get("page") != "walkthrough.html":
+            envelope_problems.append(f"page {result.get('page')!r}")
+        if not isinstance(result.get("thresholds"), dict):
+            envelope_problems.append("thresholds not an object")
+        if not isinstance(result.get("threshold_results"), dict):
+            envelope_problems.append("threshold_results not an object")
+        report.add(
+            "page.walkthrough-runner",
+            smoke.returncode == expected_code
+            and bool(result.get("ok")) == checks_ok
+            and not envelope_problems,
+            f"exit {smoke.returncode} (expected {expected_code}), {len(checks)} checks"
+            + (f"; envelope: {', '.join(envelope_problems)}" if envelope_problems else ""),
+        )
     for item in checks:
         report.add(
             "page." + str(item.get("name", "unknown")),
@@ -5992,11 +5993,13 @@ def verify_walkthrough_collision(
 
     The walkthrough page must not scan meshes at runtime, so the manifest is a
     committed artifact: this seam proves it parses, is derived from the named
-    GLB nodes it lists, stays inside the building/wall/canopy contract, leaves
-    the north-gate start walkable, and is reproduced byte-for-byte by
-    ``scripts/build-collision-manifest.py``. The capsule metres are read from
-    the manifest itself (the single source), not duplicated as a literal, and
-    the page config is cross-checked against them.
+    GLB nodes it lists, stays inside the building/wall/canopy contract, and is
+    reproduced byte-for-byte by ``scripts/build-collision-manifest.py``. The
+    capsule metres are read from the manifest itself (the single source), not
+    duplicated as a literal, and the page config is cross-checked against them.
+    Walkability is proved at the runtime seam: the smoke result's
+    ``walk.collision`` stats must report the same capsule/box count and no
+    blocker at the spawn, instead of a Python re-derivation of the capsule test.
     """
     problems: list[str] = []
     boxes: list[dict] = []
@@ -6188,14 +6191,15 @@ def verify_walkthrough_collision(
     x, z = spawn.get("x"), spawn.get("z")
     if not all(isinstance(v, (int, float)) for v in (x, z, ground)):
         start.append(f"spawn/ground are not metres: spawn={spawn!r}, groundY={ground!r}")
-    elif capsule:
-        if not stats:
-            start.append("runtime collision stats missing; cannot prove the spawn is walkable")
-        else:
-            if stats.get("inside") != 0:
-                start.append(f"runtime reports {stats.get('inside')} blockers at the spawn")
-            if stats.get("blocked") != 0:
-                start.append(f"runtime reports blocked={stats.get('blocked')} at the spawn")
+    elif not capsule:
+        start.append("capsule missing; cannot prove the spawn against the runtime")
+    elif not stats:
+        start.append("runtime collision stats missing; cannot prove the spawn is walkable")
+    else:
+        if stats.get("inside") != 0:
+            start.append(f"runtime reports {stats.get('inside')} blockers at the spawn")
+        if stats.get("blocked") != 0:
+            start.append(f"runtime reports blocked={stats.get('blocked')} at the spawn")
     finish_check(
         report,
         "page.walkthrough-collision-start",

@@ -43,7 +43,7 @@ Date: 2026-12-16
 - 运行时只有整体 `Box3`；GLB 节点/网格名称保留，但没有逐节点碰撞数据。
 - `scripts/showcase-meta.json`：644 个命名部件、1665 个实例、GLB 5540 KB、压缩 2770 KB、页面 6.14 MiB、13 张位图、313 个 UV primitive、7 热点、5 图集。viewer bundle 661,067 B。
 - Jolteon 可出 realtime/fast/pt 渲染与 PNG/EXR/contact sheet；没有 lightmap、UV 或贴图写入。Hullyeah 有 `bake_maps`，可出 AO/ORM/albedo；没有证据会写回 GLB。`texture-glb.py` 目前只写 `baseColorTexture`。
-- 展示页约束：离线单文件、0 外部请求、10 MiB 上限、217 项 verify、48 项展示页 browser review + 33 项漫游页 browser review、`rebuild.py --check` 字节一致；手工改产物禁止。
+- 展示页约束：离线单文件、0 外部请求、10 MiB 上限、218 项 verify、48 项展示页 browser review + 33 项漫游页 browser review、`rebuild.py --check` 字节一致；手工改产物禁止。
 
 ## Risks
 
