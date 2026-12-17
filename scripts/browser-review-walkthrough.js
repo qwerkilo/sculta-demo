@@ -16,9 +16,13 @@ const {
   loadWalkContract, advisoryChecks,
 } = require('./walkthrough-contract.js');
 const {
-  ROOT, reportPath, createBucket, openPage, capture, collectLoadTiming,
-  withinThreshold,
+  ROOT, reportPath, reportUrl, createBucket, openPage, capture, collectLoadTiming,
 } = require('./browser-review-harness.js');
+
+function withinThreshold(spec, value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+  return spec.comparator === 'min' ? value >= spec.value : value <= spec.value;
+}
 
 async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
   const walkChecks = [];
@@ -43,8 +47,8 @@ async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
 
   function trackWalkRequests(bucket) {
     return (url) => {
-      if (/gzwpc-walk\.compressed\.glb(\?|$)/.test(url)) bucket.glb_requests.push(url);
-      if (/walkthrough-collision\.json(\?|$)/.test(url)) bucket.manifest_requests.push(url);
+      if (/gzwpc-walk\.compressed\.glb(\?|$)/.test(url)) bucket.glb_requests.push(reportUrl(url));
+      if (/walkthrough-collision\.json(\?|$)/.test(url)) bucket.manifest_requests.push(reportUrl(url));
     };
   }
 
@@ -178,7 +182,7 @@ async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
             + `click -> ${page.url().replace(/^file:\/\/\/.*\//, '')} in ${sameTab ? 'same tab' : 'new tab'}, `
             + `walk ready in ${entryReadyMs == null ? 'n/a' : `${entryReadyMs} ms`}`
           : 'index.html has no a[href="walkthrough.html"]');
-      out.entry = { ...entry, navigated, ready, sameTab, entry_ready_ms: entryReadyMs, url: page.url() };
+      out.entry = { ...entry, navigated, ready, sameTab, entry_ready_ms: entryReadyMs, url: reportUrl(page.url()) };
       await context.close();
     }
 

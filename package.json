@@ -4,7 +4,8 @@
   "description": "Build-time tooling for the offline showcase viewer bundle (not shipped to the page).",
   "scripts": {
     "build:viewer": "node scripts/build-viewer.mjs",
-    "check:viewer": "node scripts/build-viewer.mjs --check"
+    "check:viewer": "node scripts/build-viewer.mjs --check",
+    "test": "node --test scripts/*.test.js"
   },
   "devDependencies": {
     "esbuild": "0.25.10",

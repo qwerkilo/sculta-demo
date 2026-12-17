@@ -4,7 +4,7 @@
  *
  * Owns the Playwright load, context/page setup, console/network diagnostics,
  * the runtime rAF probe, idle and load timing measurement, canvas/touch
- * helpers, screenshot capture, path/URL helpers and threshold comparison.
+ * helpers, screenshot capture and path/URL normalisation.
  *
  * It deliberately knows nothing about check names, report shapes or
  * thresholds: those stay with the scenario modules
@@ -33,6 +33,18 @@ function reportPath(target) {
     return rel.split(path.sep).join('/');
   }
   return path.basename(target) || target;
+}
+
+function reportUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === 'file:' && !parsed.hostname) {
+      return reportPath(decodeURIComponent(parsed.pathname));
+    }
+  } catch (err) {
+    // Not a URL; keep the caller's string.
+  }
+  return rawUrl;
 }
 
 function localUrl(rawUrl) {
@@ -340,16 +352,11 @@ async function capture(target, file, { fullPage = false } = {}) {
   return fs.existsSync(file) ? fs.statSync(file).size : 0;
 }
 
-function withinThreshold(spec, value) {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return false;
-  return spec.comparator === 'min' ? value >= spec.value : value <= spec.value;
-}
-
 module.exports = {
   ROOT,
   loadChromium,
   reportPath,
-  localUrl,
+  reportUrl,
   createBucket,
   attachDiagnostics,
   installRuntimeProbe,
@@ -363,5 +370,4 @@ module.exports = {
   touchGesture,
   openPage,
   capture,
-  withinThreshold,
 };

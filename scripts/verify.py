@@ -4913,7 +4913,7 @@ def check_review_evidence(report: Report) -> None:
                 yield from strings(item)
 
     absolute_path = re.compile(
-        r"(?:^|[\s\"(=])[A-Za-z]:[\\/]|(?:^|[\s\"(=])/(?:tmp|home|Users|root)/"
+        r"(?:^|[\s\"(=])[A-Za-z]:[\\/]|file:/{2,3}[A-Za-z]:[\\/]|(?:^|[\s\"(=])/(?:tmp|home|Users|root)/"
     )
     if any(absolute_path.search(text) for text in strings(data)):
         problems.append("absolute path in report")
@@ -5113,7 +5113,7 @@ def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> 
 
     # Real-browser evidence must stay machine-independent.
     absolute_path = re.compile(
-        r"(?:^|[\s\"(=])[A-Za-z]:[\\/]|(?:^|[\s\"(=])/(?:tmp|home|Users|root)/"
+        r"(?:^|[\s\"(=])[A-Za-z]:[\\/]|file:/{2,3}[A-Za-z]:[\\/]|(?:^|[\s\"(=])/(?:tmp|home|Users|root)/"
     )
     if any(absolute_path.search(text) for text in _report_strings(data)):
         problems.append("absolute path in report")

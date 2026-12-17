@@ -36,6 +36,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Viewer bundle reproducibility (three 0.185.0 / esbuild 0.25.10)
         run: npm run check:viewer
+      - name: Review harness unit guards
+        run: npm test
       - name: Playwright npm package
         run: |
           mkdir -p "$RUNNER_TEMP/pw"
