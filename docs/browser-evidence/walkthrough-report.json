@@ -6,7 +6,7 @@
     {
       "name": "walkthrough-entry",
       "ok": true,
-      "detail": "head link \"进入第一人称漫游\" (aria-label=yes, target=same tab); click -> walkthrough.html in same tab, walk ready in 576 ms"
+      "detail": "head link \"进入第一人称漫游\" (aria-label=yes, target=same tab); click -> walkthrough.html in same tab, walk ready in 592 ms"
     },
     {
       "name": "walkthrough-load",
@@ -16,7 +16,7 @@
     {
       "name": "walkthrough-webgl-ready",
       "ok": true,
-      "detail": "ready=true, canvas=1440x840, renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11), file:// ready in 270 ms"
+      "detail": "ready=true, canvas=1440x840, renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11), file:// ready in 279 ms"
     },
     {
       "name": "walkthrough-eye-height",
@@ -41,7 +41,7 @@
     {
       "name": "walkthrough-render-nonblank",
       "ok": true,
-      "detail": "walk-stage screenshot 974118 bytes"
+      "detail": "walk-stage screenshot 974115 bytes"
     },
     {
       "name": "walkthrough-lighting-cycle",
@@ -56,7 +56,7 @@
     {
       "name": "walkthrough-lighting-visuals",
       "ok": true,
-      "detail": "day/dusk/night screenshots are non-blank and pairwise different (974118/813257/805449 bytes)"
+      "detail": "day/dusk/night screenshots are non-blank and pairwise different (974115/813260/805448 bytes)"
     },
     {
       "name": "walkthrough-lighting-key",
@@ -71,7 +71,7 @@
     {
       "name": "walkthrough-keyboard-forward",
       "ok": true,
-      "detail": "W held 1014 ms: z -208.00 -> -204.85 (delta 3.15 m), 57 frames (56.21 fps)"
+      "detail": "W held 1054 ms: z -208.00 -> -204.80 (delta 3.20 m), 57 frames (54.08 fps)"
     },
     {
       "name": "walkthrough-keyboard-strafe",
@@ -126,7 +126,7 @@
     {
       "name": "walkthrough-collision-blocks",
       "ok": true,
-      "detail": "walk into hall_body from (104, -190): z -190.00 -> -196.05 (wall at -196.40), blocked 62 contact(s), inside=0"
+      "detail": "walk into hall_body from (104, -190): z -190.00 -> -196.05 (wall at -196.40), blocked 63 contact(s), inside=0"
     },
     {
       "name": "walkthrough-mobile-joystick",
@@ -161,7 +161,7 @@
     {
       "name": "walkthrough-performance",
       "ok": true,
-      "detail": "desktop load=88 ms / walk-ready=270 ms (<=5000), mobile load=108 ms / walk-ready=282 ms (<=8000), interaction=56.21 fps (>=30); thresholds recorded/advisory, within=true"
+      "detail": "desktop load=92 ms / walk-ready=279 ms (<=5000), mobile load=91 ms / walk-ready=283 ms (<=8000), interaction=54.08 fps (>=30); thresholds recorded/advisory, within=true"
     },
     {
       "name": "walkthrough-diagnostics",
@@ -177,8 +177,8 @@
     "navigated": true,
     "ready": true,
     "sameTab": true,
-    "entry_ready_ms": 576,
-    "url": "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-review/walkthrough.html"
+    "entry_ready_ms": 592,
+    "url": "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-contract/walkthrough.html"
   },
   "desktop": {
     "info": {
@@ -210,19 +210,19 @@
       }
     },
     "load_timing": {
-      "dom_content_loaded_ms": 88,
-      "load_event_ms": 88,
+      "dom_content_loaded_ms": 92,
+      "load_event_ms": 92,
       "response_end_ms": 1,
-      "first_paint_ms": 64,
-      "first_contentful_paint_ms": 64,
-      "viewer_ready_ms": 270
+      "first_paint_ms": 68,
+      "first_contentful_paint_ms": 68,
+      "viewer_ready_ms": 279
     },
     "performance": {
-      "load_ms": 88,
-      "walk_ready_ms": 270,
-      "interaction_ms": 1014,
+      "load_ms": 92,
+      "walk_ready_ms": 279,
+      "interaction_ms": 1054,
       "interaction_frames": 57,
-      "interaction_fps": 56.21
+      "interaction_fps": 54.08
     },
     "walk": {
       "eye_height_m": 1.6,
@@ -267,32 +267,32 @@
       "external_requests": [],
       "failed_requests": [],
       "glb_requests": [
-        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-review/gzwpc-walk.compressed.glb"
+        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-contract/gzwpc-walk.compressed.glb"
       ],
       "manifest_requests": [
-        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-review/walkthrough-collision.json"
+        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-contract/walkthrough-collision.json"
       ]
     }
   },
   "collision": {
     "from_z": -190,
     "to_z": -196.05,
-    "blocked": 62,
+    "blocked": 63,
     "inside": 0,
     "hit": "hall"
   },
   "mobile": {
     "load_timing": {
-      "dom_content_loaded_ms": 108,
-      "load_event_ms": 108,
+      "dom_content_loaded_ms": 91,
+      "load_event_ms": 91,
       "response_end_ms": 1,
-      "first_paint_ms": 72,
-      "first_contentful_paint_ms": 72,
-      "viewer_ready_ms": 282
+      "first_paint_ms": 68,
+      "first_contentful_paint_ms": 68,
+      "viewer_ready_ms": 283
     },
     "performance": {
-      "load_ms": 108,
-      "walk_ready_ms": 282
+      "load_ms": 91,
+      "walk_ready_ms": 283
     },
     "bucket": {
       "page_errors": [],
@@ -300,10 +300,10 @@
       "external_requests": [],
       "failed_requests": [],
       "glb_requests": [
-        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-review/gzwpc-walk.compressed.glb"
+        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-contract/gzwpc-walk.compressed.glb"
       ],
       "manifest_requests": [
-        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-fp-review/walkthrough-collision.json"
+        "file:///C:/Users/qwerkilo/AppData/Local/Temp/opencode/gzwpc-contract/walkthrough-collision.json"
       ]
     }
   },
@@ -330,49 +330,71 @@
     "canvas": 0
   },
   "thresholds": {
-    "desktop_load_ms": 5000,
-    "mobile_load_ms": 8000,
-    "interaction_fps_min": 30,
-    "enforce": false
+    "desktop_load_ms": {
+      "value": 5000,
+      "comparator": "max"
+    },
+    "desktop_walk_ready_ms": {
+      "value": 5000,
+      "comparator": "max"
+    },
+    "mobile_load_ms": {
+      "value": 8000,
+      "comparator": "max"
+    },
+    "mobile_walk_ready_ms": {
+      "value": 8000,
+      "comparator": "max"
+    },
+    "interaction_fps": {
+      "value": 30,
+      "comparator": "min",
+      "advisory": true
+    }
   },
   "threshold_results": {
     "desktop_load_ms": {
-      "value": 88,
+      "value": 92,
       "threshold": 5000,
+      "comparator": "max",
       "within": true
     },
     "desktop_walk_ready_ms": {
-      "value": 270,
+      "value": 279,
       "threshold": 5000,
+      "comparator": "max",
       "within": true
     },
     "mobile_load_ms": {
-      "value": 108,
+      "value": 91,
       "threshold": 8000,
+      "comparator": "max",
       "within": true
     },
     "mobile_walk_ready_ms": {
-      "value": 282,
+      "value": 283,
       "threshold": 8000,
+      "comparator": "max",
       "within": true
     },
     "interaction_fps": {
-      "value": 56.21,
+      "value": 54.08,
       "threshold": 30,
+      "comparator": "min",
       "within": true
     }
   },
   "performance": {
     "desktop": {
-      "load_ms": 88,
-      "walk_ready_ms": 270,
-      "interaction_ms": 1014,
+      "load_ms": 92,
+      "walk_ready_ms": 279,
+      "interaction_ms": 1054,
       "interaction_frames": 57,
-      "interaction_fps": 56.21
+      "interaction_fps": 54.08
     },
     "mobile": {
-      "load_ms": 108,
-      "walk_ready_ms": 282
+      "load_ms": 91,
+      "walk_ready_ms": 283
     }
   },
   "diagnostics": {
@@ -416,23 +438,23 @@
   "screenshots": [
     {
       "name": "walkthrough-desktop-day.png",
-      "bytes": 974118
+      "bytes": 974115
     },
     {
       "name": "walkthrough-desktop-dusk.png",
-      "bytes": 813257
+      "bytes": 813260
     },
     {
       "name": "walkthrough-desktop-night.png",
-      "bytes": 805449
+      "bytes": 805448
     },
     {
       "name": "walkthrough-desktop-panel.png",
-      "bytes": 775612
+      "bytes": 775613
     },
     {
       "name": "walkthrough-desktop-collision.png",
-      "bytes": 240865
+      "bytes": 240766
     },
     {
       "name": "walkthrough-mobile-390x844.png",

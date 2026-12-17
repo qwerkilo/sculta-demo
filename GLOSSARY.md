@@ -83,3 +83,7 @@ _Avoid_: 漫游模式、子页面
 **碰撞清单**:
 构建期由 `scripts/build-collision-manifest.py` 从 GLB 命名体量（建筑、围墙、树冠）包围盒导出的 AABB JSON（`walkthrough-collision.json`，带 `nodes` 来源与胶囊半径/身高）；漫游运行时只读该清单，不逐 mesh 扫描，也不挡道路、广场与细节。
 _Avoid_: 碰撞网格、碰撞数据、BVH
+
+**漫游验收契约**（walkthrough contract）:
+`scripts/walkthrough-contract.json`（v1）是漫游页两个自动化验收 runner（`verify-walkthrough.js` 冒烟与 `browser-review.js` 复核）的共享契约：`checks[]` 声明每个检查由哪些 runner 产出、哪些 runner 必须产出（`required`），`thresholds{}` 记录加载/帧率阈值与 `max`/`min` 比较方向，`screenshots[]` 列出提交的截图。两个 runner 写报告前按契约自检，缺项即列出并退出 1；`advisory` 检查只记录、不使报告失败（除非显式 enforce）。
+_Avoid_: 检查清单、阈值表、检查白名单

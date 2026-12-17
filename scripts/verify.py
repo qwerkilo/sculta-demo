@@ -76,6 +76,12 @@ COLLISION_DETAIL_NAMES = re.compile(
 BROWSER_EVIDENCE = ROOT / "docs" / "browser-evidence"
 BROWSER_REPORT = BROWSER_EVIDENCE / "report.json"
 WALK_BROWSER_REPORT = BROWSER_EVIDENCE / "walkthrough-report.json"
+# Single source for which checks each walkthrough runner must emit, the recorded
+# performance thresholds and the committed screenshot set.  Both JS runners and
+# verify.py load it; never duplicate these lists here.
+WALK_CONTRACT = ROOT / "scripts" / "walkthrough-contract.json"
+WALK_CONTRACT_RUNNERS = ("smoke", "review")
+WALK_CONTRACT_COMPARATORS = ("max", "min")
 GALLERY_DIR = ROOT / "assets" / "gallery"
 GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
@@ -4960,31 +4966,93 @@ def check_review_evidence(report: Report) -> None:
     )
 
 
-WALK_BROWSER_CHECKS = (
-    "walkthrough-entry", "walkthrough-webgl-ready", "walkthrough-eye-height",
-    "walkthrough-start-gate", "walkthrough-collision-manifest", "walkthrough-hud",
-    "walkthrough-lighting-cycle", "walkthrough-lighting-distinct",
-    "walkthrough-lighting-visuals", "walkthrough-lighting-no-reload",
-    "walkthrough-keyboard-forward", "walkthrough-keyboard-strafe", "walkthrough-mouse-look",
-    "walkthrough-collision-blocks", "walkthrough-reset-north-gate", "walkthrough-hotspots",
-    "walkthrough-keyboard-controls", "walkthrough-back-link", "walkthrough-mobile-joystick",
-    "walkthrough-mobile-look", "walkthrough-mobile-offline", "walkthrough-reduced-motion",
-    "walkthrough-fallback-message", "walkthrough-fallback-no-page-errors",
-    "walkthrough-performance", "walkthrough-diagnostics",
-)
-WALK_BROWSER_SHOTS = (
-    "walkthrough-desktop-day.png", "walkthrough-desktop-dusk.png", "walkthrough-desktop-night.png",
-    "walkthrough-desktop-panel.png", "walkthrough-desktop-collision.png",
-    "walkthrough-mobile-390x844.png", "walkthrough-fallback-no-webgl.png",
-)
-# Ticket 05 acceptance thresholds (file:// desktop <= 5 s, mobile <= 8 s, >= 30 fps).
-WALK_BROWSER_THRESHOLDS = {
-    "desktop_load_ms": 5000,
-    "desktop_walk_ready_ms": 5000,
-    "mobile_load_ms": 8000,
-    "mobile_walk_ready_ms": 8000,
-    "interaction_fps": 30,
-}
+class WalkContractError(ValueError):
+    """The shared walkthrough contract is missing or malformed."""
+
+
+def _contract_fail(message: str) -> None:
+    raise WalkContractError(f"walkthrough contract: {message}")
+
+
+def validate_walk_contract(contract: object) -> dict:
+    """Fail fast on a malformed contract; return it unchanged when valid."""
+    if not isinstance(contract, dict):
+        _contract_fail("top level must be an object")
+    if contract.get("version") != 1:
+        _contract_fail("version must be 1")
+    checks = contract.get("checks")
+    if not isinstance(checks, list) or not checks:
+        _contract_fail("checks must be a non-empty list")
+    names: list[str] = []
+    for index, item in enumerate(checks):
+        if not isinstance(item, dict):
+            _contract_fail(f"checks[{index}] must be an object")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            _contract_fail(f"checks[{index}].name must be a non-empty string")
+        if name in names:
+            _contract_fail(f"duplicate check name {name}")
+        names.append(name)
+        runners = item.get("runners")
+        if not isinstance(runners, list) or not runners:
+            _contract_fail(f"check {name}: runners must be a non-empty list")
+        for runner in runners:
+            if runner not in WALK_CONTRACT_RUNNERS:
+                _contract_fail(f"check {name}: unknown runner {runner!r}")
+        required = item.get("required")
+        if not isinstance(required, list):
+            _contract_fail(f"check {name}: required must be a list")
+        for runner in required:
+            if runner not in WALK_CONTRACT_RUNNERS:
+                _contract_fail(f"check {name}: unknown required runner {runner!r}")
+            if runner not in runners:
+                _contract_fail(f"check {name}: required runner {runner} is not listed in runners")
+        if "advisory" in item and not isinstance(item["advisory"], bool):
+            _contract_fail(f"check {name}: advisory must be a boolean")
+    thresholds = contract.get("thresholds")
+    if not isinstance(thresholds, dict) or not thresholds:
+        _contract_fail("thresholds must be a non-empty object")
+    for key, threshold in thresholds.items():
+        if not isinstance(threshold, dict):
+            _contract_fail(f"threshold {key} must be an object")
+        if not is_number(threshold.get("value")):
+            _contract_fail(f"threshold {key}: value must be a finite number")
+        comparator = threshold.get("comparator")
+        if comparator not in WALK_CONTRACT_COMPARATORS:
+            _contract_fail(f"threshold {key}: comparator must be max or min (got {comparator!r})")
+        if "advisory" in threshold and not isinstance(threshold["advisory"], bool):
+            _contract_fail(f"threshold {key}: advisory must be a boolean")
+    screenshots = contract.get("screenshots")
+    if not isinstance(screenshots, list) or not screenshots:
+        _contract_fail("screenshots must be a non-empty list")
+    for shot in screenshots:
+        if not isinstance(shot, str) or not shot.strip():
+            _contract_fail("screenshots must be non-empty strings")
+    return contract
+
+
+def load_walk_contract(path: Path | None = None) -> dict:
+    target = path or WALK_CONTRACT
+    try:
+        raw = target.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise WalkContractError(f"walkthrough contract unreadable: {exc}") from exc
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        raise WalkContractError(f"walkthrough contract invalid JSON: {exc}") from exc
+    return validate_walk_contract(data)
+
+
+def contract_required_checks(contract: dict, runner: str) -> list[str]:
+    return [item["name"] for item in contract["checks"] if runner in item["required"]]
+
+
+def contract_check(contract: dict, name: str) -> dict | None:
+    for item in contract["checks"]:
+        if item["name"] == name:
+            return item
+    return None
 
 
 def _report_strings(value: object):
@@ -4999,9 +5067,12 @@ def _report_strings(value: object):
             yield from _report_strings(item)
 
 
-def check_walkthrough_review_evidence(report: Report) -> None:
+def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> None:
     """Ticket 05: committed real-browser evidence for the walkthrough page."""
     name = "review.walkthrough-evidence"
+    if contract is None:
+        report.add(name, False, "walkthrough contract unavailable")
+        return
     try:
         raw = WALK_BROWSER_REPORT.read_text(encoding="utf-8")
     except OSError as exc:
@@ -5035,7 +5106,21 @@ def check_walkthrough_review_evidence(report: Report) -> None:
                 problems.append(f"failed check {item['name']}")
         if len(names) != len(set(names)):
             problems.append("duplicate check names")
-        problems.extend(report_check_problems(data, WALK_BROWSER_CHECKS))
+        by_name = {
+            item.get("name"): item
+            for item in checks
+            if isinstance(item, dict) and isinstance(item.get("name"), str)
+        }
+        for check_name in contract_required_checks(contract, "review"):
+            item = by_name.get(check_name)
+            if item is None:
+                problems.append(f"missing browser check {check_name}")
+                continue
+            spec = contract_check(contract, check_name) or {}
+            if item.get("ok") is not True and not spec.get("advisory"):
+                problems.append(
+                    f"browser check {check_name} failed ({str(item.get('detail') or '')[:120]})"
+                )
     if data.get("page") != "walkthrough.html":
         problems.append(f"page {data.get('page')!r} is not walkthrough.html")
     out_rel = data.get("outDir")
@@ -5085,7 +5170,7 @@ def check_walkthrough_review_evidence(report: Report) -> None:
                 problems.append(f"missing screenshot {shot_name}")
             elif file_path.stat().st_size != shot.get("bytes"):
                 problems.append(f"screenshot size mismatch {shot_name}")
-        missing = sorted(set(WALK_BROWSER_SHOTS) - found)
+        missing = sorted(set(contract["screenshots"]) - found)
         if missing:
             problems.append("missing screenshots " + ", ".join(missing))
 
@@ -5094,7 +5179,7 @@ def check_walkthrough_review_evidence(report: Report) -> None:
     if not isinstance(results, dict):
         problems.append("threshold_results missing")
     else:
-        for key, threshold in WALK_BROWSER_THRESHOLDS.items():
+        for key, spec in contract["thresholds"].items():
             item = results.get(key)
             if not isinstance(item, dict):
                 problems.append(f"threshold {key} missing")
@@ -5103,21 +5188,90 @@ def check_walkthrough_review_evidence(report: Report) -> None:
             if not is_number(value):
                 problems.append(f"threshold {key} has no numeric value")
                 continue
+            if spec.get("advisory"):
+                # Advisory thresholds are recorded for the human review but do
+                # not gate acceptance (matching the runner's ok semantics).
+                continue
             if item.get("within") is not True:
-                problems.append(f"threshold {key} not within: {value} vs {threshold}")
-            if key == "interaction_fps":
-                if value < threshold:
-                    problems.append(f"interaction_fps {value} < {threshold}")
-            elif value > threshold:
-                problems.append(f"{key} {value} ms > {threshold} ms")
+                problems.append(f"threshold {key} not within: {value} vs {spec['value']}")
+            if spec["comparator"] == "min":
+                if value < spec["value"]:
+                    problems.append(f"{key} {value} < {spec['value']}")
+            elif value > spec["value"]:
+                problems.append(f"{key} {value} ms > {spec['value']} ms")
 
     finish_check(
         report, name, problems,
         f"walkthrough-report.json ok with {len(checks)} checks "
-        f"({len(WALK_BROWSER_CHECKS)} required), stable paths, "
+        f"({len(contract_required_checks(contract, 'review'))} required), stable paths, "
         f"{len(screenshots) if isinstance(screenshots, list) else 0} screenshots with matching sizes, "
-        f"desktop/mobile load and interaction fps within thresholds",
+        f"desktop/mobile load within thresholds; interaction fps recorded "
+        f"({'advisory' if contract['thresholds'].get('interaction_fps', {}).get('advisory') else 'gated'})",
     )
+
+
+def check_walkthrough_contract(report: Report) -> dict | None:
+    """The shared contract guards both walkthrough runners and the committed report."""
+    name = "review.walkthrough-contract"
+    try:
+        contract = load_walk_contract()
+    except WalkContractError as exc:
+        report.add(name, False, str(exc))
+        return None
+    problems: list[str] = []
+    rel = WALK_CONTRACT.relative_to(ROOT).as_posix()
+    if rel != "scripts/walkthrough-contract.json":
+        problems.append(f"contract path {rel} is not scripts/walkthrough-contract.json")
+    try:
+        data = json.loads(WALK_BROWSER_REPORT.read_text(encoding="utf-8"))
+    except OSError as exc:
+        report.add(name, False, f"docs/browser-evidence/walkthrough-report.json unreadable: {exc}")
+        return contract
+    except ValueError as exc:
+        report.add(name, False, f"docs/browser-evidence/walkthrough-report.json invalid: {exc}")
+        return contract
+    if not isinstance(data, dict):
+        report.add(name, False, "docs/browser-evidence/walkthrough-report.json is not an object")
+        return contract
+
+    for key in ("page", "ok", "checks", "thresholds", "threshold_results"):
+        if key not in data:
+            problems.append(f"report envelope missing {key}")
+    if data.get("page") != "walkthrough.html":
+        problems.append(f"page {data.get('page')!r} is not walkthrough.html")
+
+    required = contract_required_checks(contract, "review")
+    checks = data.get("checks")
+    if not isinstance(checks, list) or not checks:
+        problems.append("report checks missing")
+    else:
+        names = [
+            item["name"] for item in checks
+            if isinstance(item, dict) and isinstance(item.get("name"), str)
+        ]
+        if len(names) != len(set(names)):
+            problems.append("duplicate check names")
+        missing = sorted(set(required) - set(names))
+        if missing:
+            problems.append("missing contract-required review checks: " + ", ".join(missing))
+
+    if data.get("thresholds") != contract["thresholds"]:
+        problems.append("report thresholds do not match the contract")
+
+    shots = data.get("screenshots")
+    shot_names = [
+        shot.get("name") for shot in shots if isinstance(shot, dict)
+    ] if isinstance(shots, list) else []
+    if sorted(shot_names) != sorted(contract["screenshots"]):
+        problems.append("report screenshots do not match the contract")
+
+    finish_check(
+        report, name, problems,
+        f"{rel} v{contract['version']}: {len(contract['checks'])} checks "
+        f"({len(required)} required for review), {len(contract['thresholds'])} thresholds, "
+        f"{len(contract['screenshots'])} screenshots; committed report matches",
+    )
+    return contract
 
 
 def verify_accessibility(report: Report) -> None:
@@ -5748,7 +5902,8 @@ def verify_walkthrough(report: Report) -> None:
 
     verify_walkthrough_collision(report, html, config)
     verify_walkthrough_bake(report, html, config)
-    check_walkthrough_review_evidence(report)
+    walk_contract = check_walkthrough_contract(report)
+    check_walkthrough_review_evidence(report, walk_contract)
 
     entry_problems: list[str] = []
     try:

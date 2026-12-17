@@ -19,6 +19,10 @@
  * fails. Chromium runs with --allow-file-access-from-files so a `file://` page
  * may read the sibling GLB; that flag is harness behaviour, not a page
  * requirement (the page states the limitation when it cannot load).
+ *
+ * The emitted check set is guarded by scripts/walkthrough-contract.json: every
+ * check the contract requires from the `smoke` runner must appear, or the
+ * runner writes the missing names to stderr and exits 1 without a report.
  */
 'use strict';
 
@@ -26,6 +30,13 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromiumLaunchArgs } = require('./chromium-launch.js');
+const {
+  loadWalkContract, contractRequiredChecks,
+} = require('./walkthrough-contract.js');
+
+const pageArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
+  || path.join(__dirname, '..', 'walkthrough.html');
+const pagePath = path.resolve(pageArg);
 
 const playwrightPath = process.env.PLAYWRIGHT_PATH || '/root/pw/node_modules/playwright';
 let chromium;
@@ -33,16 +44,15 @@ try {
   ({ chromium } = require(playwrightPath));
 } catch (err) {
   console.log(JSON.stringify({
+    page: path.basename(pagePath),
     ok: false,
     checks: [{ name: 'runner', ok: false, detail: `cannot load Playwright from ${playwrightPath}: ${err.message}` }],
+    thresholds: {},
+    threshold_results: {},
     metrics: {},
   }));
   process.exit(1);
 }
-
-const pageArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
-  || path.join(__dirname, '..', 'walkthrough.html');
-const pagePath = path.resolve(pageArg);
 
 const checks = [];
 function check(name, ok, detail) {
@@ -219,7 +229,7 @@ async function runWalkthrough(browser, metrics) {
   );
 
   check(
-    'walkthrough-return-link',
+    'walkthrough-back-link',
     state.return_href === 'index.html' && state.return_target === '' && state.return_text.includes('返回展示页'),
     `href=${state.return_href || 'n/a'}, target=${state.return_target || 'same tab'}, text=${state.return_text || 'n/a'}`,
   );
@@ -565,7 +575,7 @@ async function runLighting(browser, metrics) {
       `${opened.bucket.glb_requests.length} GLB request(s), ${opened.bucket.external_requests.length} external request(s) across 3 switches`,
     );
     check(
-      'walkthrough-lighting-renders',
+      'walkthrough-lighting-visuals',
       samples[samples.length - 1].frames >= samples[0].frames,
       `frames ${samples[0].frames} -> ${samples[samples.length - 1].frames} across preset switches`,
     );
@@ -1064,14 +1074,44 @@ async function main() {
 
 main()
   .then((metrics) => {
-    const ok = checks.length > 0 && checks.every((item) => item.ok);
-    console.log(JSON.stringify({ ok, checks, metrics }));
+    let contract;
+    try {
+      contract = loadWalkContract();
+    } catch (err) {
+      process.stderr.write(`${(err && err.message) || err}\n`);
+      process.exit(1);
+    }
+    const missing = contractRequiredChecks(contract, 'smoke')
+      .filter((name) => !checks.some((item) => item.name === name));
+    if (missing.length) {
+      process.stderr.write(
+        `walkthrough smoke missing required contract checks: ${missing.join(', ')}\n`,
+      );
+      process.exit(1);
+    }
+    const enforce = process.env.WALKTHROUGH_ENFORCE_THRESHOLDS === '1';
+    const advisory = new Set(
+      contract.checks.filter((item) => item.advisory).map((item) => item.name),
+    );
+    const ok = checks.length > 0
+      && checks.every((item) => item.ok || (!enforce && advisory.has(item.name)));
+    console.log(JSON.stringify({
+      page: path.basename(pagePath),
+      ok,
+      checks,
+      thresholds: {},
+      threshold_results: {},
+      metrics,
+    }));
     process.exit(ok ? 0 : 1);
   })
   .catch((err) => {
     console.log(JSON.stringify({
+      page: path.basename(pagePath),
       ok: false,
       checks: [{ name: 'runner', ok: false, detail: String((err && err.message) || err) }],
+      thresholds: {},
+      threshold_results: {},
       metrics: {},
     }));
     process.exit(1);
