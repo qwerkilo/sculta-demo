@@ -35,6 +35,9 @@ const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromiumLaunchArgs } = require('./chromium-launch.js');
+const {
+  loadWalkContract, contractRequiredChecks,
+} = require('./walkthrough-contract.js');
 
 const ROOT = path.join(__dirname, '..');
 const rawArgs = process.argv.slice(2);
@@ -105,13 +108,20 @@ const walkChecks = [];
 function walkCheck(name, ok, detail) {
   walkChecks.push({ name, ok: !!ok, detail: String(detail == null ? '' : detail) });
 }
-// Ticket 05 thresholds: file:// desktop <= 5 s, mobile <= 8 s, interaction >= 30 fps.
-const walkThresholds = {
-  desktop_load_ms: numericOption('max-walk-load-ms', 'WALK_REVIEW_MAX_LOAD_MS', 5000),
-  mobile_load_ms: numericOption('max-walk-mobile-load-ms', 'WALK_REVIEW_MAX_MOBILE_LOAD_MS', 8000),
-  interaction_fps_min: numericOption('min-walk-fps', 'WALK_REVIEW_MIN_FPS', 30),
-  enforce: option('enforce-thresholds', process.env.WALK_REVIEW_ENFORCE_THRESHOLDS || '0') === '1',
-};
+// Shared acceptance contract: which checks the review runner must emit, the
+// recorded thresholds (value + comparator) and the committed screenshot set.
+// Loaded once; a malformed contract aborts before any browser work.
+const walkContract = loadWalkContract();
+const walkThresholds = walkContract.thresholds;
+const walkEnforce = option('enforce-thresholds', process.env.WALK_REVIEW_ENFORCE_THRESHOLDS || '0') === '1';
+const walkAdvisory = new Set(
+  walkContract.checks.filter((item) => item.advisory).map((item) => item.name),
+);
+
+function withinThreshold(spec, value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return false;
+  return spec.comparator === 'min' ? value >= spec.value : value <= spec.value;
+}
 
 const playwrightPath = process.env.PLAYWRIGHT_PATH || '/root/pw/node_modules/playwright';
 let chromium;
@@ -1974,41 +1984,31 @@ async function runWalkthroughReview(browser, shots) {
   // 7. Recorded acceptance thresholds: file:// load and interaction frame rate.
   const desktopPerf = out.desktop ? out.desktop.performance : {};
   const mobilePerf = out.mobile ? out.mobile.performance : {};
-  const thresholdResults = {
-    desktop_load_ms: {
-      value: desktopPerf.load_ms,
-      threshold: walkThresholds.desktop_load_ms,
-      within: typeof desktopPerf.load_ms === 'number' && desktopPerf.load_ms <= walkThresholds.desktop_load_ms,
-    },
-    desktop_walk_ready_ms: {
-      value: desktopPerf.walk_ready_ms,
-      threshold: walkThresholds.desktop_load_ms,
-      within: typeof desktopPerf.walk_ready_ms === 'number' && desktopPerf.walk_ready_ms <= walkThresholds.desktop_load_ms,
-    },
-    mobile_load_ms: {
-      value: mobilePerf.load_ms,
-      threshold: walkThresholds.mobile_load_ms,
-      within: typeof mobilePerf.load_ms === 'number' && mobilePerf.load_ms <= walkThresholds.mobile_load_ms,
-    },
-    mobile_walk_ready_ms: {
-      value: mobilePerf.walk_ready_ms,
-      threshold: walkThresholds.mobile_load_ms,
-      within: typeof mobilePerf.walk_ready_ms === 'number' && mobilePerf.walk_ready_ms <= walkThresholds.mobile_load_ms,
-    },
-    interaction_fps: {
-      value: desktopPerf.interaction_fps,
-      threshold: walkThresholds.interaction_fps_min,
-      within: typeof desktopPerf.interaction_fps === 'number' && desktopPerf.interaction_fps >= walkThresholds.interaction_fps_min,
-    },
+  const metricValues = {
+    desktop_load_ms: desktopPerf.load_ms,
+    desktop_walk_ready_ms: desktopPerf.walk_ready_ms,
+    mobile_load_ms: mobilePerf.load_ms,
+    mobile_walk_ready_ms: mobilePerf.walk_ready_ms,
+    interaction_fps: desktopPerf.interaction_fps,
   };
+  const thresholdResults = {};
+  for (const [key, spec] of Object.entries(walkThresholds)) {
+    const value = Object.prototype.hasOwnProperty.call(metricValues, key) ? metricValues[key] : null;
+    thresholdResults[key] = {
+      value,
+      threshold: spec.value,
+      comparator: spec.comparator,
+      within: withinThreshold(spec, value),
+    };
+  }
   const perfPresent = Object.values(thresholdResults).every((item) => typeof item.value === 'number' && Number.isFinite(item.value));
   const perfWithin = Object.values(thresholdResults).every((item) => item.within);
   walkCheck('walkthrough-performance',
-    perfPresent && (!walkThresholds.enforce || perfWithin),
-    `desktop load=${desktopPerf.load_ms} ms / walk-ready=${desktopPerf.walk_ready_ms} ms (<=${walkThresholds.desktop_load_ms}), `
-      + `mobile load=${mobilePerf.load_ms} ms / walk-ready=${mobilePerf.walk_ready_ms} ms (<=${walkThresholds.mobile_load_ms}), `
-      + `interaction=${desktopPerf.interaction_fps} fps (>=${walkThresholds.interaction_fps_min}); `
-      + `thresholds ${walkThresholds.enforce ? 'enforced' : 'recorded/advisory'}, within=${perfWithin}`);
+    perfPresent && perfWithin,
+    `desktop load=${desktopPerf.load_ms} ms / walk-ready=${desktopPerf.walk_ready_ms} ms (<=${walkThresholds.desktop_load_ms.value}), `
+      + `mobile load=${mobilePerf.load_ms} ms / walk-ready=${mobilePerf.walk_ready_ms} ms (<=${walkThresholds.mobile_load_ms.value}), `
+      + `interaction=${desktopPerf.interaction_fps} fps (>=${walkThresholds.interaction_fps.value}); `
+      + `thresholds ${walkEnforce ? 'enforced' : 'recorded/advisory'}, within=${perfWithin}`);
   out.thresholds = walkThresholds;
   out.threshold_results = thresholdResults;
   out.performance = { desktop: desktopPerf, mobile: mobilePerf };
@@ -2311,8 +2311,19 @@ async function runWalkthroughReview(browser, shots) {
     ok = ok && report.ok;
   }
   if (walkMode || bothMode) {
+    const missing = contractRequiredChecks(walkContract, 'review')
+      .filter((name) => !walkChecks.some((item) => item.name === name));
+    if (missing.length) {
+      process.stderr.write(
+        `walkthrough review missing required contract checks: ${missing.join(', ')}\n`,
+      );
+      process.exit(1);
+    }
     walkReport.screenshots = walkShots;
-    walkReport.ok = walkChecks.length > 0 && walkChecks.every((item) => item.ok);
+    walkReport.thresholds = walkContract.thresholds;
+    walkReport.threshold_results = walkReport.threshold_results || {};
+    walkReport.ok = walkChecks.length > 0
+      && walkChecks.every((item) => item.ok || (!walkEnforce && walkAdvisory.has(item.name)));
     fs.writeFileSync(path.join(outDir, 'walkthrough-report.json'), JSON.stringify(walkReport, null, 2));
     console.log(JSON.stringify({
       ok: walkReport.ok,

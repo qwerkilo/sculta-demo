@@ -80,6 +80,18 @@ Date: 2026-12-16
 - **`?spawn=x,z&yaw=deg` 调试起点**：深链覆盖起点只用于复现检查（如碰撞探针 `?spawn=104,-190&yaw=0`），spec 未枚举该参数；`#walk-reset`/`R` 永远回北门，起点覆盖不影响正常使用。
 - **HUD 多出「回到北门」重置按钮**：HUD 除准星、操作提示、7 个底部热点按钮、光照切换、返回按钮外，还有 `#walk-reset` 重置按钮（`R` 键等价），用于“一键回到北门”（user story 4 的验收项），见 spec 的 HUD 最小清单注释。
 
+## Shared acceptance contract (2026-12-17)
+
+Ticket 05 的两个漫游 runner 原先各自硬编码检查名、阈值与截图清单（`verify-walkthrough.js` 41 项、`browser-review.js` 33 项，`verify.py` 另抄 26 项必需名）。现收口为单一契约：
+
+- **`scripts/walkthrough-contract.json`（v1）**：三个平铺段——`checks[]`（`{name, runners[], required[], advisory?}`，`runners` 声明哪个 runner 可产出，`required` 声明哪个 runner 必须产出，允许额外检查）、`thresholds{}`（每项 `{value, comparator: "max"|"min"}`：桌面加载/就绪 5000 ms、手机加载/就绪 8000 ms、交互 30 fps）、`screenshots[]`（7 张提交的 `walkthrough-*.png`）。
+- **薄加载器**：`scripts/walkthrough-contract.js`（两个 JS runner 共用）与 `verify.py` 的 `load_walk_contract()`；两者都在缺字段/未知 runner/未知 comparator/重名/空截图时立即失败。
+- **写报告前自检**：每个 runner 必须产出契约中 `required` 含自己的检查；缺项把名字写到 stderr 并退出 1，不写报告。任何已产出检查失败都会使 `ok=false`，但 `advisory: true` 的检查（当前只有 `walkthrough-performance`）只记录，除非 runner 的 enforce 标志开启。
+- **统一报告信封**：`page`、`ok`、`checks`、`thresholds`、`threshold_results` 必需；`metrics`、`diagnostics`、`screenshots` 可选。冒烟 runner 不测阈值，写空 `thresholds`/`threshold_results`；复核 runner 写契约阈值与结果。
+- **仅合并同义名**：冒烟 `walkthrough-return-link` → `walkthrough-back-link`、`walkthrough-lighting-renders` → `walkthrough-lighting-visuals`；`-start-position`/`-facing-axis`（冒烟）与 `-start-gate`（复核）仍是不同检查。
+- **`verify.py` 新增 `review.walkthrough-contract`**：校验契约模式、提交报告含全部 26 项复核必需检查且无重名、报告阈值/截图与契约一致、信封键齐全；`review.walkthrough-evidence` 改为读契约，删除重复常量。验收总数 217 → **218**。
+- 同一变更内重新生成 `docs/browser-evidence/walkthrough-report.json` 与 7 张截图；不做双形状兼容。
+
 ## Open threads
 
 - 三套光照的具体太阳角度、色温与强度未定；属于实现参数，按 Jolteon 参考图调。

@@ -1,0 +1,533 @@
+{
+  "version": 1,
+  "checks": [
+    {
+      "name": "walkthrough-entry",
+      "runners": [
+        "review"
+      ],
+      "required": [
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-load",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-webgl-ready",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-eye-height",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-start-position",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-start-gate",
+      "runners": [
+        "review"
+      ],
+      "required": [
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-facing-axis",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-glb-request",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-no-external-requests",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-no-failed-requests",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-no-page-errors",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-no-console-errors",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-back-link",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-disclaimer",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-lighting-button",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-collision-manifest",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-keyboard-forward",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-keyboard-strafe",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-mouse-look",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-reset-north-gate",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-collision-blocks",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-mobile-joystick",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-mobile-look",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-mobile-offline",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-lighting-cycle",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-lighting-distinct",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-lighting-no-reload",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-lighting-visuals",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-lighting-key",
+      "runners": [
+        "review"
+      ],
+      "required": []
+    },
+    {
+      "name": "walkthrough-hud-crosshair",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-hud-hint",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-hud-hotspots",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-hud-panel-each",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-hud-keyboard-panel",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-hud-keyboard-lighting",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-hud-return",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-hud-no-extras",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-context-loss-notice",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-hud-offline",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-hud-mobile",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-reduced-motion",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-reduced-motion-no-errors",
+      "runners": [
+        "smoke"
+      ],
+      "required": [
+        "smoke"
+      ]
+    },
+    {
+      "name": "walkthrough-fallback-message",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-fallback-no-page-errors",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-hud",
+      "runners": [
+        "review"
+      ],
+      "required": [
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-hotspots",
+      "runners": [
+        "review"
+      ],
+      "required": [
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-keyboard-controls",
+      "runners": [
+        "review"
+      ],
+      "required": [
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-render-nonblank",
+      "runners": [
+        "review"
+      ],
+      "required": []
+    },
+    {
+      "name": "walkthrough-performance",
+      "runners": [
+        "review"
+      ],
+      "required": [
+        "review"
+      ],
+      "advisory": true
+    },
+    {
+      "name": "walkthrough-diagnostics",
+      "runners": [
+        "review"
+      ],
+      "required": [
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-exception",
+      "runners": [
+        "review"
+      ],
+      "required": []
+    }
+  ],
+  "thresholds": {
+    "desktop_load_ms": {
+      "value": 5000,
+      "comparator": "max"
+    },
+    "desktop_walk_ready_ms": {
+      "value": 5000,
+      "comparator": "max"
+    },
+    "mobile_load_ms": {
+      "value": 8000,
+      "comparator": "max"
+    },
+    "mobile_walk_ready_ms": {
+      "value": 8000,
+      "comparator": "max"
+    },
+    "interaction_fps": {
+      "value": 30,
+      "comparator": "min"
+    }
+  },
+  "screenshots": [
+    "walkthrough-desktop-day.png",
+    "walkthrough-desktop-dusk.png",
+    "walkthrough-desktop-night.png",
+    "walkthrough-desktop-panel.png",
+    "walkthrough-desktop-collision.png",
+    "walkthrough-mobile-390x844.png",
+    "walkthrough-fallback-no-webgl.png"
+  ]
+}
