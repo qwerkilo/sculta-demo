@@ -6,6 +6,11 @@
  * and the accessibility, keyboard, lightbox, touch, reduced-motion, timing and
  * diagnostics checks. Returns the report, its check list and the stdout
  * payload; the CLI owns report.json, stdout printing and the exit code.
+ *
+ * Before returning, the check list is compared with `scripts/showcase-contract.json`
+ * (48 required checks): a missing name is printed to stderr and reported as
+ * `contractMissing`, so the CLI refuses to write a report that dropped a check.
+ * Extra checks stay allowed and advisory thresholds only fail when enforced.
  */
 
 const fs = require('fs');
@@ -15,6 +20,9 @@ const {
   ROOT, reportPath, openPage, runtimeSnapshot, waitUntilIdle, measureIdle,
   collectLoadTiming, canvasPoints, findCanvasDragPoint, touchGesture, cameraMetrics,
 } = require('./browser-review-harness.js');
+const {
+  loadShowcaseContract, missingRequiredChecks: missingShowcaseChecks,
+} = require('./showcase-contract.js');
 
 async function runShowcase(browser, { pagePath, outDir, meta, thresholds }) {
   const assetsDir = path.join(ROOT, 'assets', 'signs');
@@ -1174,9 +1182,20 @@ async function runShowcase(browser, { pagePath, outDir, meta, thresholds }) {
   }
   report.screenshots = shots;
   report.ok = checks.length > 0 && checks.every((item) => item.ok);
+  // Contract self-check: every check the shared contract requires must have
+  // been emitted.  Missing names go to stderr so the CLI can refuse to write a
+  // report that silently dropped a check; extra checks stay allowed.
+  const contract = loadShowcaseContract();
+  const contractMissing = missingShowcaseChecks(contract, checks.map((item) => item.name));
+  if (contractMissing.length) {
+    process.stderr.write(
+      `showcase review missing required contract checks: ${contractMissing.join(', ')}\n`,
+    );
+  }
   return {
     report,
     checks,
+    contractMissing,
     stdout: {
       ok: report.ok,
       page: report.page,

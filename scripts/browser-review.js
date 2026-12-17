@@ -12,9 +12,14 @@
  *
  * Usage:
  *   PLAYWRIGHT_PATH=... node scripts/browser-review.js \
- *     [gzwpc-showcase.html] [--shots=DIR] [--meta=scripts/showcase-meta.json]
+ *     [gzwpc-showcase.html] [--shots=DIR] [--meta=scripts/showcase-meta.json] \
+ *     [--max-load-ms=N] [--enforce-thresholds=1]
  *   PLAYWRIGHT_PATH=... node scripts/browser-review.js --walkthrough[=walkthrough.html] [--shots=DIR]
  *   PLAYWRIGHT_PATH=... node scripts/browser-review.js --both [--shots=DIR]
+ *
+ * Showcase thresholds default to `scripts/showcase-contract.json` and still
+ * accept CLI/env overrides; the showcase runner self-checks the contract before
+ * this CLI writes report.json (missing checks → stderr + exit 1, no report).
  *
  * `--walkthrough` (bare or `--walkthrough=<path>`) reviews the walkthrough page
  * instead of the showcase: the same real-browser harness (D3D11/ANGLE on
@@ -39,6 +44,7 @@ const fs = require('fs');
 const path = require('path');
 const { chromiumLaunchArgs } = require('./chromium-launch.js');
 const { loadWalkContract, missingRequiredChecks } = require('./walkthrough-contract.js');
+const { loadShowcaseContract, missingRequiredChecks: missingShowcaseChecks } = require('./showcase-contract.js');
 const { ROOT, loadChromium } = require('./browser-review-harness.js');
 const { runShowcase } = require('./browser-review-showcase.js');
 const { runWalkthrough } = require('./browser-review-walkthrough.js');
@@ -67,6 +73,11 @@ function parseArgs(rawArgs, env = process.env) {
   );
   const outDir = path.resolve(option('shots', path.join(ROOT, '.verify', 'browser')));
   const metaPath = path.resolve(option('meta', path.join(__dirname, 'showcase-meta.json')));
+  // Threshold defaults come from the shared showcase contract; CLI/env still
+  // override them.  They are advisory because headless GPU timings vary; pass
+  // --enforce-thresholds=1 (or SHOWCASE_REVIEW_ENFORCE_THRESHOLDS=1) to fail.
+  const showcaseContract = loadShowcaseContract();
+  const contractThreshold = (key) => showcaseContract.thresholds[key].value;
   return {
     pagePath,
     outDir,
@@ -78,13 +89,12 @@ function parseArgs(rawArgs, env = process.env) {
     ),
     playwrightPath: env.PLAYWRIGHT_PATH || '/root/pw/node_modules/playwright',
     // Thresholds are recorded in report.json and configurable via CLI/env.
-    // They are advisory by default because headless GPU timings vary; pass
-    // --enforce-thresholds=1 (or SHOWCASE_REVIEW_ENFORCE_THRESHOLDS=1) to fail.
+    // The contract supplies the defaults; enforcement stays opt-in.
     thresholds: {
-      load_ms: numericOption('max-load-ms', 'SHOWCASE_REVIEW_MAX_LOAD_MS', 5000),
-      viewer_ready_ms: numericOption('max-viewer-ready-ms', 'SHOWCASE_REVIEW_MAX_READY_MS', 10000),
-      idle_fps_max: numericOption('max-idle-fps', 'SHOWCASE_REVIEW_MAX_IDLE_FPS', 0.5),
-      interaction_fps_min: numericOption('min-interaction-fps', 'SHOWCASE_REVIEW_MIN_INTERACTION_FPS', 30),
+      load_ms: numericOption('max-load-ms', 'SHOWCASE_REVIEW_MAX_LOAD_MS', contractThreshold('load_ms')),
+      viewer_ready_ms: numericOption('max-viewer-ready-ms', 'SHOWCASE_REVIEW_MAX_READY_MS', contractThreshold('viewer_ready_ms')),
+      idle_fps_max: numericOption('max-idle-fps', 'SHOWCASE_REVIEW_MAX_IDLE_FPS', contractThreshold('idle_fps_max')),
+      interaction_fps_min: numericOption('min-interaction-fps', 'SHOWCASE_REVIEW_MIN_INTERACTION_FPS', contractThreshold('interaction_fps_min')),
       enforce: option('enforce-thresholds', env.SHOWCASE_REVIEW_ENFORCE_THRESHOLDS || '0') === '1',
     },
     walkEnforce: option('enforce-thresholds', env.WALK_REVIEW_ENFORCE_THRESHOLDS || '0') === '1',
@@ -147,6 +157,10 @@ async function main() {
         meta,
         thresholds: opts.thresholds,
       });
+      if (showcase.contractMissing.length) {
+        fs.rmSync(path.join(outDir, 'report.json'), { force: true });
+        process.exit(1);
+      }
       fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(showcase.report, null, 2));
       printJson(showcase.stdout);
       ok = ok && showcase.report.ok;

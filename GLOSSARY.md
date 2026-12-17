@@ -87,3 +87,7 @@ _Avoid_: 碰撞网格、碰撞数据、BVH
 **漫游验收契约**（walkthrough contract）:
 `scripts/walkthrough-contract.json`（v1）是漫游页两个自动化验收 runner（`verify-walkthrough.js` 冒烟与 `browser-review.js` 复核）的共享契约：`checks[]` 声明每个检查由哪些 runner 产出、哪些 runner 必须产出（`required`），`thresholds{}` 记录加载/帧率阈值与 `max`/`min` 比较方向，`screenshots[]` 列出提交的截图。两个 runner 写报告前按契约自检，缺项即列出并退出 1；`advisory` 检查只记录、不使报告失败（除非显式 enforce）。
 _Avoid_: 检查清单、阈值表、检查白名单
+
+**展示页验收契约**（showcase contract）:
+`scripts/showcase-contract.json`（v1）是展示页真实浏览器复核的共享契约：`checks[]` 列出 `browser-review-showcase.js` 必须产出的 48 项检查，每项的 `groups` 标出 `verify.py` 六个 seam（`runtime`、`reduced-motion`、`a11y-semantics`、`lightbox-focus`、`metrics`、`a11y-coverage`）各自复检的子集，一项可属多组；`thresholds{}` 记录加载/帧率阈值（默认全部 advisory，CLI/env 可覆盖，`--enforce-thresholds` 才使超限失败）；`screenshots[]` 列出 10 张提交截图。runner 写 `report.json` 前按契约自检，缺项即列出并退出 1；`verify.py` 的 `review.showcase-contract` 校验契约模式、提交报告含全部 48 项且阈值/截图与契约一致。
+_Avoid_: 检查清单、阈值表、检查白名单
