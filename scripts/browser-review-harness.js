@@ -6,6 +6,10 @@
  * the runtime rAF probe, idle and load timing measurement, canvas/touch
  * helpers, screenshot capture and path/URL normalisation.
  *
+ * The headless walkthrough smoke (`verify-walkthrough.js`) imports the same
+ * `createBucket`, `attachDiagnostics` and `openPage` helpers, so both runners
+ * open pages, install the runtime probe and count requests the same way.
+ *
  * It deliberately knows nothing about check names, report shapes or
  * thresholds: those stay with the scenario modules
  * (`browser-review-showcase.js`, `browser-review-walkthrough.js`) and the CLI
@@ -57,8 +61,15 @@ function localUrl(rawUrl) {
   }
 }
 
-function createBucket() {
-  return { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
+/**
+ * A diagnostics bucket. The base arrays cover errors and network; `extraKeys`
+ * adds empty arrays for scenario-specific request counters (the walkthrough
+ * smoke counts the baked GLB and the collision manifest).
+ */
+function createBucket(extraKeys = []) {
+  const bucket = { page_errors: [], console_errors: [], external_requests: [], failed_requests: [] };
+  for (const key of extraKeys) bucket[key] = [];
+  return bucket;
 }
 
 /**
