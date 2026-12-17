@@ -38,6 +38,26 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from glb_json import GlbFormatError, read_glb, read_glb_json
+from acceptance_contracts import (
+    SHOWCASE_CONTRACT,
+    WALK_CONTRACT,
+    ShowcaseContractError,
+    WalkContractError,
+    absolute_path_problems,
+    contract_checks,
+    contract_group,
+    contract_required_checks,
+    contract_screenshots,
+    contract_thresholds,
+    duplicate_check_problems,
+    is_number,
+    load_showcase_contract,
+    load_walk_contract,
+    report_check_problems,
+    required_meta_int,
+    showcase_contract_for_seams,
+    zero_times,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 VERIFY = ROOT / ".verify"
@@ -76,22 +96,10 @@ COLLISION_DETAIL_NAMES = re.compile(
 BROWSER_EVIDENCE = ROOT / "docs" / "browser-evidence"
 BROWSER_REPORT = BROWSER_EVIDENCE / "report.json"
 WALK_BROWSER_REPORT = BROWSER_EVIDENCE / "walkthrough-report.json"
-# Single source for which checks each walkthrough runner must emit, the recorded
-# performance thresholds and the committed screenshot set.  Both JS runners and
-# verify.py load it; never duplicate these lists here.
-WALK_CONTRACT = ROOT / "scripts" / "walkthrough-contract.json"
-WALK_CONTRACT_RUNNERS = ("smoke", "review")
-WALK_CONTRACT_COMPARATORS = ("max", "min")
-# Single source for the 48 showcase review checks, the per-seam subsets the
-# accessibility/review guards re-check, the recorded thresholds and the
-# committed screenshot set.  The JS loader and the runner read the same file;
-# never duplicate these lists here.
-SHOWCASE_CONTRACT = ROOT / "scripts" / "showcase-contract.json"
-SHOWCASE_CONTRACT_GROUPS = (
-    "runtime", "reduced-motion", "a11y-semantics", "lightbox-focus", "metrics", "a11y-coverage",
-)
-SHOWCASE_CONTRACT_COMPARATORS = ("max", "min")
-SHOWCASE_CONTRACT_THRESHOLDS = ("load_ms", "viewer_ready_ms", "idle_fps_max", "interaction_fps_min")
+# The walkthrough/showcase contracts and the portable-report predicates live in
+# scripts/acceptance_contracts.py (unit-tested by test_acceptance_contracts.py).
+# Both JS runners and verify.py load the same JSON contracts; never duplicate
+# those lists here.
 GALLERY_DIR = ROOT / "assets" / "gallery"
 GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
@@ -4362,37 +4370,6 @@ def load_browser_report(report: Report, check_name: str) -> dict | None:
     )
 
 
-def report_check_problems(data: dict, names: tuple[str, ...]) -> list[str]:
-    checks = data.get("checks")
-    by_name = {
-        item.get("name"): item
-        for item in checks
-        if isinstance(item, dict) and isinstance(item.get("name"), str)
-    } if isinstance(checks, list) else {}
-    problems = []
-    for name in names:
-        item = by_name.get(name)
-        if item is None:
-            problems.append(f"missing browser check {name}")
-        elif not item.get("ok"):
-            problems.append(f"browser check {name} failed ({str(item.get('detail') or '')[:120]})")
-    return problems
-
-
-def is_number(value: object) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
-
-
-def required_meta_int(
-    meta: dict, key: str, label: str, problems: list[str],
-) -> int | None:
-    value = meta.get(key)
-    if not isinstance(value, int) or isinstance(value, bool):
-        problems.append(f"{label} missing integer '{key}'")
-        return None
-    return value
-
-
 def check_viewer_runtime_evidence(report: Report, contract: dict | None) -> None:
     """Ticket 03/04: report evidence for on-demand rendering, static shadows, recovery and presets."""
     name = "runtime.viewer-evidence"
@@ -4475,15 +4452,6 @@ def _reduced_motion_css_block(template: str) -> str:
             if depth == 0:
                 return template[start:index + 1]
     return template[start:]
-
-
-def zero_times(value: object) -> bool:
-    parts = str(value or "").split(",")
-    for part in parts:
-        match = re.fullmatch(r"\s*([0-9]*\.?[0-9]+)(m?s)\s*", part)
-        if not match or float(match.group(1)) != 0:
-            return False
-    return bool(parts)
 
 
 def check_accessibility_reduced_motion(report: Report, contract: dict | None) -> None:
@@ -4855,8 +4823,7 @@ def check_review_evidence(report: Report, contract: dict | None) -> None:
             names.append(item["name"])
             if item["ok"] is not True:
                 problems.append(f"failed check {item['name']}")
-        if len(names) != len(set(names)):
-            problems.append("duplicate check names")
+        problems.extend(duplicate_check_problems(names))
         missing = sorted(set(required) - set(names))
         if missing:
             problems.append("missing contract-required checks " + ", ".join(missing))
@@ -4868,22 +4835,7 @@ def check_review_evidence(report: Report, contract: dict | None) -> None:
     if (not isinstance(out_rel, str) or not out_rel or Path(out_rel).is_absolute()
             or "\\" in out_rel or (ROOT / out_rel).resolve() != BROWSER_EVIDENCE.resolve()):
         problems.append(f"unstable outDir path {out_rel!r}")
-    def strings(value: object):
-        if isinstance(value, str):
-            yield value
-        elif isinstance(value, dict):
-            for key, item in value.items():
-                yield from strings(key)
-                yield from strings(item)
-        elif isinstance(value, list):
-            for item in value:
-                yield from strings(item)
-
-    absolute_path = re.compile(
-        r"(?:^|[\s\"(=])[A-Za-z]:[\\/]|file:/{2,3}[A-Za-z]:[\\/]|(?:^|[\s\"(=])/(?:tmp|home|Users|root)/"
-    )
-    if any(absolute_path.search(text) for text in strings(data)):
-        problems.append("absolute path in report")
+    problems.extend(absolute_path_problems(data))
     diagnostics = data.get("diagnostics")
     if not isinstance(diagnostics, dict) or not diagnostics:
         problems.append("diagnostics missing")
@@ -4927,122 +4879,6 @@ def check_review_evidence(report: Report, contract: dict | None) -> None:
     )
 
 
-class ShowcaseContractError(ValueError):
-    """The shared showcase contract is missing or malformed."""
-
-
-def _showcase_contract_fail(message: str) -> None:
-    raise ShowcaseContractError(f"showcase contract: {message}")
-
-
-def validate_showcase_contract(contract: object) -> dict:
-    """Fail fast on a malformed contract; return it unchanged when valid."""
-    if not isinstance(contract, dict):
-        _showcase_contract_fail("top level must be an object")
-    if contract.get("version") != 1:
-        _showcase_contract_fail("version must be 1")
-    checks = contract.get("checks")
-    if not isinstance(checks, list) or not checks:
-        _showcase_contract_fail("checks must be a non-empty list")
-    names: list[str] = []
-    for index, item in enumerate(checks):
-        if not isinstance(item, dict):
-            _showcase_contract_fail(f"checks[{index}] must be an object")
-        name = item.get("name")
-        if not isinstance(name, str) or not name.strip():
-            _showcase_contract_fail(f"checks[{index}].name must be a non-empty string")
-        if name in names:
-            _showcase_contract_fail(f"duplicate check name {name}")
-        names.append(name)
-        groups = item.get("groups")
-        if not isinstance(groups, list):
-            _showcase_contract_fail(f"check {name}: groups must be a list")
-        for group in groups:
-            if group not in SHOWCASE_CONTRACT_GROUPS:
-                _showcase_contract_fail(f"check {name}: unknown group {group!r}")
-    thresholds = contract.get("thresholds")
-    if not isinstance(thresholds, dict) or not thresholds:
-        _showcase_contract_fail("thresholds must be a non-empty object")
-    for key, threshold in thresholds.items():
-        if not isinstance(threshold, dict):
-            _showcase_contract_fail(f"threshold {key} must be an object")
-        if not is_number(threshold.get("value")):
-            _showcase_contract_fail(f"threshold {key}: value must be a finite number")
-        comparator = threshold.get("comparator")
-        if comparator not in SHOWCASE_CONTRACT_COMPARATORS:
-            _showcase_contract_fail(
-                f"threshold {key}: comparator must be max or min (got {comparator!r})"
-            )
-        if "advisory" in threshold and not isinstance(threshold["advisory"], bool):
-            _showcase_contract_fail(f"threshold {key}: advisory must be a boolean")
-    for key in SHOWCASE_CONTRACT_THRESHOLDS:
-        if key not in thresholds:
-            _showcase_contract_fail(f"thresholds must record {key}")
-    screenshots = contract.get("screenshots")
-    if not isinstance(screenshots, list) or not screenshots:
-        _showcase_contract_fail("screenshots must be a non-empty list")
-    if len(set(screenshots)) != len(screenshots):
-        _showcase_contract_fail("screenshots must be unique")
-    for shot in screenshots:
-        if not isinstance(shot, str) or not shot.strip():
-            _showcase_contract_fail("screenshots must be non-empty strings")
-    return contract
-
-
-def load_showcase_contract(path: Path | None = None) -> dict:
-    target = path or SHOWCASE_CONTRACT
-    try:
-        raw = target.read_text(encoding="utf-8")
-    except OSError as exc:
-        raise ShowcaseContractError(f"showcase contract unreadable: {exc}") from exc
-    try:
-        data = json.loads(raw)
-    except ValueError as exc:
-        raise ShowcaseContractError(f"showcase contract invalid JSON: {exc}") from exc
-    return validate_showcase_contract(data)
-
-
-def showcase_contract_for_seams() -> dict | None:
-    """Load the contract for a seam that is not the schema guard itself.
-
-    A malformed contract must never crash a seam: the `review.showcase-contract`
-    guard reports the schema error, and the seams then simply add no
-    contract-derived names.
-    """
-    try:
-        return load_showcase_contract()
-    except ShowcaseContractError:
-        return None
-
-
-def contract_checks(contract: dict | None) -> tuple[str, ...]:
-    """Every check the contract requires the showcase review to emit."""
-    if not contract:
-        return ()
-    return tuple(item["name"] for item in contract["checks"])
-
-
-def contract_group(contract: dict | None, group: str) -> tuple[str, ...]:
-    """One contract subset, in contract order, for a single verify.py seam."""
-    if group not in SHOWCASE_CONTRACT_GROUPS:
-        raise ShowcaseContractError(f"showcase contract: unknown group {group!r}")
-    if not contract:
-        return ()
-    return tuple(item["name"] for item in contract["checks"] if group in item["groups"])
-
-
-def contract_screenshots(contract: dict | None) -> tuple[str, ...]:
-    if not contract:
-        return ()
-    return tuple(contract["screenshots"])
-
-
-def contract_thresholds(contract: dict | None) -> dict[str, float]:
-    if not contract:
-        return {}
-    return {key: item["value"] for key, item in contract["thresholds"].items()}
-
-
 def check_showcase_contract(report: Report) -> dict | None:
     """The shared contract guards the showcase runner and the committed report."""
     name = "review.showcase-contract"
@@ -5076,8 +4912,7 @@ def check_showcase_contract(report: Report) -> dict | None:
             item["name"] for item in checks
             if isinstance(item, dict) and isinstance(item.get("name"), str)
         ]
-        if len(names) != len(set(names)):
-            problems.append("duplicate check names")
+        problems.extend(duplicate_check_problems(names))
         missing = sorted(set(required) - set(names))
         if missing:
             problems.append("missing contract-required checks: " + ", ".join(missing))
@@ -5101,100 +4936,6 @@ def check_showcase_contract(report: Report) -> dict | None:
         f"committed report has {len(checks) if isinstance(checks, list) else 0} checks",
     )
     return contract
-
-
-class WalkContractError(ValueError):
-    """The shared walkthrough contract is missing or malformed."""
-
-
-def _contract_fail(message: str) -> None:
-    raise WalkContractError(f"walkthrough contract: {message}")
-
-
-def validate_walk_contract(contract: object) -> dict:
-    """Fail fast on a malformed contract; return it unchanged when valid."""
-    if not isinstance(contract, dict):
-        _contract_fail("top level must be an object")
-    if contract.get("version") != 1:
-        _contract_fail("version must be 1")
-    checks = contract.get("checks")
-    if not isinstance(checks, list) or not checks:
-        _contract_fail("checks must be a non-empty list")
-    names: list[str] = []
-    for index, item in enumerate(checks):
-        if not isinstance(item, dict):
-            _contract_fail(f"checks[{index}] must be an object")
-        name = item.get("name")
-        if not isinstance(name, str) or not name.strip():
-            _contract_fail(f"checks[{index}].name must be a non-empty string")
-        if name in names:
-            _contract_fail(f"duplicate check name {name}")
-        names.append(name)
-        runners = item.get("runners")
-        if not isinstance(runners, list) or not runners:
-            _contract_fail(f"check {name}: runners must be a non-empty list")
-        for runner in runners:
-            if runner not in WALK_CONTRACT_RUNNERS:
-                _contract_fail(f"check {name}: unknown runner {runner!r}")
-        required = item.get("required")
-        if not isinstance(required, list):
-            _contract_fail(f"check {name}: required must be a list")
-        for runner in required:
-            if runner not in WALK_CONTRACT_RUNNERS:
-                _contract_fail(f"check {name}: unknown required runner {runner!r}")
-            if runner not in runners:
-                _contract_fail(f"check {name}: required runner {runner} is not listed in runners")
-        if "advisory" in item and not isinstance(item["advisory"], bool):
-            _contract_fail(f"check {name}: advisory must be a boolean")
-    thresholds = contract.get("thresholds")
-    if not isinstance(thresholds, dict) or not thresholds:
-        _contract_fail("thresholds must be a non-empty object")
-    for key, threshold in thresholds.items():
-        if not isinstance(threshold, dict):
-            _contract_fail(f"threshold {key} must be an object")
-        if not is_number(threshold.get("value")):
-            _contract_fail(f"threshold {key}: value must be a finite number")
-        comparator = threshold.get("comparator")
-        if comparator not in WALK_CONTRACT_COMPARATORS:
-            _contract_fail(f"threshold {key}: comparator must be max or min (got {comparator!r})")
-        if "advisory" in threshold and not isinstance(threshold["advisory"], bool):
-            _contract_fail(f"threshold {key}: advisory must be a boolean")
-    screenshots = contract.get("screenshots")
-    if not isinstance(screenshots, list) or not screenshots:
-        _contract_fail("screenshots must be a non-empty list")
-    for shot in screenshots:
-        if not isinstance(shot, str) or not shot.strip():
-            _contract_fail("screenshots must be non-empty strings")
-    return contract
-
-
-def load_walk_contract(path: Path | None = None) -> dict:
-    target = path or WALK_CONTRACT
-    try:
-        raw = target.read_text(encoding="utf-8")
-    except OSError as exc:
-        raise WalkContractError(f"walkthrough contract unreadable: {exc}") from exc
-    try:
-        data = json.loads(raw)
-    except ValueError as exc:
-        raise WalkContractError(f"walkthrough contract invalid JSON: {exc}") from exc
-    return validate_walk_contract(data)
-
-
-def contract_required_checks(contract: dict, runner: str) -> list[str]:
-    return [item["name"] for item in contract["checks"] if runner in item["required"]]
-
-
-def _report_strings(value: object):
-    if isinstance(value, str):
-        yield value
-    elif isinstance(value, dict):
-        for key, item in value.items():
-            yield from _report_strings(key)
-            yield from _report_strings(item)
-    elif isinstance(value, list):
-        for item in value:
-            yield from _report_strings(item)
 
 
 def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> None:
@@ -5235,8 +4976,7 @@ def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> 
             names.append(item["name"])
             if item["ok"] is not True and item["name"] not in advisory:
                 problems.append(f"failed check {item['name']}")
-        if len(names) != len(set(names)):
-            problems.append("duplicate check names")
+        problems.extend(duplicate_check_problems(names))
         emitted = set(names)
         for check_name in contract_required_checks(contract, "review"):
             if check_name not in emitted:
@@ -5249,11 +4989,7 @@ def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> 
         problems.append(f"unstable outDir path {out_rel!r}")
 
     # Real-browser evidence must stay machine-independent.
-    absolute_path = re.compile(
-        r"(?:^|[\s\"(=])[A-Za-z]:[\\/]|file:/{2,3}[A-Za-z]:[\\/]|(?:^|[\s\"(=])/(?:tmp|home|Users|root)/"
-    )
-    if any(absolute_path.search(text) for text in _report_strings(data)):
-        problems.append("absolute path in report")
+    problems.extend(absolute_path_problems(data))
 
     # Every context must be clean; the no-WebGL page logs its own failure with
     # console.error, so only its page/external/failed counters must be zero.
@@ -5370,8 +5106,7 @@ def check_walkthrough_contract(report: Report) -> dict | None:
             item["name"] for item in checks
             if isinstance(item, dict) and isinstance(item.get("name"), str)
         ]
-        if len(names) != len(set(names)):
-            problems.append("duplicate check names")
+        problems.extend(duplicate_check_problems(names))
         missing = sorted(set(required) - set(names))
         if missing:
             problems.append("missing contract-required review checks: " + ", ".join(missing))

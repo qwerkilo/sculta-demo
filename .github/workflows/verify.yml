@@ -40,6 +40,8 @@ jobs:
         run: npm run check:viewer
       - name: Review harness unit guards
         run: npm test
+      - name: Python acceptance-contract unit tests
+        run: python3 -m unittest discover -s scripts -p "test_*.py"
       - name: Playwright npm package
         run: |
           mkdir -p "$RUNNER_TEMP/pw"
