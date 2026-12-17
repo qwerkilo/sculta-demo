@@ -36,7 +36,7 @@ Date: 2026-12-17
 
 ## Verification plan
 
-- `python scripts/verify.py`（217 项，含 `review.walkthrough-contract`）PASS。
+- `python scripts/verify.py`（含 `review.walkthrough-contract`）PASS。
 - `node scripts/verify-walkthrough.js walkthrough.html` 41 项；`node scripts/browser-review.js --both` 展示页 48 + 漫游页 33 项。
 - 红/绿证据：runner 漏必需检查 → stderr 列名并退出 1；`verify.py` 拒绝缺必需检查的报告；未知 comparator 被两个加载器拒绝。
 - `python scripts/rebuild.py --check` MATCH；`python scripts/check-eol.py` OK。

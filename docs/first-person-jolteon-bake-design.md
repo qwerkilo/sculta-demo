@@ -43,7 +43,7 @@ Date: 2026-12-16
 - 运行时只有整体 `Box3`；GLB 节点/网格名称保留，但没有逐节点碰撞数据。
 - `scripts/showcase-meta.json`：644 个命名部件、1665 个实例、GLB 5540 KB、压缩 2770 KB、页面 6.14 MiB、13 张位图、313 个 UV primitive、7 热点、5 图集。viewer bundle 661,067 B。
 - Jolteon 可出 realtime/fast/pt 渲染与 PNG/EXR/contact sheet；没有 lightmap、UV 或贴图写入。Hullyeah 有 `bake_maps`，可出 AO/ORM/albedo；没有证据会写回 GLB。`texture-glb.py` 目前只写 `baseColorTexture`。
-- 展示页约束：离线单文件、0 外部请求、10 MiB 上限、217 项 verify、48 项展示页 browser review + 33 项漫游页 browser review、`rebuild.py --check` 字节一致；手工改产物禁止。
+- 展示页约束：离线单文件、0 外部请求、10 MiB 上限、verify 项数见 `docs/current-state.md`、48 项展示页 browser review + 33 项漫游页 browser review、`rebuild.py --check` 字节一致；手工改产物禁止。
 
 ## Risks
 
@@ -67,7 +67,7 @@ Date: 2026-12-16
 - 入口：`index.html` / 展示页页首「进入第一人称漫游」同标签进入；漫游页「返回展示页」同标签回到 `index.html`。
 - 共享与独立资产：两页共用 `assets/campus-viewer.bundle.js`（673435 B，sha256 `18ae3c96…`）；展示页仍用 `gzwpc.compressed.glb`（2770 KB，未改），漫游页用 `gzwpc-walk.compressed.glb`（5129 KB，同几何 + box-UV 烘焙 AO/ORM）+ `walkthrough-collision.json`（253 AABB）。烘焙贴图与清单在 `assets/bake/`（sha256 清单 + Jolteon 三套参考图），手工产物不进入 `rebuild.py` 自动重建，由哈希校验覆盖。
 - 三套光照：day/dusk/night 只换灯光参数与曝光（1.00/1.08/1.18，主光 2.65/2.10/0.95），不重载 GLB。
-- 验收结果（Windows + Chromium 148 ANGLE/D3D11，`file://`）：`verify.py` **217 项 PASS**；`rebuild.py --check` **MATCH**（含 `walkthrough.html`、碰撞清单、baked GLB、展示页与首页逐字节一致）；`verify-walkthrough.js` 41 项通过；`browser-review.js` 展示页 48 项 + 漫游页 33 项通过（证据 `docs/browser-evidence/`）；`npm run check:viewer` MATCH。
+- 验收结果（Windows + Chromium 148 ANGLE/D3D11，`file://`）：`verify.py` **PASS**；`rebuild.py --check` **MATCH**（含 `walkthrough.html`、碰撞清单、baked GLB、展示页与首页逐字节一致）；`verify-walkthrough.js` 41 项通过；`browser-review.js` 展示页 48 项 + 漫游页 33 项通过（证据 `docs/browser-evidence/`）；`npm run check:viewer` MATCH。
 - 加载与帧率：桌面 load 139 ms / 就绪 621 ms（≤5 s），手机 load 118 ms / 就绪 374 ms（≤8 s），键盘步行 50.58 fps（≥30）；阈值与实测写入 `walkthrough-report.json`，人工视觉/fps 判断仍属 ticket 08 的真机门禁。
 
 ## Accepted deviations (2026-12-16)
@@ -89,7 +89,7 @@ Ticket 05 的两个漫游 runner 原先各自硬编码检查名、阈值与截�
 - **写报告前自检**：每个 runner 必须产出契约中 `required` 含自己的检查；缺项把名字写到 stderr 并退出 1，不写报告。任何已产出检查失败都会使 `ok=false`，但 `advisory: true` 的检查（当前只有 `walkthrough-performance`）只记录，除非 runner 的 enforce 标志开启。
 - **统一报告信封**：`page`、`ok`、`checks`、`thresholds`、`threshold_results` 必需；`metrics`、`diagnostics`、`screenshots` 可选。冒烟 runner 不测阈值，写空 `thresholds`/`threshold_results`；复核 runner 写契约阈值与结果。
 - **仅合并同义名**：冒烟 `walkthrough-return-link` → `walkthrough-back-link`、`walkthrough-lighting-renders` → `walkthrough-lighting-visuals`；`-start-position`/`-facing-axis`（冒烟）与 `-start-gate`（复核）仍是不同检查。
-- **`verify.py` 新增 `review.walkthrough-contract`**：校验契约模式、提交报告含全部 26 项复核必需检查且无重名、报告阈值/截图与契约一致、信封键齐全；`review.walkthrough-evidence` 改为读契约，删除重复常量。验收总数 217（契约新增 +1、运行时去重 -1）。
+- **`verify.py` 新增 `review.walkthrough-contract`**：校验契约模式、提交报告含全部 26 项复核必需检查且无重名、报告阈值/截图与契约一致、信封键齐全；`review.walkthrough-evidence` 改为读契约，删除重复常量；验收总数见 `docs/current-state.md`。
 - 同一变更内重新生成 `docs/browser-evidence/walkthrough-report.json` 与 7 张截图；不做双形状兼容。
 
 ## Open threads
