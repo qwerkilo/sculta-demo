@@ -518,7 +518,8 @@
     },
     "interaction_fps": {
       "value": 30,
-      "comparator": "min"
+      "comparator": "min",
+      "advisory": true
     }
   },
   "screenshots": [

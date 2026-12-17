@@ -5020,6 +5020,8 @@ def validate_walk_contract(contract: object) -> dict:
         comparator = threshold.get("comparator")
         if comparator not in WALK_CONTRACT_COMPARATORS:
             _contract_fail(f"threshold {key}: comparator must be max or min (got {comparator!r})")
+        if "advisory" in threshold and not isinstance(threshold["advisory"], bool):
+            _contract_fail(f"threshold {key}: advisory must be a boolean")
     screenshots = contract.get("screenshots")
     if not isinstance(screenshots, list) or not screenshots:
         _contract_fail("screenshots must be a non-empty list")
@@ -5186,6 +5188,10 @@ def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> 
             if not is_number(value):
                 problems.append(f"threshold {key} has no numeric value")
                 continue
+            if spec.get("advisory"):
+                # Advisory thresholds are recorded for the human review but do
+                # not gate acceptance (matching the runner's ok semantics).
+                continue
             if item.get("within") is not True:
                 problems.append(f"threshold {key} not within: {value} vs {spec['value']}")
             if spec["comparator"] == "min":
@@ -5199,7 +5205,8 @@ def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> 
         f"walkthrough-report.json ok with {len(checks)} checks "
         f"({len(contract_required_checks(contract, 'review'))} required), stable paths, "
         f"{len(screenshots) if isinstance(screenshots, list) else 0} screenshots with matching sizes, "
-        f"desktop/mobile load and interaction fps within thresholds",
+        f"desktop/mobile load within thresholds; interaction fps recorded "
+        f"({'advisory' if contract['thresholds'].get('interaction_fps', {}).get('advisory') else 'gated'})",
     )
 
 

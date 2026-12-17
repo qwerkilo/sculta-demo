@@ -72,6 +72,9 @@ function validateWalkContract(contract) {
     if (!COMPARATORS.includes(threshold.comparator)) {
       fail(`threshold ${key}: comparator must be max or min (got ${JSON.stringify(threshold.comparator)})`);
     }
+    if (threshold.advisory !== undefined && typeof threshold.advisory !== 'boolean') {
+      fail(`threshold ${key}: advisory must be a boolean`);
+    }
   }
   if (!Array.isArray(contract.screenshots) || contract.screenshots.length === 0) {
     fail('screenshots must be a non-empty array');
