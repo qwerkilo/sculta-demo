@@ -36,7 +36,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromiumLaunchArgs } = require('./chromium-launch.js');
 const {
-  loadWalkContract, contractRequiredChecks,
+  loadWalkContract, advisoryChecks, missingRequiredChecks,
 } = require('./walkthrough-contract.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -114,9 +114,7 @@ function walkCheck(name, ok, detail) {
 const walkContract = loadWalkContract();
 const walkThresholds = walkContract.thresholds;
 const walkEnforce = option('enforce-thresholds', process.env.WALK_REVIEW_ENFORCE_THRESHOLDS || '0') === '1';
-const walkAdvisory = new Set(
-  walkContract.checks.filter((item) => item.advisory).map((item) => item.name),
-);
+const walkAdvisory = new Set(advisoryChecks(walkContract));
 
 function withinThreshold(spec, value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return false;
@@ -2311,9 +2309,11 @@ async function runWalkthroughReview(browser, shots) {
     ok = ok && report.ok;
   }
   if (walkMode || bothMode) {
-    const missing = contractRequiredChecks(walkContract, 'review')
-      .filter((name) => !walkChecks.some((item) => item.name === name));
+    const missing = missingRequiredChecks(
+      walkContract, 'review', walkChecks.map((item) => item.name),
+    );
     if (missing.length) {
+      fs.rmSync(path.join(outDir, 'walkthrough-report.json'), { force: true });
       process.stderr.write(
         `walkthrough review missing required contract checks: ${missing.join(', ')}\n`,
       );
@@ -2321,7 +2321,6 @@ async function runWalkthroughReview(browser, shots) {
     }
     walkReport.screenshots = walkShots;
     walkReport.thresholds = walkContract.thresholds;
-    walkReport.threshold_results = walkReport.threshold_results || {};
     walkReport.ok = walkChecks.length > 0
       && walkChecks.every((item) => item.ok || (!walkEnforce && walkAdvisory.has(item.name)));
     fs.writeFileSync(path.join(outDir, 'walkthrough-report.json'), JSON.stringify(walkReport, null, 2));

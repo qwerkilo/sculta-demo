@@ -5048,13 +5048,6 @@ def contract_required_checks(contract: dict, runner: str) -> list[str]:
     return [item["name"] for item in contract["checks"] if runner in item["required"]]
 
 
-def contract_check(contract: dict, name: str) -> dict | None:
-    for item in contract["checks"]:
-        if item["name"] == name:
-            return item
-    return None
-
-
 def _report_strings(value: object):
     if isinstance(value, str):
         yield value
@@ -5095,6 +5088,7 @@ def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> 
         checks = []
     else:
         names: list[str] = []
+        advisory = {item["name"] for item in contract["checks"] if item.get("advisory")}
         for item in checks:
             if (not isinstance(item, dict) or not isinstance(item.get("name"), str)
                     or not item.get("name") or not isinstance(item.get("ok"), bool)
@@ -5102,25 +5096,14 @@ def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> 
                 problems.append("malformed check entry")
                 continue
             names.append(item["name"])
-            if item["ok"] is not True:
+            if item["ok"] is not True and item["name"] not in advisory:
                 problems.append(f"failed check {item['name']}")
         if len(names) != len(set(names)):
             problems.append("duplicate check names")
-        by_name = {
-            item.get("name"): item
-            for item in checks
-            if isinstance(item, dict) and isinstance(item.get("name"), str)
-        }
+        emitted = set(names)
         for check_name in contract_required_checks(contract, "review"):
-            item = by_name.get(check_name)
-            if item is None:
+            if check_name not in emitted:
                 problems.append(f"missing browser check {check_name}")
-                continue
-            spec = contract_check(contract, check_name) or {}
-            if item.get("ok") is not True and not spec.get("advisory"):
-                problems.append(
-                    f"browser check {check_name} failed ({str(item.get('detail') or '')[:120]})"
-                )
     if data.get("page") != "walkthrough.html":
         problems.append(f"page {data.get('page')!r} is not walkthrough.html")
     out_rel = data.get("outDir")
@@ -5192,13 +5175,14 @@ def check_walkthrough_review_evidence(report: Report, contract: dict | None) -> 
                 # Advisory thresholds are recorded for the human review but do
                 # not gate acceptance (matching the runner's ok semantics).
                 continue
-            if item.get("within") is not True:
+            expected_within = (
+                value <= spec["value"] if spec["comparator"] == "max"
+                else value >= spec["value"]
+            )
+            if item.get("within") is not expected_within:
+                problems.append(f"threshold {key} within mismatch")
+            if not expected_within:
                 problems.append(f"threshold {key} not within: {value} vs {spec['value']}")
-            if spec["comparator"] == "min":
-                if value < spec["value"]:
-                    problems.append(f"{key} {value} < {spec['value']}")
-            elif value > spec["value"]:
-                problems.append(f"{key} {value} ms > {spec['value']} ms")
 
     finish_check(
         report, name, problems,
@@ -5978,10 +5962,20 @@ def verify_walkthrough(report: Report) -> None:
     checks = result.get("checks") if isinstance(result.get("checks"), list) else []
     checks_ok = bool(checks) and all(bool(item.get("ok")) for item in checks)
     expected_code = 0 if checks_ok else 1
+    envelope_problems: list[str] = []
+    if result.get("page") != "walkthrough.html":
+        envelope_problems.append(f"page {result.get('page')!r}")
+    if not isinstance(result.get("thresholds"), dict):
+        envelope_problems.append("thresholds not an object")
+    if not isinstance(result.get("threshold_results"), dict):
+        envelope_problems.append("threshold_results not an object")
     report.add(
         "page.walkthrough-runner",
-        smoke.returncode == expected_code and bool(result.get("ok")) == checks_ok,
-        f"exit {smoke.returncode} (expected {expected_code}), {len(checks)} checks",
+        smoke.returncode == expected_code
+        and bool(result.get("ok")) == checks_ok
+        and not envelope_problems,
+        f"exit {smoke.returncode} (expected {expected_code}), {len(checks)} checks"
+        + (f"; envelope: {', '.join(envelope_problems)}" if envelope_problems else ""),
     )
     for item in checks:
         report.add(

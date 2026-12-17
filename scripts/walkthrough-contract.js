@@ -107,14 +107,18 @@ function contractRequiredChecks(contract, runner) {
     .map((item) => item.name);
 }
 
+function advisoryChecks(contract) {
+  return contract.checks.filter((item) => item.advisory).map((item) => item.name);
+}
+
+function missingRequiredChecks(contract, runner, emittedNames) {
+  const emitted = new Set(emittedNames);
+  return contractRequiredChecks(contract, runner).filter((name) => !emitted.has(name));
+}
+
 module.exports = {
-  CONTRACT_PATH,
-  RUNNERS,
-  COMPARATORS,
-  validateWalkContract,
   loadWalkContract,
-  contractCheck,
   contractRequiredChecks,
-  contractThresholds: (contract) => contract.thresholds,
-  contractScreenshots: (contract) => contract.screenshots,
+  advisoryChecks,
+  missingRequiredChecks,
 };

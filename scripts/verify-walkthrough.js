@@ -31,7 +31,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromiumLaunchArgs } = require('./chromium-launch.js');
 const {
-  loadWalkContract, contractRequiredChecks,
+  loadWalkContract, advisoryChecks, missingRequiredChecks,
 } = require('./walkthrough-contract.js');
 
 const pageArg = process.argv.slice(2).find((arg) => !arg.startsWith('--'))
@@ -1081,8 +1081,9 @@ main()
       process.stderr.write(`${(err && err.message) || err}\n`);
       process.exit(1);
     }
-    const missing = contractRequiredChecks(contract, 'smoke')
-      .filter((name) => !checks.some((item) => item.name === name));
+    const missing = missingRequiredChecks(
+      contract, 'smoke', checks.map((item) => item.name),
+    );
     if (missing.length) {
       process.stderr.write(
         `walkthrough smoke missing required contract checks: ${missing.join(', ')}\n`,
@@ -1090,9 +1091,7 @@ main()
       process.exit(1);
     }
     const enforce = process.env.WALKTHROUGH_ENFORCE_THRESHOLDS === '1';
-    const advisory = new Set(
-      contract.checks.filter((item) => item.advisory).map((item) => item.name),
-    );
+    const advisory = new Set(advisoryChecks(contract));
     const ok = checks.length > 0
       && checks.every((item) => item.ok || (!enforce && advisory.has(item.name)));
     console.log(JSON.stringify({
