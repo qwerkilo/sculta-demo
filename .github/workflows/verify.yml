@@ -34,6 +34,8 @@ jobs:
           python3 scripts/check-tickets.py --base origin/main
       - name: Browser evidence paths
         run: python3 scripts/check-evidence-paths.py
+      - name: Acceptance counts (docs/current-state.md is the only source)
+        run: python3 scripts/check-counts.py
       - name: Viewer build deps (pinned package-lock.json)
         run: npm ci --no-audit --no-fund
       - name: Viewer bundle reproducibility (three 0.185.0 / esbuild 0.25.10)
@@ -70,6 +72,8 @@ jobs:
             echo "::error title=verify failed::$(grep -E 'FAIL |Error|Traceback' "$RUNNER_TEMP/verify.log" | tail -n 14 | tr '\n' ' ' | cut -c1-2400)"
           fi
           exit $rc
+      - name: Acceptance counts vs the verify run
+        run: python3 scripts/check-counts.py
 
   rebuild-drift:
     # Pillow's PNG/zlib compression differs between Windows and Linux for the
