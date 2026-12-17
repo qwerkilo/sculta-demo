@@ -130,13 +130,14 @@ async function runtimeSnapshot(page) {
   });
 }
 
-async function waitUntilIdle(page, timeout = 15000) {
+async function waitUntilIdle(page, timeout = 30000) {
   const deadline = Date.now() + timeout;
   let lastFired = null;
   let stable = 0;
   let snap = await runtimeSnapshot(page);
   while (Date.now() < deadline) {
-    if (lastFired !== null && snap.rafFired === lastFired) {
+    const quiet = snap.rafScheduled === snap.rafFired && snap.rafFired === lastFired;
+    if (quiet) {
       stable += 1;
       if (stable >= 2) return snap;
     } else {
