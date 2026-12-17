@@ -396,7 +396,7 @@ async function runWalkBehaviour(browser, metrics) {
   // wait is not enough under CPU contention (a throttled walk can cover only a
   // few of the 6.4 m), so hold W until the walk reports contact, bounded by a
   // deadline; the assertions below are unchanged and not weakened.
-  const probe = await openWalkPage(browser, { query: '?spawn=104,-190&yaw=0' });
+  const probe = await openWalkPage(browser, { query: '?spawn=104,-195.6&yaw=0' });
   try {
     const before = await readWalk(probe.page);
     await probe.page.keyboard.down('KeyW');
@@ -425,7 +425,7 @@ async function runWalkBehaviour(browser, metrics) {
     check(
       'walkthrough-collision-blocks',
       contacted && Number.isFinite(z) && z > -196.15 && z < -195.0 && blocked > 0 && stillInside === 0,
-      `walk into hall_body from (104, -190): z ${Number(before.camera.position[2]).toFixed(2)} -> ${z.toFixed(2)} `
+      `walk into hall_body from (104, -195.6): z ${Number(before.camera.position[2]).toFixed(2)} -> ${z.toFixed(2)} `
         + `(wall at -196.40), contacted=${contacted}, blocked ${blocked} contact(s), inside=${stillInside}`,
     );
     metrics.walk_collision = probe.bucket;

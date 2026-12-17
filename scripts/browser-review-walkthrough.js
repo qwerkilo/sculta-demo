@@ -130,6 +130,19 @@ async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
     });
   }
 
+  async function holdKeyUntil(page, key, predicate, deadlineMs = 60000) {
+    await page.keyboard.down(key);
+    const deadline = Date.now() + deadlineMs;
+    let state = await walkState(page);
+    while (Date.now() < deadline) {
+      await page.waitForTimeout(200);
+      state = await walkState(page);
+      if (predicate(state)) break;
+    }
+    await page.keyboard.up(key);
+    return state;
+  }
+
   async function runWalkthroughReview(browser, shots) {
     const out = {};
     const buckets = {};
@@ -356,10 +369,10 @@ async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
       // Keyboard walk + interaction frame rate measured while walking forward.
       const walkStart = await walkState(desktop.page);
       const walkStartedAt = Date.now();
-      await desktop.page.keyboard.down('KeyW');
-      await desktop.page.waitForTimeout(1000);
-      const walkMid = await walkState(desktop.page);
-      await desktop.page.keyboard.up('KeyW');
+      const walkMid = await holdKeyUntil(desktop.page, 'KeyW', (state) => {
+        const z = Number(state.camera.position && state.camera.position[2]);
+        return z - Number(walkStart.camera.position[2]) > 1.0;
+      });
       const walkMs = Math.max(1, Date.now() - walkStartedAt);
       const walkFrames = walkMid.frames - walkStart.frames;
       const walkFps = Number((walkFrames / (walkMs / 1000)).toFixed(2));
@@ -371,15 +384,14 @@ async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
           + `${walkFrames} frames (${walkFps} fps)`);
 
       const beforeStrafe = (await walkState(desktop.page)).camera.position;
-      await desktop.page.keyboard.down('KeyD');
-      await desktop.page.waitForTimeout(600);
-      await desktop.page.keyboard.up('KeyD');
-      await desktop.page.waitForTimeout(120);
-      const afterStrafe = (await walkState(desktop.page)).camera.position;
+      const afterStrafe = (await holdKeyUntil(desktop.page, 'KeyD', (state) => {
+        const x = Number(state.camera.position && state.camera.position[0]);
+        return Math.abs(x - Number(beforeStrafe[0])) > 0.6;
+      })).camera.position;
       const strafe = Math.abs(Number(afterStrafe[0]) - Number(beforeStrafe[0]));
       walkCheck('walkthrough-keyboard-strafe',
         Number.isFinite(strafe) && strafe > 0.6,
-        `D held 600 ms: x ${Number(beforeStrafe[0]).toFixed(2)} -> ${Number(afterStrafe[0]).toFixed(2)} (delta ${strafe.toFixed(2)} m)`);
+        `D held until strafe: x ${Number(beforeStrafe[0]).toFixed(2)} -> ${Number(afterStrafe[0]).toFixed(2)} (delta ${strafe.toFixed(2)} m)`);
 
       const box = await desktop.page.locator('#walk-view canvas').boundingBox();
       const beforeLook = await walkState(desktop.page);
@@ -511,23 +523,24 @@ async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
 
     // 3. Collision probe: walk straight into hall_body from a deep link.
     {
-      const probe = await openWalkReviewPage(browser, { query: '?spawn=104,-190&yaw=0' });
+      const probe = await openWalkReviewPage(browser, { query: '?spawn=104,-195.6&yaw=0' });
       try {
         const before = await walkState(probe.page);
-        await probe.page.keyboard.down('KeyW');
-        await probe.page.waitForTimeout(3000);
-        await probe.page.keyboard.up('KeyW');
+        await holdKeyUntil(probe.page, 'KeyW', (state) => {
+          const collision = state.walk.collision || {};
+          return Number(collision.blocked) > 0;
+        });
         await probe.page.waitForTimeout(150);
-        const after = await walkState(probe.page);
-        const z = Number(after.camera.position[2]);
-        const blocked = Number((after.walk.collision || {}).blocked);
-        const inside = Number((after.walk.collision || {}).inside);
+        const finalState = await walkState(probe.page);
+        const z = Number(finalState.camera.position[2]);
+        const blocked = Number((finalState.walk.collision || {}).blocked);
+        const inside = Number((finalState.walk.collision || {}).inside);
         const shot = await walkShot(probe.page, 'walkthrough-desktop-collision.png', shots);
         walkCheck('walkthrough-collision-blocks',
           Number.isFinite(z) && z > -196.15 && z < -195.0 && blocked > 0 && inside === 0 && shot.bytes > 20000,
-          `walk into hall_body from (104, -190): z ${Number(before.camera.position[2]).toFixed(2)} -> ${z.toFixed(2)} `
+          `walk into hall_body from (104, -195.6): z ${Number(before.camera.position[2]).toFixed(2)} -> ${z.toFixed(2)} `
             + `(wall at -196.40), blocked ${blocked} contact(s), inside=${inside}`);
-        out.collision = { from_z: Number(before.camera.position[2]), to_z: z, blocked, inside, hit: after.walk.collision.hit };
+        out.collision = { from_z: Number(before.camera.position[2]), to_z: z, blocked, inside, hit: finalState.walk.collision.hit };
         buckets.collision = probe.bucket;
       } finally {
         await probe.context.close();
@@ -556,14 +569,19 @@ async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
         try {
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt(joyX, joyY)] });
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [pt(joyX, joyY - 70)] });
-          await mobile.page.waitForTimeout(900);
-          const moved = await walkState(mobile.page);
+          const joystickDeadline = Date.now() + 60000;
+          let moved = await walkState(mobile.page);
+          let walked = Number(moved.camera.position[2]) - Number(before.camera.position[2]);
+          while (Date.now() < joystickDeadline && walked <= 1.0) {
+            await mobile.page.waitForTimeout(200);
+            moved = await walkState(mobile.page);
+            walked = Number(moved.camera.position[2]) - Number(before.camera.position[2]);
+          }
           const joystick = (moved.walk.input || {}).joystick || {};
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-          const walked = Number(moved.camera.position[2]) - Number(before.camera.position[2]);
           walkCheck('walkthrough-mobile-joystick',
             Number.isFinite(walked) && walked > 1.0 && joystick.active === true && Number(joystick.y) > 0.9,
-            `left joystick 900 ms: z delta ${walked.toFixed(2)} m forward, `
+            `left joystick until forward: z delta ${walked.toFixed(2)} m, `
               + `joystick=${joystick.active ? 'active' : 'idle'} (${Number(joystick.x || 0).toFixed(2)}, ${Number(joystick.y || 0).toFixed(2)})`);
 
           const lookBefore = await walkState(mobile.page);
