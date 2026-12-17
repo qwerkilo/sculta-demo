@@ -150,20 +150,32 @@ async function main() {
   let ok = true;
   try {
     if (!walkOnly) {
-      const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
-      const showcase = await runShowcase(browser, {
-        pagePath,
-        outDir,
-        meta,
-        thresholds: opts.thresholds,
-      });
-      if (showcase.contractMissing.length) {
+      try {
+        const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+        const showcase = await runShowcase(browser, {
+          pagePath,
+          outDir,
+          meta,
+          thresholds: opts.thresholds,
+        });
+        if (showcase.contractMissing.length) {
+          fs.rmSync(path.join(outDir, 'report.json'), { force: true });
+          process.stderr.write(
+            `showcase review missing required contract checks: ${showcase.contractMissing.join(', ')}\n`,
+          );
+          ok = false;
+        } else {
+          fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(showcase.report, null, 2));
+          printJson(showcase.stdout);
+          ok = ok && showcase.report.ok;
+        }
+      } catch (err) {
         fs.rmSync(path.join(outDir, 'report.json'), { force: true });
-        process.exit(1);
+        process.stderr.write(
+          `showcase review failed: ${String((err && err.stack) || err).slice(0, 800)}\n`,
+        );
+        ok = false;
       }
-      fs.writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(showcase.report, null, 2));
-      printJson(showcase.stdout);
-      ok = ok && showcase.report.ok;
     }
     if (walkMode) {
       const walkthrough = await runWalkthrough(browser, {
@@ -179,14 +191,15 @@ async function main() {
         process.stderr.write(
           `walkthrough review missing required contract checks: ${missing.join(', ')}\n`,
         );
-        process.exit(1);
+        ok = false;
+      } else {
+        fs.writeFileSync(
+          path.join(outDir, 'walkthrough-report.json'),
+          JSON.stringify(walkthrough.report, null, 2),
+        );
+        printJson(walkthrough.stdout);
+        ok = ok && walkthrough.report.ok;
       }
-      fs.writeFileSync(
-        path.join(outDir, 'walkthrough-report.json'),
-        JSON.stringify(walkthrough.report, null, 2),
-      );
-      printJson(walkthrough.stdout);
-      ok = ok && walkthrough.report.ok;
     }
   } finally {
     await browser.close().catch(() => {});
