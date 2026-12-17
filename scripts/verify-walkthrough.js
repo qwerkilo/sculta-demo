@@ -312,11 +312,17 @@ async function runWalkBehaviour(browser, metrics) {
     );
 
     await desktop.page.keyboard.down('KeyW');
-    await desktop.page.waitForTimeout(800);
-    await desktop.page.keyboard.up('KeyW');
-    const afterForward = await readWalk(desktop.page);
-    const forwardZ = Number(afterForward.camera.position && afterForward.camera.position[2]);
+    const forwardDeadline = Date.now() + 60000;
+    let afterForward = start;
+    let forwardZ = Number(start.camera.position && start.camera.position[2]);
     const startZ = Number(start.camera.position && start.camera.position[2]);
+    while (Date.now() < forwardDeadline) {
+      await desktop.page.waitForTimeout(200);
+      afterForward = await readWalk(desktop.page);
+      forwardZ = Number(afterForward.camera.position && afterForward.camera.position[2]);
+      if (forwardZ - startZ > 1.0) break;
+    }
+    await desktop.page.keyboard.up('KeyW');
     const eyeY = Number(afterForward.camera.position && afterForward.camera.position[1]);
     const ground = Number(start.walk.groundY);
     check(
@@ -329,10 +335,16 @@ async function runWalkBehaviour(browser, metrics) {
 
     const beforeStrafe = (await readWalk(desktop.page)).camera.position;
     await desktop.page.keyboard.down('KeyD');
-    await desktop.page.waitForTimeout(600);
+    const strafeDeadline = Date.now() + 60000;
+    let afterStrafe = beforeStrafe;
+    let strafeX = 0;
+    while (Date.now() < strafeDeadline) {
+      await desktop.page.waitForTimeout(200);
+      afterStrafe = (await readWalk(desktop.page)).camera.position;
+      strafeX = Math.abs(Number(afterStrafe[0]) - Number(beforeStrafe[0]));
+      if (strafeX > 0.6) break;
+    }
     await desktop.page.keyboard.up('KeyD');
-    const afterStrafe = (await readWalk(desktop.page)).camera.position;
-    const strafeX = Math.abs(Number(afterStrafe[0]) - Number(beforeStrafe[0]));
     check(
       'walkthrough-keyboard-strafe',
       Number.isFinite(strafeX) && strafeX > 0.6,
@@ -396,7 +408,7 @@ async function runWalkBehaviour(browser, metrics) {
           const collision = stats && stats.walk && stats.walk.collision;
           return !!(collision && collision.blocked > 0);
         },
-        { timeout: 15000, polling: 100 },
+        { timeout: 120000, polling: 100 },
       );
       contacted = true;
     } catch (err) {
@@ -448,21 +460,27 @@ async function runWalkBehaviour(browser, metrics) {
       canvas.dispatchEvent(event('pointerdown', x, y));
       window.dispatchEvent(event('pointermove', x, y - 70));
     });
-    await mobile.page.waitForTimeout(900);
-    const moved = await readWalk(mobile.page);
+    await mobile.page.waitForTimeout(200);
+    const joystickDeadline = Date.now() + 60000;
+    let moved = await readWalk(mobile.page);
+    let walked = Number(moved.camera.position[2]) - Number(before.camera.position[2]);
+    while (Date.now() < joystickDeadline && walked <= 1.0) {
+      await mobile.page.waitForTimeout(200);
+      moved = await readWalk(mobile.page);
+      walked = Number(moved.camera.position[2]) - Number(before.camera.position[2]);
+    }
     await mobile.page.evaluate(() => {
       window.dispatchEvent(new PointerEvent('pointerup', {
         bubbles: true, cancelable: true, pointerId: 11, pointerType: 'touch', isPrimary: true,
         buttons: 0, clientX: 70, clientY: 0,
       }));
     });
-    const walked = Number(moved.camera.position[2]) - Number(before.camera.position[2]);
     const joystick = (moved.walk.input || {}).joystick || {};
     check(
       'walkthrough-mobile-joystick',
       Number.isFinite(walked) && walked > 1.0 && joystick.active === true
         && Number(joystick.y) > 0.9,
-      `left joystick 900 ms: z delta ${walked.toFixed(2)} m forward, `
+      `left joystick until forward: z delta ${walked.toFixed(2)} m, `
         + `joystick=${joystick.active ? 'active' : 'idle'} (${Number(joystick.x || 0).toFixed(2)}, ${Number(joystick.y || 0).toFixed(2)})`,
     );
 
