@@ -28,6 +28,10 @@ jobs:
         run: |
           git fetch --no-tags origin main
           python3 scripts/check-eol.py --base origin/main
+      - name: Ticket status policy
+        run: |
+          git fetch --no-tags origin main
+          python3 scripts/check-tickets.py --base origin/main
       - name: Viewer build deps (pinned package-lock.json)
         run: npm ci --no-audit --no-fund
       - name: Viewer bundle reproducibility (three 0.185.0 / esbuild 0.25.10)
@@ -117,7 +121,7 @@ jobs:
         run: |
           Set-Location (Join-Path $env:RUNNER_TEMP 'pw')
           npx playwright install chromium
-      - name: Real-browser review (file:// WebGL, desktop + mobile)
+      - name: Real-browser review (showcase + walkthrough, file:// WebGL)
         shell: pwsh
         env:
           PLAYWRIGHT_PATH: ${{ runner.temp }}\pw\node_modules\playwright
@@ -125,7 +129,7 @@ jobs:
           $outLog = Join-Path $env:RUNNER_TEMP 'browser-review.out.log'
           $errLog = Join-Path $env:RUNNER_TEMP 'browser-review.err.log'
           $shots = Join-Path $env:RUNNER_TEMP 'browser-evidence'
-          node scripts/browser-review.js gzwpc-showcase.html --shots="$shots" > $outLog 2> $errLog
+          node scripts/browser-review.js --both --shots="$shots" > $outLog 2> $errLog
           $rc = $LASTEXITCODE
           Get-Content $errLog
           Get-Content $outLog
