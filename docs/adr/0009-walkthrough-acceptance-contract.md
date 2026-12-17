@@ -5,12 +5,12 @@ Date: 2026-12-17
 
 ## Context
 
-漫游页的验收由三个 module 分别持有同一份检查契约：`scripts/verify-walkthrough.js`（页面缝，43 项）、`scripts/browser-review.js`（真实浏览器，35 项）与 `scripts/verify.py`（提交证据守卫，28 项必需）。检查名、阈值与截图名各存一份；一次改名可能在两个 module 里静默通过，而 `verify.py` 的 `review.walkthrough-evidence` 只是重新校验写入方已经知道的列表。ADR 0008 的验证计划要求保留页面缝与真实浏览器证据两层，但没有规定谁拥有这份契约。
+漫游页的验收由三个 module 分别持有同一份检查契约（当时的规模：`scripts/verify-walkthrough.js` 页面缝 43 项、`scripts/browser-review.js` 真实浏览器 35 项、`scripts/verify.py` 提交证据守卫 28 项必需；当前计数见 `docs/current-state.md`）。检查名、阈值与截图名各存一份；一次改名可能在两个 module 里静默通过，而 `verify.py` 的 `review.walkthrough-evidence` 只是重新校验写入方已经知道的列表。ADR 0008 的验证计划要求保留页面缝与真实浏览器证据两层，但没有规定谁拥有这份契约。
 
 ## Decision
 
 1. **一个 JSON 契约**：新增 `scripts/walkthrough-contract.json`，`version: 1`，扁平三段——`checks[]`（`name`、`runners`、`required`、可选 `advisory`）、`thresholds{}`（`value` + `max`/`min` 比较方向，可选 `advisory`）、`screenshots[]`。
-2. **只覆盖漫游**：展示页的 48 项检查保持现状；契约第一版只收敛漫游页的三处重复。
+2. **只覆盖漫游**：展示页的检查（计数见 `docs/current-state.md`）保持现状；契约第一版只收敛漫游页的三处重复。
 3. **只拥有元数据**：断言代码留在各自 runner；契约不执行逻辑，只规定“谁必须发射什么、阈值多少、证据有哪些”。
 4. **统一报告信封**：两个 runner 都写 `page`、`ok`、`checks`、`thresholds`、`threshold_results`；`metrics`、`diagnostics`、`screenshots` 可选。
 5. **两边自检**：runner 在写报告前按契约检查自己必需的 checks；缺失时把名字写到 stderr 并以 1 退出，不写半成品报告。`verify.py` 另加 `review.walkthrough-contract`，校验契约 schema 与提交报告。
@@ -37,6 +37,6 @@ Date: 2026-12-17
 ## Verification plan
 
 - `python scripts/verify.py`（含 `review.walkthrough-contract`）PASS。
-- `node scripts/verify-walkthrough.js walkthrough.html` 43 项；`node scripts/browser-review.js --both` 展示页 48 + 漫游页 35 项。
+- `node scripts/verify-walkthrough.js walkthrough.html` 与 `node scripts/browser-review.js --both` 通过；当前计数见 `docs/current-state.md`，由 `python scripts/check-counts.py` 与契约、提交报告交叉校验。
 - 红/绿证据：runner 漏必需检查 → stderr 列名并退出 1；`verify.py` 拒绝缺必需检查的报告；未知 comparator 被两个加载器拒绝。
 - `python scripts/rebuild.py --check` MATCH；`python scripts/check-eol.py` OK。
