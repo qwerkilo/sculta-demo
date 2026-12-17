@@ -192,6 +192,8 @@ PLAYWRIGHT_BROWSERS_PATH=/root/.cache/ms-playwright \
 node scripts/browser-review.js gzwpc-showcase.html --shots=/tmp/browser-evidence
 ```
 
+展示页复核与漫游页一样受共享契约约束：`scripts/showcase-contract.json`（v1）列出全部 48 项检查与每项所属的 `groups`（`verify.py` 六个 seam 复检的子集：`runtime`、`reduced-motion`、`a11y-semantics`、`lightbox-focus`、`metrics`、`a11y-coverage`，一项可属多组）、四个记录型阈值（`load_ms` 5000 / `viewer_ready_ms` 10000 / `idle_fps_max` 0.5 / `interaction_fps_min` 30，均 advisory，`--max-load-ms` 等 CLI 参数与 `SHOWCASE_REVIEW_*` 环境变量覆盖优先）与 10 张提交截图。`scripts/browser-review.js` 写 `report.json` 前按契约自检，缺项即把检查名打到 stderr 并退出 1，不写报告；`verify.py` 的 `review.showcase-contract` 校验契约模式、提交报告含全部 48 项、阈值与截图与契约一致，六个 seam 直接读取契约分组，不再各自重复检查名。
+
 ticket 10 已完成 agent 侧真实 Chromium/Playwright `file://` 视觉复核（WebGL 开启，桌面 1440×900 与手机 390×844）：确认 3D 画面正常渲染、程序化位图贴图与中文标识（北门/综合楼/体育馆/图书馆）在 GLB/WebGL 中可见、无空白面板与明显穿插/裁剪、7 个热点可点击并更新说明面板、0 console/page error、0 外部网络请求（仅 `file:`/`data:`/`blob:` 本地资源）。优化轮复核扩展为 48 项：空闲 +0 rAF/帧、静态阴影只渲染一次、刷新/可见性/resize 触发重绘、移动 low 画质 DPR 上限 1.5/1024² PCF、`window.CAMPUS_VIEWER_QUALITY='low'`（或 `?quality=low`）覆盖、上下文丢失提示与恢复重绘、ARIA/键盘热点/灯箱焦点陷阱与返回/减弱动效、触控拖拽与双指缩放；桌面记录 load 864 ms、viewer ready 1650 ms、idle FPS 0、interaction FPS 27.99（该指标为记录型 advisory 阈值，本轮低于 30 目标；漫游页键盘步行同机 50.58 fps，见下节），触控 drag camera delta 459.227、pinch 906.569→686.418；6 个上下文 0 页面/控制台/外部/失败请求；`report.json` 使用仓库相对路径（`gzwpc-showcase.html`、`docs/browser-evidence`），不含本机临时 worktree 绝对路径。阈值可配置且默认记录型（advisory），移动端为桌面 GPU Chromium 模拟而非真机；人工设备观感与帧率仍由 ticket 08 清单与真机判断。
 
 ### 真实浏览器漫游复核（ticket 05）

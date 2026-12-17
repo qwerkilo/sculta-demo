@@ -82,6 +82,16 @@ WALK_BROWSER_REPORT = BROWSER_EVIDENCE / "walkthrough-report.json"
 WALK_CONTRACT = ROOT / "scripts" / "walkthrough-contract.json"
 WALK_CONTRACT_RUNNERS = ("smoke", "review")
 WALK_CONTRACT_COMPARATORS = ("max", "min")
+# Single source for the 48 showcase review checks, the per-seam subsets the
+# accessibility/review guards re-check, the recorded thresholds and the
+# committed screenshot set.  The JS loader and the runner read the same file;
+# never duplicate these lists here.
+SHOWCASE_CONTRACT = ROOT / "scripts" / "showcase-contract.json"
+SHOWCASE_CONTRACT_GROUPS = (
+    "runtime", "reduced-motion", "a11y-semantics", "lightbox-focus", "metrics", "a11y-coverage",
+)
+SHOWCASE_CONTRACT_COMPARATORS = ("max", "min")
+SHOWCASE_CONTRACT_THRESHOLDS = ("load_ms", "viewer_ready_ms", "idle_fps_max", "interaction_fps_min")
 GALLERY_DIR = ROOT / "assets" / "gallery"
 GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
@@ -4383,33 +4393,13 @@ def required_meta_int(
     return value
 
 
-def check_viewer_runtime_evidence(report: Report) -> None:
+def check_viewer_runtime_evidence(report: Report, contract: dict | None) -> None:
     """Ticket 03/04: report evidence for on-demand rendering, static shadows, recovery and presets."""
     name = "runtime.viewer-evidence"
     data = load_browser_report(report, name)
     if data is None:
         return
-    problems = report_check_problems(data, (
-        "desktop-on-demand-idle",
-        "desktop-interaction-renders",
-        "desktop-interaction-settles-idle",
-        "desktop-static-shadows",
-        "desktop-static-shadows-settled",
-        "desktop-shadow-refresh",
-        "desktop-visibility-resume",
-        "desktop-resize-renders",
-        "desktop-adaptive-quality",
-        "mobile-on-demand-idle",
-        "mobile-adaptive-quality",
-        "mobile-dpr-cap",
-        "quality-override-low",
-        "context-loss-notice",
-        "context-loss-pauses-frames",
-        "context-loss-restores",
-        "quality-override-no-page-errors",
-        "context-loss-no-page-errors",
-        "mobile-dpr-no-page-errors",
-    ))
+    problems = report_check_problems(data, contract_group(contract, "runtime"))
     desktop_runtime = (data.get("desktop") or {}).get("runtime") or {}
     idle = desktop_runtime.get("idle") or {}
     orbit = desktop_runtime.get("orbit") or {}
@@ -4496,7 +4486,7 @@ def zero_times(value: object) -> bool:
     return bool(parts)
 
 
-def check_accessibility_reduced_motion(report: Report) -> None:
+def check_accessibility_reduced_motion(report: Report, contract: dict | None) -> None:
     """Ticket 04: reduced-motion CSS and report evidence disable transitions/damping, keep manual drag."""
     name = "a11y.reduced-motion"
     data = load_browser_report(report, name)
@@ -4518,7 +4508,7 @@ def check_accessibility_reduced_motion(report: Report) -> None:
         "CSS gallery hover transform off": ".shot:hoverimg{transform:none}" in compact,
     })
     problems = [f"CSS {label}" for label in problems]
-    problems.extend(report_check_problems(data, ("desktop-reduced-motion",)))
+    problems.extend(report_check_problems(data, contract_group(contract, "reduced-motion")))
     rm = data.get("reducedMotion") or {}
     if rm.get("matches") is not True:
         problems.append("reduced-motion emulation not active")
@@ -4552,7 +4542,7 @@ def check_accessibility_reduced_motion(report: Report) -> None:
     )
 
 
-def check_accessibility_semantics(report: Report) -> None:
+def check_accessibility_semantics(report: Report, contract: dict | None) -> None:
     """Ticket 04: template ARIA/DOM contract + browser report semantics (counts from meta)."""
     name = "a11y.semantics"
     data = load_browser_report(report, name)
@@ -4606,7 +4596,7 @@ def check_accessibility_semantics(report: Report) -> None:
         and 'tabindex="-1"' in lightbox_tag,
     }))
 
-    problems.extend(report_check_problems(data, ("desktop-a11y-semantics",)))
+    problems.extend(report_check_problems(data, contract_group(contract, "a11y-semantics")))
     a11y = data.get("accessibility") or {}
     viewer = a11y.get("viewer") or {}
     canvas = a11y.get("canvas") or {}
@@ -4664,13 +4654,13 @@ def check_accessibility_semantics(report: Report) -> None:
     )
 
 
-def check_accessibility_lightbox_focus(report: Report) -> None:
+def check_accessibility_lightbox_focus(report: Report, contract: dict | None) -> None:
     """Ticket 04: report evidence for keyboard gallery activation, dialog focus trap, Escape and focus return."""
     name = "a11y.lightbox-focus"
     data = load_browser_report(report, name)
     if data is None:
         return
-    problems = report_check_problems(data, ("desktop-lightbox-focus",))
+    problems = report_check_problems(data, contract_group(contract, "lightbox-focus"))
     lb = data.get("lightbox") or {}
     opened = lb.get("opened") or {}
     after_tab = lb.get("afterTab") or {}
@@ -4707,15 +4697,13 @@ def check_accessibility_lightbox_focus(report: Report) -> None:
     )
 
 
-def check_review_metrics_coverage(report: Report) -> None:
+def check_review_metrics_coverage(report: Report, contract: dict | None) -> None:
     """Ticket 04: report evidence for load timing, FPS, touch gestures and recorded thresholds."""
     name = "review.metrics-coverage"
     data = load_browser_report(report, name)
     if data is None:
         return
-    problems = report_check_problems(data, (
-        "desktop-performance-metrics", "mobile-touch-drag", "mobile-touch-pinch",
-    ))
+    problems = report_check_problems(data, contract_group(contract, "metrics"))
     thresholds = data.get("thresholds") or {}
     for key in ("load_ms", "viewer_ready_ms", "idle_fps_max", "interaction_fps_min"):
         if not is_number(thresholds.get(key)):
@@ -4796,16 +4784,13 @@ def check_review_metrics_coverage(report: Report) -> None:
     )
 
 
-def check_review_accessibility_coverage(report: Report) -> None:
+def check_review_accessibility_coverage(report: Report, contract: dict | None) -> None:
     """Ticket 04: report evidence for semantics, keyboard path, lightbox focus and reduced motion."""
     name = "review.a11y-coverage"
     data = load_browser_report(report, name)
     if data is None:
         return
-    problems = report_check_problems(data, (
-        "desktop-a11y-semantics", "desktop-keyboard-hotspots",
-        "desktop-lightbox-focus", "desktop-reduced-motion",
-    ))
+    problems = report_check_problems(data, contract_group(contract, "a11y-coverage"))
     keys = list(HOTSPOT_ZONES)
     keyboard = data.get("keyboard") or {}
     tab_order = keyboard.get("tabOrder")
@@ -4834,7 +4819,7 @@ def check_review_accessibility_coverage(report: Report) -> None:
     )
 
 
-def check_review_evidence(report: Report) -> None:
+def check_review_evidence(report: Report, contract: dict | None) -> None:
     """Committed browser evidence is complete, reproducible and machine-independent."""
     name = "review.evidence"
     try:
@@ -4851,11 +4836,14 @@ def check_review_evidence(report: Report) -> None:
         report.add(name, False, "docs/browser-evidence/report.json is not an object")
         return
     problems = []
+    if contract is None:
+        problems.append("showcase contract unavailable")
     if data.get("ok") is not True:
         problems.append("report.ok is not true")
+    required = contract_checks(contract)
     checks = data.get("checks")
-    if not isinstance(checks, list) or len(checks) != 48:
-        problems.append(f"checks count {len(checks) if isinstance(checks, list) else 'invalid'}/48")
+    if not isinstance(checks, list) or not checks:
+        problems.append("checks missing")
     else:
         names = []
         for item in checks:
@@ -4869,6 +4857,9 @@ def check_review_evidence(report: Report) -> None:
                 problems.append(f"failed check {item['name']}")
         if len(names) != len(set(names)):
             problems.append("duplicate check names")
+        missing = sorted(set(required) - set(names))
+        if missing:
+            problems.append("missing contract-required checks " + ", ".join(missing))
     page_rel = data.get("page")
     out_rel = data.get("outDir")
     if (not isinstance(page_rel, str) or not page_rel or Path(page_rel).is_absolute()
@@ -4908,13 +4899,7 @@ def check_review_evidence(report: Report) -> None:
     if not isinstance(screenshots, list) or not screenshots:
         problems.append("screenshots missing")
     else:
-        expected_shots = {
-            "desktop-stage-default.png", "desktop-1440x900-full.png", "desktop-stage-orbit.png",
-            "mobile-stage-default.png", "mobile-stage-touch-pinch.png",
-            "desktop-quality-override-low.png", "desktop-context-lost.png",
-            "desktop-context-restored.png", "desktop-lightbox-open.png",
-            "desktop-reduced-motion.png",
-        }
+        expected_shots = set(contract_screenshots(contract))
         found = set()
         for shot in screenshots:
             if not isinstance(shot, dict) or not isinstance(shot.get("name"), str):
@@ -4940,6 +4925,182 @@ def check_review_evidence(report: Report) -> None:
         f"{len(screenshots) if isinstance(screenshots, list) else 0} screenshots with matching sizes, "
         f"{len(diagnostics) if isinstance(diagnostics, dict) else 0} contexts with 0 diagnostics",
     )
+
+
+class ShowcaseContractError(ValueError):
+    """The shared showcase contract is missing or malformed."""
+
+
+def _showcase_contract_fail(message: str) -> None:
+    raise ShowcaseContractError(f"showcase contract: {message}")
+
+
+def validate_showcase_contract(contract: object) -> dict:
+    """Fail fast on a malformed contract; return it unchanged when valid."""
+    if not isinstance(contract, dict):
+        _showcase_contract_fail("top level must be an object")
+    if contract.get("version") != 1:
+        _showcase_contract_fail("version must be 1")
+    checks = contract.get("checks")
+    if not isinstance(checks, list) or not checks:
+        _showcase_contract_fail("checks must be a non-empty list")
+    names: list[str] = []
+    for index, item in enumerate(checks):
+        if not isinstance(item, dict):
+            _showcase_contract_fail(f"checks[{index}] must be an object")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            _showcase_contract_fail(f"checks[{index}].name must be a non-empty string")
+        if name in names:
+            _showcase_contract_fail(f"duplicate check name {name}")
+        names.append(name)
+        groups = item.get("groups")
+        if not isinstance(groups, list):
+            _showcase_contract_fail(f"check {name}: groups must be a list")
+        for group in groups:
+            if group not in SHOWCASE_CONTRACT_GROUPS:
+                _showcase_contract_fail(f"check {name}: unknown group {group!r}")
+    thresholds = contract.get("thresholds")
+    if not isinstance(thresholds, dict) or not thresholds:
+        _showcase_contract_fail("thresholds must be a non-empty object")
+    for key, threshold in thresholds.items():
+        if not isinstance(threshold, dict):
+            _showcase_contract_fail(f"threshold {key} must be an object")
+        if not is_number(threshold.get("value")):
+            _showcase_contract_fail(f"threshold {key}: value must be a finite number")
+        comparator = threshold.get("comparator")
+        if comparator not in SHOWCASE_CONTRACT_COMPARATORS:
+            _showcase_contract_fail(
+                f"threshold {key}: comparator must be max or min (got {comparator!r})"
+            )
+        if "advisory" in threshold and not isinstance(threshold["advisory"], bool):
+            _showcase_contract_fail(f"threshold {key}: advisory must be a boolean")
+    for key in SHOWCASE_CONTRACT_THRESHOLDS:
+        if key not in thresholds:
+            _showcase_contract_fail(f"thresholds must record {key}")
+    screenshots = contract.get("screenshots")
+    if not isinstance(screenshots, list) or not screenshots:
+        _showcase_contract_fail("screenshots must be a non-empty list")
+    if len(set(screenshots)) != len(screenshots):
+        _showcase_contract_fail("screenshots must be unique")
+    for shot in screenshots:
+        if not isinstance(shot, str) or not shot.strip():
+            _showcase_contract_fail("screenshots must be non-empty strings")
+    return contract
+
+
+def load_showcase_contract(path: Path | None = None) -> dict:
+    target = path or SHOWCASE_CONTRACT
+    try:
+        raw = target.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ShowcaseContractError(f"showcase contract unreadable: {exc}") from exc
+    try:
+        data = json.loads(raw)
+    except ValueError as exc:
+        raise ShowcaseContractError(f"showcase contract invalid JSON: {exc}") from exc
+    return validate_showcase_contract(data)
+
+
+def showcase_contract_for_seams() -> dict | None:
+    """Load the contract for a seam that is not the schema guard itself.
+
+    A malformed contract must never crash a seam: the `review.showcase-contract`
+    guard reports the schema error, and the seams then simply add no
+    contract-derived names.
+    """
+    try:
+        return load_showcase_contract()
+    except ShowcaseContractError:
+        return None
+
+
+def contract_checks(contract: dict | None) -> tuple[str, ...]:
+    """Every check the contract requires the showcase review to emit."""
+    if not contract:
+        return ()
+    return tuple(item["name"] for item in contract["checks"])
+
+
+def contract_group(contract: dict | None, group: str) -> tuple[str, ...]:
+    """One contract subset, in contract order, for a single verify.py seam."""
+    if group not in SHOWCASE_CONTRACT_GROUPS:
+        raise ShowcaseContractError(f"showcase contract: unknown group {group!r}")
+    if not contract:
+        return ()
+    return tuple(item["name"] for item in contract["checks"] if group in item["groups"])
+
+
+def contract_screenshots(contract: dict | None) -> tuple[str, ...]:
+    if not contract:
+        return ()
+    return tuple(contract["screenshots"])
+
+
+def contract_thresholds(contract: dict | None) -> dict[str, float]:
+    if not contract:
+        return {}
+    return {key: item["value"] for key, item in contract["thresholds"].items()}
+
+
+def check_showcase_contract(report: Report) -> dict | None:
+    """The shared contract guards the showcase runner and the committed report."""
+    name = "review.showcase-contract"
+    try:
+        contract = load_showcase_contract()
+    except ShowcaseContractError as exc:
+        report.add(name, False, str(exc))
+        return None
+    problems: list[str] = []
+    rel = SHOWCASE_CONTRACT.relative_to(ROOT).as_posix()
+    if rel != "scripts/showcase-contract.json":
+        problems.append(f"contract path {rel} is not scripts/showcase-contract.json")
+    try:
+        data = json.loads(BROWSER_REPORT.read_text(encoding="utf-8"))
+    except OSError as exc:
+        report.add(name, False, f"docs/browser-evidence/report.json unreadable: {exc}")
+        return contract
+    except ValueError as exc:
+        report.add(name, False, f"docs/browser-evidence/report.json invalid: {exc}")
+        return contract
+    if not isinstance(data, dict):
+        report.add(name, False, "docs/browser-evidence/report.json is not an object")
+        return contract
+
+    required = contract_checks(contract)
+    checks = data.get("checks")
+    if not isinstance(checks, list) or not checks:
+        problems.append("report checks missing")
+    else:
+        names = [
+            item["name"] for item in checks
+            if isinstance(item, dict) and isinstance(item.get("name"), str)
+        ]
+        if len(names) != len(set(names)):
+            problems.append("duplicate check names")
+        missing = sorted(set(required) - set(names))
+        if missing:
+            problems.append("missing contract-required checks: " + ", ".join(missing))
+
+    recorded = data.get("thresholds") or {}
+    for key, value in contract_thresholds(contract).items():
+        if not is_number(recorded.get(key)) or recorded[key] != value:
+            problems.append(f"threshold {key} {recorded.get(key)!r} != contract {value!r}")
+
+    shots = data.get("screenshots")
+    shot_names = sorted(
+        shot.get("name") for shot in shots if isinstance(shot, dict)
+    ) if isinstance(shots, list) else []
+    if shot_names != sorted(contract_screenshots(contract)):
+        problems.append("report screenshots do not match the contract")
+
+    finish_check(
+        report, name, problems,
+        f"{rel} v{contract['version']}: {len(required)} required checks, "
+        f"{len(contract['thresholds'])} thresholds, {len(contract['screenshots'])} screenshots; "
+        f"committed report has {len(checks) if isinstance(checks, list) else 0} checks",
+    )
+    return contract
 
 
 class WalkContractError(ValueError):
@@ -5235,12 +5396,15 @@ def check_walkthrough_contract(report: Report) -> dict | None:
 
 
 def verify_accessibility(report: Report) -> None:
-    check_accessibility_reduced_motion(report)
-    check_accessibility_semantics(report)
-    check_accessibility_lightbox_focus(report)
-    check_review_metrics_coverage(report)
-    check_review_accessibility_coverage(report)
-    check_review_evidence(report)
+    # The contract guard runs first so the six seams below read one validated
+    # contract instead of duplicating check names.
+    contract = check_showcase_contract(report)
+    check_accessibility_reduced_motion(report, contract)
+    check_accessibility_semantics(report, contract)
+    check_accessibility_lightbox_focus(report, contract)
+    check_review_metrics_coverage(report, contract)
+    check_review_accessibility_coverage(report, contract)
+    check_review_evidence(report, contract)
 
 
 def check_gallery_font(report: Report) -> None:
@@ -5457,7 +5621,7 @@ def verify_lighting(report: Report, metrics: dict) -> None:
     """
     check_viewer_lighting_source(report)
     check_viewer_lighting_bundle(report)
-    check_viewer_runtime_evidence(report)
+    check_viewer_runtime_evidence(report, showcase_contract_for_seams())
     check_viewer_build_manifest(report)
     check_gallery_font(report)
     check_gallery_font_override(report)
