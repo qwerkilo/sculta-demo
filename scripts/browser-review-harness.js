@@ -122,7 +122,7 @@ function installRuntimeProbe() {
 async function runtimeSnapshot(page) {
   return page.evaluate(() => {
     const probe = window.__runtimeProbe || null;
-    const viewer = window.viewerApi;
+    const viewer = window.viewerApi || window.walkthroughApi;
     const container = document.getElementById('viewer3d');
     const canvas = container ? container.querySelector('canvas') : null;
     return {
