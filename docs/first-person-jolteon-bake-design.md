@@ -89,7 +89,7 @@ Ticket 05 的两个漫游 runner 原先各自硬编码检查名、阈值与截�
 - **写报告前自检**：每个 runner 必须产出契约中 `required` 含自己的检查；缺项把名字写到 stderr 并退出 1，不写报告。任何已产出检查失败都会使 `ok=false`，但 `advisory: true` 的检查（当前只有 `walkthrough-performance`）只记录，除非 runner 的 enforce 标志开启。
 - **统一报告信封**：`page`、`ok`、`checks`、`thresholds`、`threshold_results` 必需；`metrics`、`diagnostics`、`screenshots` 可选。冒烟 runner 不测阈值，写空 `thresholds`/`threshold_results`；复核 runner 写契约阈值与结果。
 - **仅合并同义名**：冒烟 `walkthrough-return-link` → `walkthrough-back-link`、`walkthrough-lighting-renders` → `walkthrough-lighting-visuals`；`-start-position`/`-facing-axis`（冒烟）与 `-start-gate`（复核）仍是不同检查。
-- **`verify.py` 新增 `review.walkthrough-contract`**：校验契约模式、提交报告含全部 26 项复核必需检查且无重名、报告阈值/截图与契约一致、信封键齐全；`review.walkthrough-evidence` 改为读契约，删除重复常量。验收总数 217 → **218**。
+- **`verify.py` 新增 `review.walkthrough-contract`**：校验契约模式、提交报告含全部 26 项复核必需检查且无重名、报告阈值/截图与契约一致、信封键齐全；`review.walkthrough-evidence` 改为读契约，删除重复常量。验收总数 217（契约新增 +1、运行时去重 -1）。
 - 同一变更内重新生成 `docs/browser-evidence/walkthrough-report.json` 与 7 张截图；不做双形状兼容。
 
 ## Open threads
