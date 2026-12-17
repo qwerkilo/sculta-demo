@@ -32,6 +32,8 @@ jobs:
         run: |
           git fetch --no-tags origin main
           python3 scripts/check-tickets.py --base origin/main
+      - name: Browser evidence paths
+        run: python3 scripts/check-evidence-paths.py
       - name: Viewer build deps (pinned package-lock.json)
         run: npm ci --no-audit --no-fund
       - name: Viewer bundle reproducibility (three 0.185.0 / esbuild 0.25.10)
