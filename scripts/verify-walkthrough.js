@@ -31,6 +31,9 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const { chromiumLaunchArgs } = require('./chromium-launch.js');
 const {
+  createBucket, attachDiagnostics, openPage,
+} = require('./browser-review-harness.js');
+const {
   loadWalkContract, advisoryChecks, missingRequiredChecks,
 } = require('./walkthrough-contract.js');
 
@@ -59,49 +62,25 @@ function check(name, ok, detail) {
   checks.push({ name, ok: !!ok, detail: String(detail == null ? '' : detail) });
 }
 
-function isLocalResourceUrl(rawUrl) {
-  // Blob URLs are in-memory textures created by GLTFLoader from the embedded
-  // GLB; they trigger no network access.
-  if (/^(data|blob):/i.test(rawUrl)) return true;
-  try {
-    const parsed = new URL(rawUrl);
-    return parsed.protocol === 'file:' && !parsed.hostname;
-  } catch (err) {
-    return false;
-  }
+// The shared harness bucket, plus the two local request counters the smoke
+// asserts on. The harness itself stays scenario-agnostic.
+const BUCKET_KEYS = ['glb_requests', 'manifest_requests'];
+
+function walkBucket() {
+  return createBucket(BUCKET_KEYS);
 }
 
-function makeBucket() {
-  return {
-    page_errors: [], console_errors: [], external_requests: [], failed_requests: [],
-    glb_requests: [], manifest_requests: [],
+// `onRequest` hook for the harness diagnostics: counts the baked GLB and the
+// build-time collision manifest, exactly once each on a healthy load.
+function countWalkRequests(bucket) {
+  return (url) => {
+    if (/gzwpc-walk\.compressed\.glb(\?|$)/.test(url)) bucket.glb_requests.push(url);
+    if (/walkthrough-collision\.json(\?|$)/.test(url)) bucket.manifest_requests.push(url);
   };
 }
 
-function attachDiagnostics(page, bucket) {
-  page.on('pageerror', (err) => {
-    bucket.page_errors.push(String((err && err.message) || err));
-  });
-  page.on('console', (msg) => {
-    if (msg.type() === 'error') bucket.console_errors.push(msg.text());
-  });
-  page.on('request', (request) => {
-    const url = request.url();
-    if (!isLocalResourceUrl(url)) bucket.external_requests.push(url);
-    if (/gzwpc-walk\.compressed\.glb(\?|$)/.test(url)) bucket.glb_requests.push(url);
-    if (/walkthrough-collision\.json(\?|$)/.test(url)) bucket.manifest_requests.push(url);
-  });
-  page.on('websocket', (ws) => {
-    if (!isLocalResourceUrl(ws.url())) bucket.external_requests.push(ws.url());
-  });
-  page.on('requestfailed', (request) => {
-    const failure = request.failure();
-    bucket.failed_requests.push(`${request.url()} :: ${failure ? failure.errorText : 'failed'}`);
-  });
-}
-
 async function runWalkthrough(browser, metrics) {
-  const bucket = makeBucket();
+  const bucket = walkBucket();
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 1,
@@ -109,7 +88,7 @@ async function runWalkthrough(browser, metrics) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.setDefaultNavigationTimeout(60000);
-  attachDiagnostics(page, bucket);
+  attachDiagnostics(page, bucket, countWalkRequests(bucket));
 
   await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
   check('walkthrough-load', true, 'file:// page loaded');
@@ -248,30 +227,38 @@ async function runWalkthrough(browser, metrics) {
   return bucket;
 }
 
+/**
+ * Thin wrapper over the shared harness `openPage`: walkthrough defaults (desktop
+ * viewport or touch device, 8 s action timeout, the `?spawn=`/`?yaw=` query) and
+ * the walk-ready wait the callers rely on. Contexts, diagnostics, the runtime
+ * probe and navigation are the harness's business.
+ */
 async function openWalkPage(browser, options = {}) {
   const viewport = options.viewport || { width: 1440, height: 900 };
   const touch = !!options.touch;
-  const bucket = makeBucket();
-  const context = await browser.newContext({
-    viewport,
-    deviceScaleFactor: 1,
-    hasTouch: touch,
-    isMobile: touch,
+  const bucket = walkBucket();
+  const opened = await openPage(browser, {
+    url: pathToFileURL(pagePath).href + (options.query || ''),
+    contextOptions: {
+      viewport,
+      deviceScaleFactor: 1,
+      hasTouch: touch,
+      isMobile: touch,
+    },
+    bucket,
+    onRequest: countWalkRequests(bucket),
   });
-  const page = await context.newPage();
-  page.setDefaultTimeout(8000);
-  page.setDefaultNavigationTimeout(60000);
-  attachDiagnostics(page, bucket);
-  await page.goto(pathToFileURL(pagePath).href + (options.query || ''), { waitUntil: 'load', timeout: 60000 });
+  // The smoke keeps the tighter 8 s action timeout (the harness default is 15 s).
+  opened.page.setDefaultTimeout(8000);
   try {
-    await page.waitForFunction(
+    await opened.page.waitForFunction(
       () => document.getElementById('walk-view')?.dataset.walkReady === 'true',
       { timeout: 30000 },
     );
   } catch (err) {
     // The caller reports readiness through the runtime stats.
   }
-  return { context, page, bucket };
+  return opened;
 }
 
 function readWalk(page) {
@@ -1026,8 +1013,8 @@ async function runReducedMotionWalk(browser) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.setDefaultNavigationTimeout(60000);
-  const bucket = makeBucket();
-  attachDiagnostics(page, bucket);
+  const bucket = walkBucket();
+  attachDiagnostics(page, bucket, countWalkRequests(bucket));
   await page.goto(pathToFileURL(pagePath).href, { waitUntil: 'load', timeout: 60000 });
   try {
     await page.waitForFunction(
@@ -1093,7 +1080,7 @@ async function runReducedMotionWalk(browser) {
 }
 
 async function runFallback(browser, metrics) {
-  const bucket = makeBucket();
+  const bucket = walkBucket();
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
     deviceScaleFactor: 1,
@@ -1101,7 +1088,7 @@ async function runFallback(browser, metrics) {
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.setDefaultNavigationTimeout(60000);
-  attachDiagnostics(page, bucket);
+  attachDiagnostics(page, bucket, countWalkRequests(bucket));
 
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
