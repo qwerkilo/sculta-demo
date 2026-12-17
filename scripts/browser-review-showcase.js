@@ -756,11 +756,15 @@ async function runShowcase(browser, { pagePath, outDir, meta, thresholds }) {
 
     await page.locator('.hotspot[data-landmark="library"]').focus();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(150);
+    await page.waitForFunction(() => (
+      document.querySelector('.hotspot[data-landmark="library"]')?.getAttribute('aria-pressed') === 'true'
+    ), { timeout: 3000 }).catch(() => {});
     const enterLibrary = await readHotspot('library');
     await page.locator('.hotspot[data-landmark="teaching"]').focus();
     await page.keyboard.press('Space');
-    await page.waitForTimeout(150);
+    await page.waitForFunction(() => (
+      document.querySelector('.hotspot[data-landmark="teaching"]')?.getAttribute('aria-pressed') === 'true'
+    ), { timeout: 3000 }).catch(() => {});
     const spaceTeaching = await readHotspot('teaching');
     const keyboardHotspots = {
       tabOrder,
@@ -815,7 +819,10 @@ async function runShowcase(browser, { pagePath, outDir, meta, thresholds }) {
       return { activeInside: !!box && box.contains(active), activeId: active ? active.id : '' };
     });
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(150);
+    await page.waitForFunction(() => {
+      const box = document.getElementById('lightbox');
+      return !!box && !box.classList.contains('open') && document.activeElement === document.querySelector('.shot');
+    }, { timeout: 3000 }).catch(() => {});
     const afterEscape = await page.evaluate(() => {
       const box = document.getElementById('lightbox');
       const active = document.activeElement;
@@ -829,7 +836,9 @@ async function runShowcase(browser, { pagePath, outDir, meta, thresholds }) {
     const secondShot = page.locator('.shot').nth(1);
     await secondShot.focus();
     await page.keyboard.press('Space');
-    await page.waitForTimeout(150);
+    await page.waitForFunction(() => (
+      document.getElementById('lightbox')?.classList.contains('open')
+    ), { timeout: 3000 }).catch(() => {});
     const openedSecond = await page.evaluate(() => {
       const box = document.getElementById('lightbox');
       return {
@@ -839,7 +848,11 @@ async function runShowcase(browser, { pagePath, outDir, meta, thresholds }) {
       };
     });
     await page.locator('#lightbox-close').click();
-    await page.waitForTimeout(150);
+    await page.waitForFunction(() => {
+      const box = document.getElementById('lightbox');
+      return !!box && !box.classList.contains('open')
+        && document.activeElement === document.querySelectorAll('.shot')[1];
+    }, { timeout: 3000 }).catch(() => {});
     const afterCloseButton = await page.evaluate(() => {
       const active = document.activeElement;
       return {
