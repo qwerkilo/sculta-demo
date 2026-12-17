@@ -5779,7 +5779,7 @@ def verify_walkthrough(report: Report) -> None:
         hud_problems.append("landmark panel is not aria-live=polite/atomic")
     hint_match = re.search(r'<p[^>]*\bid="walk-hint"[^>]*>(.*?)</p>', html, re.S)
     hint_text = re.sub(r"\s+", "", re.sub(r"<[^>]+>", "", hint_match.group(1) if hint_match else ""))
-    for token in ("WASD", "L", "R", "Esc"):
+    for token in ("WASD", "Shift", "L", "R", "Esc"):
         if token not in hint_text:
             hud_problems.append(f"control hint does not mention {token}")
     if "prefers-reduced-motion" not in html:

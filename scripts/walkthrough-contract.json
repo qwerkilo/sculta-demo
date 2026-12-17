@@ -181,6 +181,17 @@
       ]
     },
     {
+      "name": "walkthrough-keyboard-sprint",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
       "name": "walkthrough-mouse-look",
       "runners": [
         "smoke",
@@ -215,6 +226,17 @@
     },
     {
       "name": "walkthrough-mobile-joystick",
+      "runners": [
+        "smoke",
+        "review"
+      ],
+      "required": [
+        "smoke",
+        "review"
+      ]
+    },
+    {
+      "name": "walkthrough-mobile-sprint",
       "runners": [
         "smoke",
         "review"

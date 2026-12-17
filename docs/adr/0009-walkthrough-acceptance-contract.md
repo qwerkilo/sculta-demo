@@ -5,7 +5,7 @@ Date: 2026-12-17
 
 ## Context
 
-漫游页的验收由三个 module 分别持有同一份检查契约：`scripts/verify-walkthrough.js`（页面缝，41 项）、`scripts/browser-review.js`（真实浏览器，33 项）与 `scripts/verify.py`（提交证据守卫，26 项必需）。检查名、阈值与截图名各存一份；一次改名可能在两个 module 里静默通过，而 `verify.py` 的 `review.walkthrough-evidence` 只是重新校验写入方已经知道的列表。ADR 0008 的验证计划要求保留页面缝与真实浏览器证据两层，但没有规定谁拥有这份契约。
+漫游页的验收由三个 module 分别持有同一份检查契约：`scripts/verify-walkthrough.js`（页面缝，43 项）、`scripts/browser-review.js`（真实浏览器，35 项）与 `scripts/verify.py`（提交证据守卫，28 项必需）。检查名、阈值与截图名各存一份；一次改名可能在两个 module 里静默通过，而 `verify.py` 的 `review.walkthrough-evidence` 只是重新校验写入方已经知道的列表。ADR 0008 的验证计划要求保留页面缝与真实浏览器证据两层，但没有规定谁拥有这份契约。
 
 ## Decision
 
@@ -37,6 +37,6 @@ Date: 2026-12-17
 ## Verification plan
 
 - `python scripts/verify.py`（含 `review.walkthrough-contract`）PASS。
-- `node scripts/verify-walkthrough.js walkthrough.html` 41 项；`node scripts/browser-review.js --both` 展示页 48 + 漫游页 33 项。
+- `node scripts/verify-walkthrough.js walkthrough.html` 43 项；`node scripts/browser-review.js --both` 展示页 48 + 漫游页 35 项。
 - 红/绿证据：runner 漏必需检查 → stderr 列名并退出 1；`verify.py` 拒绝缺必需检查的报告；未知 comparator 被两个加载器拒绝。
 - `python scripts/rebuild.py --check` MATCH；`python scripts/check-eol.py` OK。
