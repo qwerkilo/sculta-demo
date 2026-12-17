@@ -43,17 +43,17 @@ Hullyeah `bake_maps` re-packs UVs; a full-scene atlas would change the shared sh
 
 ## Verification plan
 
-- `python scripts/verify.py` 保持展示页通过（现 **217 项 PASS**，含漫游页页面缝与 `review.walkthrough-evidence`）。
+- `python scripts/verify.py` 保持展示页通过（现 **219 项 PASS**，含漫游页页面缝与 `review.walkthrough-evidence`）。
 - 新增漫游页检查：入口存在、键盘/触控、碰撞、三套光照、返回按钮、加载门槛。
-- `node scripts/browser-review.js` 扩展漫游页检查；保留现有 48 项（漫游页 33 项写入 `walkthrough-report.json`）。
+- `node scripts/browser-review.js` 扩展漫游页检查；保留现有 48 项（漫游页 35 项写入 `walkthrough-report.json`）。
 - 烘焙资产哈希校验；`rebuild.py --check` 仍覆盖展示页与漫游页产物（`walkthrough.html`、`walkthrough-collision.json`、`gzwpc-walk.compressed.glb`）。
 
 ## Delivery (2026-12-16)
 
 Ticket 05 closes the automated acceptance:
 
-- `verify.py` 217 项 PASS；`rebuild.py --check` MATCH；`npm run check:viewer` MATCH。
-- `browser-review.js` 展示页 48 项 + 漫游页 33 项通过，证据提交在 `docs/browser-evidence/`（`report.json`、`walkthrough-report.json` 与 17 张截图）。
+- `verify.py` 219 项 PASS；`rebuild.py --check` MATCH；`npm run check:viewer` MATCH。
+- `browser-review.js` 展示页 48 项 + 漫游页 35 项通过，证据提交在 `docs/browser-evidence/`（`report.json`、`walkthrough-report.json` 与 17 张截图）。
 - 漫游页 `file://` 桌面 load 139 ms / 就绪 621 ms（≤5 s），手机 load 118 ms / 就绪 374 ms（≤8 s），键盘步行 50.58 fps（≥30）；阈值随报告记录，headless GPU 数值为记录型。
 - 漫游页直开 `file://` 需允许本地文件读取（静态服务器或 `--allow-file-access-from-files`）；这是交付限制，页面自身给出提示。
 - ticket 08 的真机视觉/fps 人工门禁保持 `ready-for-human`，自动化证据不替代它。

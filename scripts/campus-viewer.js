@@ -38,6 +38,11 @@ const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 // reads a committed list instead of scanning the GLB's meshes.
 const WALK = {
   speed: 3.0,
+  runSpeed: 6.0,
+  sprintRamp: 0.3,
+  sprintEngage: 0.85,
+  sprintRelease: 0.7,
+  sprintDwell: 0.35,
   mouseLook: 0.0024,
   touchLook: 0.0042,
   pitchLimit: 1.15,
@@ -514,6 +519,12 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     pitch: 0,
   } : null;
   const walkKeys = new Set();
+  const walkSprintKeys = new Set();
+  // Sprint (ticket 07): Shift on desktop, the joystick edge on touch. The
+  // speed ramps over WALK.sprintRamp in both directions and never changes the
+  // capsule or the per-axis collision resolution.
+  const sprint = { dwell: 0, active: false, speed: WALK.speed };
+  let walkSpeedNow = 0;
   const joystick = { active: false, pointerId: -1, x: 0, y: 0, originX: 0, originY: 0 };
   const look = { dragging: false, pointerId: -1, lastX: 0, lastY: 0, moved: false };
   const walkForward = new THREE.Vector3();
@@ -712,6 +723,11 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
       resetWalk();
       return;
     }
+    if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
+      walkSprintKeys.add(event.code);
+      requestRender();
+      return;
+    }
     if (!WALK_KEYS[event.code]) return;
     event.preventDefault();
     if (walkKeys.has(event.code)) return;
@@ -721,12 +737,18 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
   }
 
   function onWalkKeyUp(event) {
+    if (walkSprintKeys.delete(event.code)) requestRender();
     if (walkKeys.delete(event.code)) requestRender();
   }
 
   function clearWalkInput() {
-    const hadInput = walkKeys.size > 0 || joystick.active || look.dragging;
+    const hadInput = walkKeys.size > 0 || walkSprintKeys.size > 0
+      || joystick.active || look.dragging;
     walkKeys.clear();
+    walkSprintKeys.clear();
+    sprint.dwell = 0;
+    sprint.active = false;
+    sprint.speed = WALK.speed;
     if (joystick.active) endJoystick(null);
     look.dragging = false;
     if (hadInput) requestRender();
@@ -753,10 +775,31 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
       strafe /= magnitude;
       forward /= magnitude;
     }
-    if (dt > 0 && magnitude > 0.001) {
+    // Sprint state (ticket 07): Shift on desktop, the joystick edge on touch.
+    // Standing still clears it, so a sprint never survives a release.
+    const joystickMagnitude = joystick.active ? Math.hypot(joystick.x, joystick.y) : 0;
+    const moving = magnitude > 0.001;
+    if (!moving) {
+      sprint.dwell = 0;
+      sprint.active = false;
+    } else if (walkSprintKeys.size > 0) {
+      sprint.dwell = 0;
+      sprint.active = true;
+    } else if (joystick.active && joystickMagnitude >= WALK.sprintEngage) {
+      sprint.dwell += dt;
+      if (sprint.dwell >= WALK.sprintDwell) sprint.active = true;
+    } else {
+      sprint.dwell = 0;
+      if (!joystick.active || joystickMagnitude < WALK.sprintRelease) sprint.active = false;
+    }
+    const targetSpeed = sprint.active ? WALK.runSpeed : WALK.speed;
+    const maxRampStep = ((WALK.runSpeed - WALK.speed) / WALK.sprintRamp) * dt;
+    sprint.speed += THREE.MathUtils.clamp(targetSpeed - sprint.speed, -maxRampStep, maxRampStep);
+    walkSpeedNow = moving ? sprint.speed : 0;
+    if (dt > 0 && moving) {
       const sin = Math.sin(player.yaw);
       const cos = Math.cos(player.yaw);
-      const step = WALK.speed * dt;
+      const step = sprint.speed * dt;
       const feet = walkStart.groundY;
       const head = feet + walkCollision.height;
       const result = resolveWalkMove(
@@ -1039,6 +1082,11 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
     player.yaw = THREE.MathUtils.degToRad(walkStart.yawDeg);
     player.pitch = 0;
     walkKeys.clear();
+    walkSprintKeys.clear();
+    sprint.dwell = 0;
+    sprint.active = false;
+    sprint.speed = WALK.speed;
+    walkSpeedNow = 0;
     walkCollision.blocked = 0;
     walkCollision.hit = '';
     lastFrameTime = 0;
@@ -1218,6 +1266,9 @@ function init({ container, glbBase64, glbUrl, onSelect, onReady, onError, mode =
           ? [Number(player.x.toFixed(3)), Number(player.z.toFixed(3))]
           : null,
         speed: WALK.speed,
+        runSpeed: WALK.runSpeed,
+        currentSpeed: Number(walkSpeedNow.toFixed(2)),
+        sprinting: sprint.active,
         collision: {
           available: walkCollision.available,
           source: walkCollision.source,

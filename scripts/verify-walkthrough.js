@@ -386,6 +386,38 @@ async function runWalkBehaviour(browser, metrics) {
       `reset: (${resetX.toFixed(1)}, ${resetZ.toFixed(1)}) vs gate spawn `
         + `(${Number(spawn[0]).toFixed(1)}, ${Number(spawn[1]).toFixed(1)}), yaw ${Number(afterReset.walk.headingDeg).toFixed(1)} deg`,
     );
+
+    // Ticket 07: Shift sprints. The speed ramps over 0.3 s, so the walk reaches
+    // the run speed a couple of metres past the gate and the capsule path is
+    // the same one the walk uses. The distance floor stays low (0.5 m) so a
+    // throttled page still passes: the speed and sprinting assertions carry the
+    // proof, the distance only proves the capsule moved.
+    const sprintStart = await readWalk(desktop.page);
+    await desktop.page.keyboard.down('ShiftLeft');
+    await desktop.page.keyboard.down('KeyW');
+    const sprintDeadline = Date.now() + 10000;
+    let sprintState = sprintStart;
+    let currentSpeed = 0;
+    while (Date.now() < sprintDeadline) {
+      await desktop.page.waitForTimeout(150);
+      sprintState = await readWalk(desktop.page);
+      currentSpeed = Number((sprintState.walk || {}).currentSpeed);
+      if (currentSpeed >= 5.9) break;
+    }
+    await desktop.page.keyboard.up('KeyW');
+    await desktop.page.keyboard.up('ShiftLeft');
+    const sprintWalk = sprintState.walk || {};
+    const sprintDistance = planDistance(sprintStart.camera.position, sprintState.camera.position);
+    check(
+      'walkthrough-keyboard-sprint',
+      Number.isFinite(currentSpeed) && currentSpeed >= 5.9
+        && sprintWalk.sprinting === true
+        && Number(sprintWalk.speed) === 3 && Number(sprintWalk.runSpeed) === 6
+        && sprintDistance !== null && sprintDistance > 0.5,
+      `Shift+W: currentSpeed ${Number.isFinite(currentSpeed) ? currentSpeed.toFixed(2) : 'missing'} m/s `
+        + `(walk ${sprintWalk.speed} -> run ${sprintWalk.runSpeed}), sprinting=${sprintWalk.sprinting}, `
+        + `moved ${sprintDistance === null ? 'n/a' : sprintDistance.toFixed(2)} m`,
+    );
   } finally {
     metrics.walk_desktop = desktop.bucket;
     await desktop.context.close();
@@ -482,6 +514,63 @@ async function runWalkBehaviour(browser, metrics) {
         && Number(joystick.y) > 0.9,
       `left joystick until forward: z delta ${walked.toFixed(2)} m, `
         + `joystick=${joystick.active ? 'active' : 'idle'} (${Number(joystick.x || 0).toFixed(2)}, ${Number(joystick.y || 0).toFixed(2)})`,
+    );
+
+    // Ticket 07: holding the same left joystick at its edge (magnitude >= 0.85
+    // for 0.35 s) engages the sprint, so touch needs no extra button.
+    const mobileSprintStart = await readWalk(mobile.page);
+    await mobile.page.evaluate(() => {
+      const canvas = document.querySelector('#walk-view canvas');
+      const rect = canvas.getBoundingClientRect();
+      const event = (type, x, y) => new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        pointerId: 13,
+        pointerType: 'touch',
+        isPrimary: true,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: x,
+        clientY: y,
+      });
+      const x = rect.left + 144;
+      const y = rect.top + rect.height - 144;
+      canvas.dispatchEvent(event('pointerdown', x, y));
+      window.dispatchEvent(event('pointermove', x, y - 70));
+    });
+    const mobileSprintDeadline = Date.now() + 10000;
+    let mobileSprintState = mobileSprintStart;
+    let mobileSprintSpeed = 0;
+    while (Date.now() < mobileSprintDeadline) {
+      await mobile.page.waitForTimeout(150);
+      mobileSprintState = await readWalk(mobile.page);
+      mobileSprintSpeed = Number((mobileSprintState.walk || {}).currentSpeed);
+      if (mobileSprintSpeed >= 5.9) break;
+    }
+    await mobile.page.evaluate(() => {
+      window.dispatchEvent(new PointerEvent('pointerup', {
+        bubbles: true, cancelable: true, pointerId: 13, pointerType: 'touch', isPrimary: true,
+        buttons: 0, clientX: 70, clientY: 0,
+      }));
+    });
+    const mobileSprintWalk = mobileSprintState.walk || {};
+    const mobileSprintInput = (mobileSprintWalk.input || {}).joystick || {};
+    const mobileSprintMagnitude = Math.hypot(
+      Number(mobileSprintInput.x || 0), Number(mobileSprintInput.y || 0),
+    );
+    const mobileSprintDistance = planDistance(
+      mobileSprintStart.camera.position, mobileSprintState.camera.position,
+    );
+    check(
+      'walkthrough-mobile-sprint',
+      Number.isFinite(mobileSprintSpeed) && mobileSprintSpeed >= 5.9
+        && mobileSprintWalk.sprinting === true
+        && Number(mobileSprintWalk.runSpeed) === 6
+        && mobileSprintMagnitude >= 0.85
+        && mobileSprintDistance !== null && mobileSprintDistance > 0.5,
+      `edge joystick: currentSpeed ${Number.isFinite(mobileSprintSpeed) ? mobileSprintSpeed.toFixed(2) : 'missing'} m/s `
+        + `(run ${mobileSprintWalk.runSpeed}), sprinting=${mobileSprintWalk.sprinting}, `
+        + `magnitude ${mobileSprintMagnitude.toFixed(2)}, `
+        + `moved ${mobileSprintDistance === null ? 'n/a' : mobileSprintDistance.toFixed(2)} m`,
     );
 
     const beforeLook = await readWalk(mobile.page);
