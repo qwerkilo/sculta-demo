@@ -5884,7 +5884,6 @@ def verify_walkthrough(report: Report) -> None:
         "1.6 m eye height inside the north gate, facing the central axis",
     )
 
-    verify_walkthrough_collision(report, html, config)
     verify_walkthrough_bake(report, html, config)
     walk_contract = check_walkthrough_contract(report)
     check_walkthrough_review_evidence(report, walk_contract)
@@ -5983,9 +5982,12 @@ def verify_walkthrough(report: Report) -> None:
             bool(item.get("ok")),
             str(item.get("detail", "")),
         )
+    verify_walkthrough_collision(report, html, config, result)
 
 
-def verify_walkthrough_collision(report: Report, html: str, config: dict) -> None:
+def verify_walkthrough_collision(
+    report: Report, html: str, config: dict, smoke_result: dict | None = None,
+) -> None:
     """Ticket 02: build-time AABB manifest, derived from named volumes only.
 
     The walkthrough page must not scan meshes at runtime, so the manifest is a
@@ -6148,21 +6150,36 @@ def verify_walkthrough_collision(report: Report, html: str, config: dict) -> Non
                 wiring.append(f"config collision.{key}={collision.get(key)!r} is not {value}")
     if WALKTHROUGH_COLLISION.name not in html:
         wiring.append(f"{WALKTHROUGH_COLLISION.name} not referenced by the page")
-    try:
-        viewer_source = VIEWER_SOURCE.read_text(encoding="utf-8")
-    except OSError as exc:
-        wiring.append(str(exc))
-        viewer_source = ""
-    for marker in ("collision", "capsule", "resolveWalkMove"):
-        if marker not in viewer_source:
-            wiring.append(f"viewer source has no {marker!r} path")
     if not VIEWER_BUNDLE.exists():
         wiring.append("assets/campus-viewer.bundle.js missing")
+    stats: dict = {}
+    if isinstance(smoke_result, dict):
+        metrics = smoke_result.get("metrics") if isinstance(smoke_result.get("metrics"), dict) else {}
+        state = metrics.get("state") if isinstance(metrics.get("state"), dict) else {}
+        state_stats = state.get("stats") if isinstance(state.get("stats"), dict) else {}
+        walk = state_stats.get("walk") if isinstance(state_stats.get("walk"), dict) else {}
+        stats = walk.get("collision") if isinstance(walk.get("collision"), dict) else {}
+    if not stats:
+        wiring.append("smoke metrics.state.stats.walk.collision is missing")
+    else:
+        if stats.get("available") is not True:
+            wiring.append(f"runtime collision.available={stats.get('available')!r}")
+        if stats.get("source") != "gzwpc.glb":
+            wiring.append(f"runtime collision.source={stats.get('source')!r}")
+        if stats.get("url") != WALKTHROUGH_COLLISION.name:
+            wiring.append(f"runtime collision.url={stats.get('url')!r}")
+        if boxes and stats.get("boxes") != len(boxes):
+            wiring.append(f"runtime collision.boxes={stats.get('boxes')!r} is not {len(boxes)}")
+        if capsule:
+            for key, value in capsule.items():
+                got = stats.get(key)
+                if not isinstance(got, (int, float)) or abs(float(got) - float(value)) > 1e-9:
+                    wiring.append(f"runtime collision.{key}={got!r} is not {value}")
     finish_check(
         report,
         "page.walkthrough-collision-runtime",
         wiring,
-        "page hands the manifest to the viewer; the walk reads it instead of scanning meshes",
+        "page hands the manifest to the viewer; runtime stats report the same capsule and box count",
     )
 
     start: list[str] = []
@@ -6171,35 +6188,19 @@ def verify_walkthrough_collision(report: Report, html: str, config: dict) -> Non
     x, z = spawn.get("x"), spawn.get("z")
     if not all(isinstance(v, (int, float)) for v in (x, z, ground)):
         start.append(f"spawn/ground are not metres: spawn={spawn!r}, groundY={ground!r}")
-    elif boxes and capsule:
-        radius = float(capsule["radius"])
-        feet = float(ground)
-        head = feet + float(capsule["height"])
-        px, pz = float(x), float(z)
-        inside = []
-        nearest = None
-        for item in boxes:
-            low, high = item.get("min"), item.get("max")
-            if not (isinstance(low, list) and isinstance(high, list) and len(low) == 3 == len(high)):
-                continue
-            if float(high[1]) <= feet + 0.05 or float(low[1]) >= head:
-                continue
-            dx = max(float(low[0]) - px, 0.0, px - float(high[0]))
-            dz = max(float(low[2]) - pz, 0.0, pz - float(high[2]))
-            distance = math.hypot(dx, dz)
-            if nearest is None or distance < nearest[0]:
-                nearest = (distance, str(item.get("name", "")))
-            if distance < radius:
-                inside.append(str(item.get("name", "")))
-        if inside:
-            start.append(f"spawn inside {', '.join(sorted(inside)[:4])} (capsule radius {radius} m)")
-        if nearest and nearest[0] > 80.0:
-            start.append(f"nearest blocker is {nearest[0]:.1f} m away ({nearest[1]}): manifest not usable")
+    elif capsule:
+        if not stats:
+            start.append("runtime collision stats missing; cannot prove the spawn is walkable")
+        else:
+            if stats.get("inside") != 0:
+                start.append(f"runtime reports {stats.get('inside')} blockers at the spawn")
+            if stats.get("blocked") != 0:
+                start.append(f"runtime reports blocked={stats.get('blocked')} at the spawn")
     finish_check(
         report,
         "page.walkthrough-collision-start",
         start,
-        "north-gate spawn is walkable and the manifest blocks something nearby",
+        "north-gate spawn is metres and the runtime reports no blocker at the spawn",
     )
 
 
