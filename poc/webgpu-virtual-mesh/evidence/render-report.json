@@ -1,0 +1,150 @@
+{
+  "generatedAt": "2026-12-18T01:09:09.588Z",
+  "baseUrl": "ephemeral 127.0.0.1",
+  "asset": "campus",
+  "viewport": [
+    1440,
+    900
+  ],
+  "browser": {
+    "engine": "chromium",
+    "version": "148.0.7778.96",
+    "flags": [
+      "--headless=new",
+      "--enable-unsafe-webgpu",
+      "--use-angle=d3d11",
+      "--ignore-gpu-blocklist",
+      "--no-sandbox"
+    ]
+  },
+  "adapter": {
+    "vendor": "intel",
+    "architecture": "gen-9",
+    "device": "",
+    "description": ""
+  },
+  "loadMs": 2941,
+  "telemetry": {
+    "residentPages": 68,
+    "pagesStreamed": 119,
+    "visibleTriangles": 2491,
+    "sourceTriangles": 643550,
+    "frameIndex": 25,
+    "streaming": {
+      "totalNetworkBytes": 1944308,
+      "totalWireBytes": 1034829,
+      "pagesStreamed": 119,
+      "droppedPages": 0,
+      "batchesCompleted": 28,
+      "batchesAborted": 0,
+      "inFlightPages": 224,
+      "queuedPages": 322,
+      "pendingInstallPages": 52,
+      "isConverged": false,
+      "lastUploadStats": {
+        "bytesUploaded": 19144,
+        "pagesInstalled": 0,
+        "pagesEvicted": 0
+      }
+    }
+  },
+  "requests": {
+    "total": 76,
+    "ranged": 56,
+    "sample": [
+      {
+        "url": "/static-assets/vgs/campus.vgs",
+        "status": 206,
+        "contentRange": "bytes 0-33368/5855831"
+      },
+      {
+        "url": "/static-assets/vgs/campus.vgs",
+        "status": 206,
+        "contentRange": "bytes 880775-888368/5855831"
+      },
+      {
+        "url": "/static-assets/vgs/campus.vgs",
+        "status": 206,
+        "contentRange": "bytes 912093-915908/5855831"
+      },
+      {
+        "url": "/static-assets/vgs/campus.vgs",
+        "status": 206,
+        "contentRange": "bytes 868890-873077/5855831"
+      },
+      {
+        "url": "/static-assets/vgs/campus.vgs",
+        "status": 206,
+        "contentRange": "bytes 729284-739075/5855831"
+      },
+      {
+        "url": "/static-assets/vgs/campus.vgs",
+        "status": 206,
+        "contentRange": "bytes 1016357-1024877/5855831"
+      }
+    ]
+  },
+  "pixels": {
+    "ok": true,
+    "mean": 141.84893893536503,
+    "variance": 2799.4356293207275,
+    "width": 1440,
+    "height": 900,
+    "samples": 1296000
+  },
+  "screenshot": "evidence/campus-render.png",
+  "closerView": {
+    "visibleTriangles": 120605,
+    "residentPages": 442,
+    "frameIndex": 349
+  },
+  "closerScreenshot": "evidence/campus-render-gate.png",
+  "checks": [
+    {
+      "name": "webgpu-adapter",
+      "ok": true,
+      "detail": "chromium-channel-headless-d3d11 - intel / gen-9 / "
+    },
+    {
+      "name": "bench-hook",
+      "ok": true,
+      "detail": "window.__vgmBench.getTelemetry available"
+    },
+    {
+      "name": "streaming-converged",
+      "ok": true,
+      "detail": "residentPages=68, pagesStreamed=119, loadMs=2941"
+    },
+    {
+      "name": "visible-triangles",
+      "ok": true,
+      "detail": "visible=2491 of source=643550"
+    },
+    {
+      "name": "http-range-206",
+      "ok": true,
+      "detail": "56 ranged response(s) of 58 asset request(s), first Content-Range: bytes 0-33368/5855831"
+    },
+    {
+      "name": "canvas-pixels",
+      "ok": true,
+      "detail": "mean=141.8 variance=2799.4 (1440x900)"
+    },
+    {
+      "name": "page-errors",
+      "ok": true,
+      "detail": "none"
+    },
+    {
+      "name": "screenshot",
+      "ok": true,
+      "detail": "evidence\\campus-render.png (435792 bytes)"
+    },
+    {
+      "name": "closer-view-lod",
+      "ok": true,
+      "detail": "campus_gate bookmark: visible=120605, residentPages=442"
+    }
+  ],
+  "ok": true
+}

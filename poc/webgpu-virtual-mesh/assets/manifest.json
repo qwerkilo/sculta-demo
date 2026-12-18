@@ -1,0 +1,54 @@
+{
+  "poc": "webgpu-virtual-mesh",
+  "note": "Assets are gitignored build artifacts; regenerate with the commands below.",
+  "source": {
+    "file": "gzwpc.glb",
+    "bytes": 5673092,
+    "sha256": "7ee72f235b178e2024512e4e40d0880759d627e2a6da601afce81c32158b9367",
+    "note": "delivered showcase GLB, unmodified; 644 named parts / 1665 instances per scripts/showcase-meta.json"
+  },
+  "converted": {
+    "file": "assets/campus.obj",
+    "bytes": 32189676,
+    "sha256": "59c6467f2846dfd18eca556b4be1762e618b5f0db4960b9ca9503510a978bc8d",
+    "triangles": 643550,
+    "vertices": 656372,
+    "command": "python poc/webgpu-virtual-mesh/scripts/glb-to-obj.py"
+  },
+  "virtualized": {
+    "file": "assets/campus.vgm",
+    "bytes": 14944483,
+    "sha256": "a7058e7987ebe388f869c0cec0fcdb187e98fa61da98f03e287e7e2f1ec304b5",
+    "magic": "0x334d4756",
+    "version": 3,
+    "flags": 3856,
+    "total_clusters": 14439,
+    "total_pages": 1024,
+    "root_pages": 1,
+    "lod_levels": 12,
+    "source_triangles": 643550,
+    "source_vertices": 656372,
+    "dag_triangles": 1285123,
+    "max_page_bytes": 16384,
+    "total_groups": 1525,
+    "command": "vgm-builder --input assets/campus.obj --out assets/campus.vgm --merge-disconnected"
+  },
+  "upstream": {
+    "repo": "https://github.com/ericflo/webgpu-virtual-mesh",
+    "license": "Apache-2.0",
+    "commit": "563e2b04bdfeeb52ebbcc7da6d061f2a433a4167",
+    "note": "not vendored in git; scripts/prepare-vendor.ps1 clones it into the gitignored vendor/"
+  },
+  "toolchain": {
+    "python": "3.14.11",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "compiler": "MSVC (Visual Studio 2022 Build Tools) via scripts/build-vgm-builder.ps1"
+  },
+  "reproduce": [
+    "python poc/webgpu-virtual-mesh/scripts/glb-to-obj.py",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File poc/webgpu-virtual-mesh/scripts/prepare-vendor.ps1",
+    "powershell -NoProfile -ExecutionPolicy Bypass -File poc/webgpu-virtual-mesh/scripts/build-vgm-builder.ps1",
+    "poc/webgpu-virtual-mesh/vendor/tools/vgm-builder/vgm-builder.exe --input poc/webgpu-virtual-mesh/assets/campus.obj --out poc/webgpu-virtual-mesh/assets/campus.vgm --merge-disconnected",
+    "python poc/webgpu-virtual-mesh/scripts/write-manifest.py"
+  ]
+}
