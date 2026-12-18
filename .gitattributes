@@ -4,6 +4,8 @@
 *.glb binary
 *.png binary
 *.webp binary
+*.jpg binary
+*.jpeg binary
 gzwpc-showcase.html text eol=crlf
 index.html text eol=crlf
 walkthrough.html text eol=crlf
