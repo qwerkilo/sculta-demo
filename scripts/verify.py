@@ -2052,11 +2052,12 @@ def verify_plaza_radial(report: Report, glb: dict) -> None:
         and all(5.0 <= g <= 7.0 for g in gaps)
     )
     ok = count_ok and spacing_ok and not bad_z and not outside
+    span = f"{angles[0]:.1f}..{angles[-1]:.1f} deg" if angles else "none"
     report.add(
         "model.plaza_radial",
         ok,
         f"{len(stripes)} radial bands @6deg from ({pivot[0]:.0f},{pivot[1]:.0f}); "
-        f"span {angles[0]:.1f}..{angles[-1]:.1f} deg"
+        f"span {span}"
         + ("" if not bad_z else "; z off-fan: " + ", ".join(bad_z[:3]))
         + ("" if not outside else "; outside fan: " + ", ".join(outside[:3])),
     )
