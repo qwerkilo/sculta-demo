@@ -1900,6 +1900,168 @@ def verify_landscape(report: Report, glb: dict) -> None:
     )
 
 
+def verify_sign_geometry(report: Report, glb: dict) -> None:
+    """Ticket 04 (batch 3): signage nodes exist, sized, mounted and oriented.
+
+    Covers the [V] sign set from the plan/3D map: north-gate name wall (gate_zh
+    + gate_en), the roof name pair on the crescent (zong_sign_l/r), the library
+    vertical name column + backing wall, the gym sign and the 3x8 teaching
+    motto blocks. The bitmap wiring of the sign materials is asserted separately
+    by model.sign_wiring / sign_uv_orientation.
+    """
+    bounds = glb["node_bounds"]
+    required = (
+        "gate_zh", "gate_en", "zong_sign_l", "zong_sign_r",
+        "library_sign", "library_sign_wall", "gym_sign",
+    )
+    missing = missing_parts(bounds, required)
+    if missing:
+        report.add("model.sign_geometry", False, "missing: " + ", ".join(missing))
+        return
+
+    # part_size -> (x, y-up, z-deep); index [1] is the vertical dimension.
+    gate_zh_h = part_size(bounds, "gate_zh")[1]
+    gate_en_h = part_size(bounds, "gate_en")[1]
+    zong_h = part_size(bounds, "zong_sign_l")[1]
+    gym_h = part_size(bounds, "gym_sign")[1]
+    lib = part_size(bounds, "library_sign")
+    gate_zh_bottom = part_bottom(bounds, "gate_zh")
+    lib_bottom = part_bottom(bounds, "library_sign")
+
+    # library_sign is the vertical name column: tall (up) >> its footprint.
+    lib_vertical = lib[1] > 6.0 and lib[1] > lib[0] * 4.0
+    # backing wall spans the sign vertically.
+    lib_wall_ok = (
+        part_bottom(bounds, "library_sign_wall") <= lib_bottom + 0.3
+        and part_top(bounds, "library_sign_wall")
+        >= part_top(bounds, "library_sign") - 0.3
+    )
+    motto = instance_names(glb, ("teach_1_motto", "teach_2_motto", "teach_3_motto"))
+    geometry_ok = (
+        1.5 <= gate_zh_h <= 2.2
+        and 0.4 <= gate_en_h <= 0.8
+        and 2.0 <= zong_h <= 2.8
+        and 1.6 <= gym_h <= 2.2
+        and 2.4 <= gate_zh_bottom <= 3.2
+        and lib_vertical and lib_wall_ok
+        and len(motto) == 24
+    )
+    report.add(
+        "model.sign_geometry",
+        geometry_ok,
+        f"gate_zh {gate_zh_h:.2f} m @z{gate_zh_bottom:.2f}, gate_en {gate_en_h:.2f} m, "
+        f"zong {zong_h:.2f} m, gym {gym_h:.2f} m, library vertical={lib_vertical} "
+        f"wall={lib_wall_ok}, motto={len(motto)}",
+    )
+
+
+def verify_landscape_detail(report: Report, glb: dict) -> None:
+    """Ticket 04 (batch 3): street furniture present, grounded, sized and placed.
+
+    model.landscape already asserts the bust/flute/water/paifang set; this guard
+    covers the surrounding furniture and green edges: benches, bins, gate
+    bollards, plaza/road lamps, the ground-surface accessories and the hedge
+    runs. Counts and z-ranges are read from the GLB node bounds, not source.
+    """
+    bounds = glb["node_bounds"]
+    counts = {
+        "bench": len([n for n in bounds if n.startswith("land_bench_")]),
+        "bin": len([n for n in bounds if n.startswith("land_bin_")]),
+        "bollard": len([n for n in bounds if n.startswith("plaza_bollard_")]),
+        "plaza_lamp": len([n for n in bounds if n.startswith("plaza_lamp_")]),
+        "road_lamp": len([n for n in bounds if n.startswith("road_lamp_")]),
+    }
+    expected = {"bench": 3, "bin": 4, "bollard": 11, "plaza_lamp": 8, "road_lamp": 31}
+    count_ok = all(counts[k] == expected[k] for k in expected)
+
+    furniture = (
+        [n for n in bounds if n.startswith("land_bench_")]
+        + [n for n in bounds if n.startswith("land_bin_")]
+        + [n for n in bounds if n.startswith("plaza_bollard_")]
+        + [n for n in bounds if n.startswith("plaza_lamp_")]
+        + [n for n in bounds if n.startswith("road_lamp_")]
+    )
+    grounded = [n for n in furniture if not 0.40 <= part_bottom(bounds, n) <= 0.75]
+
+    surface = ("land_tree_grate", "land_water_coping", "land_drain_grate",
+               "land_planter_kerb", "land_bollard_collar")
+    surface_missing = missing_parts(bounds, surface)
+
+    hedges = ("entry_hedge_e", "south_hedge", "gate_hedge", "park_hedge",
+              "dorm_court_hedge_0", "dorm_court_hedge_1", "dorm_court_hedge_2")
+    hedge_missing = missing_parts(bounds, hedges)
+    hedge_ok = (
+        not hedge_missing
+        and all(
+            0.0 <= part_bottom(bounds, n) <= 0.60
+            and 0.85 <= part_top(bounds, n) <= 1.50
+            for n in hedges if n in bounds
+        )
+    )
+
+    ok = count_ok and not grounded and not surface_missing and hedge_ok
+    report.add(
+        "model.landscape_detail",
+        ok,
+        f"bench={counts['bench']} bin={counts['bin']} bollard={counts['bollard']} "
+        f"plaza_lamp={counts['plaza_lamp']} road_lamp={counts['road_lamp']}"
+        + (f"; not grounded: {', '.join(grounded[:4])}" if grounded else "; all grounded")
+        + ("" if not surface_missing else "; missing surface: " + ", ".join(surface_missing[:3]))
+        + ("" if hedge_ok else "; hedges: " + ", ".join(hedge_missing[:3])),
+    )
+
+
+def verify_plaza_radial(report: Report, glb: dict) -> None:
+    """Ticket 04 (batch 3): [V] radial bands on the fan plaza (0.3 m, 6 deg).
+
+    The fan apex is derived from the plaza_fan footprint (south straight-edge
+    midpoint), so no absolute coordinate window is hard-coded; the guard checks
+    the 16-band count, the 6-degree radial spacing and that every band sits on
+    the fan surface and inside its footprint.
+    """
+    bounds = glb["node_bounds"]
+    if "plaza_fan" not in bounds:
+        report.add("model.plaza_radial", False, "missing plaza_fan")
+        return
+    stripes = sorted(
+        (n for n in bounds if n.startswith("stripe_")),
+        key=lambda n: int(n.split("_")[1]),
+    )
+    fan = model_xy_range(glb, "plaza_fan")
+    fx0, fx1, fy0, fy1 = fan
+    pivot = ((fx0 + fx1) / 2, fy0)
+    angles = []
+    bad_z = []
+    outside = []
+    for n in stripes:
+        low, high = bounds[n]
+        cx = (low[0] + high[0]) / 2
+        cy = -(low[2] + high[2]) / 2
+        angles.append(math.degrees(math.atan2(cx - pivot[0], cy - pivot[1])))
+        if not (0.70 <= low[1] <= 0.80 and 0.70 <= high[1] <= 0.80):
+            bad_z.append(n)
+        if not (fx0 - 1.0 <= cx <= fx1 + 1.0 and fy0 - 1.0 <= cy <= fy1 + 1.0):
+            outside.append(n)
+    angles.sort()
+    gaps = [angles[i + 1] - angles[i] for i in range(len(angles) - 1)]
+    count_ok = len(stripes) == 16
+    spacing_ok = (
+        len(angles) == 16
+        and -46.0 <= angles[0] <= -44.0
+        and 44.0 <= angles[-1] <= 46.0
+        and all(5.0 <= g <= 7.0 for g in gaps)
+    )
+    ok = count_ok and spacing_ok and not bad_z and not outside
+    report.add(
+        "model.plaza_radial",
+        ok,
+        f"{len(stripes)} radial bands @6deg from ({pivot[0]:.0f},{pivot[1]:.0f}); "
+        f"span {angles[0]:.1f}..{angles[-1]:.1f} deg"
+        + ("" if not bad_z else "; z off-fan: " + ", ".join(bad_z[:3]))
+        + ("" if not outside else "; outside fan: " + ", ".join(outside[:3])),
+    )
+
+
 def verify_title_compass(report: Report, glb: dict) -> None:
     """Ticket 06: the base title plate and compass stay present and legible."""
     bounds = glb["node_bounds"]
@@ -4120,6 +4282,9 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_greenery(report, glb)
             verify_props(report, glb)
             verify_landscape(report, glb)
+            verify_sign_geometry(report, glb)
+            verify_landscape_detail(report, glb)
+            verify_plaza_radial(report, glb)
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)
             verify_entry_landmarks(report, glb)
@@ -4185,6 +4350,8 @@ def verify_model(report: Report, metrics: dict) -> None:
             report.add("model.bbox", False, "GLB could not be parsed")
             report.add("model.landmarks", False, "GLB could not be parsed")
             for check in ("model.greenery", "model.props", "model.landscape",
+                          "model.sign_geometry", "model.landscape_detail",
+                          "model.plaza_radial",
                           "model.title_compass", "model.a_detail",
                           "model.entry_landmarks",
                           "model.textures", "model.material_factors",
