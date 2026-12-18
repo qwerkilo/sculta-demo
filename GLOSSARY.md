@@ -32,6 +32,18 @@ _Avoid_: 网页、demo 页
 研究文档标记建筑特征来源强度的三级：`[V]` 已核实、`[I]` 推断、`[?]` 未核实。证据缺口不得提升为已核实，延后或简化处保留原等级标注。
 _Avoid_: 置信度、真实性
 
+**官方图纸**:
+`research/学校平面图.jpg`（校园总平面图，与 `campus-plan-gdwc-1000.jpg` 同尺寸）配合 `campus-3d-map-official.jpg` 使用的官方布局依据；仓库内没有 DWG/DXF，精度受 JPG 限制。
+_Avoid_: 官方 CAD、测绘底图
+
+**修正**:
+有官方图纸或实景照片支撑的几何、位置或层数改动；无证据的猜测不改，保持原证据等级。
+_Avoid_: 美化、重做
+
+**WebGPU 虚拟网格**:
+`ericflo/webgpu-virtual-mesh`，WebGPU 上的虚拟化 micro-LOD 几何引擎，`.vgm` 资产经 HTTP Range 流式加载，Apache-2.0；不是 three.js 插件。
+_Avoid_: WebGL 虚拟网格、GLB 直读
+
 **体量**:
 建筑的占地轮廓、层数、高度与屋顶形体。
 _Avoid_: 外形、体积
