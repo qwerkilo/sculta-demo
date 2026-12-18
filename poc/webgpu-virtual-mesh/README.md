@@ -34,6 +34,70 @@ Evidence: [`evidence/render-report.json`](evidence/render-report.json),
 [`evidence/campus-render.png`](evidence/campus-render.png),
 [`evidence/campus-render-gate.png`](evidence/campus-render-gate.png).
 
+## Bench: same machine, same view, 1440×900
+
+`scripts/bench.js` measures both renderers in one browser and one window, then
+`scripts/bench_decision.py` applies the ADR 0010 bar ("PoC fps ≥ 2× showcase **and**
+load ≤ 5 s"). The decision is a pure function with unit tests, because a missed bar
+is a valid result and must not depend on how the script happens to round.
+
+Median of three runs, 1440×900, both pages at the delivered page's default orbit
+eye/target and 35° vertical fov (the PoC is re-aimed with `setSceneLookAt` before
+warm-up, so the two draw the same view):
+
+| | showcase (WebGL, `file://`) | PoC (WebGPU, HTTP Range) |
+| --- | --- | --- |
+| interactive fps | **59.2** | **51.54** |
+| load | 549 ms | 2,866 ms |
+| canvas | 1178×594 (its own stage) | 1440×900 |
+| rAF interval p50 / p95 during the drag | 16.7 / 16.8 ms | 16.7 / 33.4 ms |
+| page errors | 0 | 0 |
+
+**Decision: not met** — 0.87× the frame rate (bar ≥ 2×), load 2.87 s (bar ≤ 5 s).
+
+Headroom pass (`--disable-gpu-vsync --disable-frame-rate-limit`, pointer moves at
+maximum rate): **54.02 vs 66.0 fps** in the committed run; an earlier pass of the
+same command measured 75.4 vs 74.5. That spread is the point: with the display
+ceiling removed, both renderers land in the 50–80 fps band (≈13–18 ms per frame),
+so neither side has 2× of headroom to give, and the pass is evidence about frame
+cost, not a second verdict. The PoC also fills 1.87× the pixels (full 1440×900
+against the page's 1178×594 stage), so its per-pixel cost is already lower — which
+is not what ADR 0010 asked for.
+
+Evidence: [`evidence/bench-report.json`](evidence/bench-report.json) (raw numbers,
+environment, protocol) — `evidence/bench-raw.json` is its pre-decision half. The
+adoption call belongs to
+[`07-poc-decision`](../../.scratch/research-plan-webgpu/issues/07-poc-decision.md).
+
+Rerun (full Chromium: the headless shell has no `dxil.dll`, see workaround 3):
+
+```powershell
+$env:PLAYWRIGHT_PATH = "C:\...\pw\node_modules\playwright"
+$env:PLAYWRIGHT_BROWSERS_PATH = "C:\...\pw-browsers"
+node poc/webgpu-virtual-mesh/scripts/bench.js --runs=3 --uncapped
+# raw measurements only (no verdict):            --no-decision
+# reuse a vendor prepared elsewhere:             --vendor=<checkout>/poc/webgpu-virtual-mesh/vendor
+```
+
+What the numbers do and do not cover:
+
+- **Display ceiling.** With vsync on, both sides are bounded by the ~60 Hz
+  `requestAnimationFrame` cadence, so the fps ratio is capped near 1× on this
+  machine. `--uncapped` exists to see the render cost behind that ceiling; its
+  `load_ms` is inflated by the flag and is not part of the decision.
+- **Different "load".** The showcase counts to `#loading.done` (GLB parsed, first
+  frame shown); the PoC counts to streaming convergence, the same criterion ticket
+  05 recorded (resident pages + visible triangles). Both are "ready to interact",
+  but they are not the same event.
+- **Canvas area differs** because the delivered page sizes its own stage; the
+  recorded `canvas` block keeps that visible instead of normalising it away.
+- **Run-to-run spread.** The three committed runs gave 56.1–59.6 fps for the
+  showcase and 51.2–52.1 fps for the PoC; showcase load ranged 390–1477 ms
+  (first run pays for the `file://` read of the 6.1 MiB page). Medians are quoted
+  and every run stays in the report.
+- **One machine, one GPU.** Intel UHD 630 (gen-9) through ANGLE/D3D11, Chromium
+  148.0.7778.96, Windows 11. Nothing here runs in CI.
+
 ## License and provenance
 
 - **Upstream engine**: Apache-2.0 (`LICENSE`, `package.json`). Its source is
@@ -151,10 +215,13 @@ spatially across LOD levels.
 ## What this PoC does *not* answer
 
 ADR 0010 sets the replacement bar at **≥2× interactive frame rate and ≤5 s load**
-against the delivered showcase at 1440×900. This PoC establishes that the engine
-runs on our asset; it does not yet measure the comparison, and it runs on an
-Intel `gen-9` integrated GPU, so any number here describes this machine only.
-Treat the result as "feasible, measured on one machine", not as a verdict.
+against the delivered showcase at 1440×900. The bench above now measures that
+comparison (result: not met, 0.87× fps and 2.9 s load), but it runs on one Intel
+`gen-9` integrated GPU, so every number describes this machine only. Treat it as
+"feasible and measured on one machine", not as a verdict: whether the PoC should
+replace anything is
+[`07-poc-decision`](../../.scratch/research-plan-webgpu/issues/07-poc-decision.md)'s
+call.
 
 ## Files
 
@@ -164,6 +231,8 @@ poc/webgpu-virtual-mesh/
 ├── .gitignore                    vendor/, assets/*.obj, assets/*.vgm
 ├── assets/manifest.json          committed record of the gitignored artifacts
 ├── evidence/render-report.json   verification output
+├── evidence/bench-report.json    showcase-vs-PoC bench, with the ADR 0010 verdict
+├── evidence/bench-raw.json       the same bench before the decision step
 ├── evidence/campus-render.png    aerial screenshot
 ├── evidence/campus-render-gate.png  ground-level screenshot
 ├── viewer/campus-scene.ts        the PoC scene definition (copied into vendor)
@@ -175,7 +244,10 @@ poc/webgpu-virtual-mesh/
 ├── scripts/prepare-vendor.ps1    clone upstream + anchored edits + staged assets
 ├── scripts/write-manifest.py     writes assets/manifest.json
 ├── scripts/verify-render.js      the acceptance run (Playwright + Range server)
+├── scripts/bench.js              showcase-vs-PoC fps/load measurement
+├── scripts/bench_decision.py     the ADR 0010 verdict, from the bench JSON
 └── tests/test_pipeline.py        OBJ/VGM seam tests against a glTF-JSON oracle
+    tests/test_bench_decision.py  2x / 5 s boundaries, missing values, CLI
 ```
 
 `scripts/prepare-vendor.ps1` makes exactly these upstream edits, each anchored so

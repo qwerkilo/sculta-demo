@@ -1,0 +1,818 @@
+{
+  "generatedAt": "2026-12-18T01:43:11.499Z",
+  "bench": "poc/webgpu-virtual-mesh/scripts/bench.js",
+  "invocation": {
+    "argv": [
+      "--runs=3",
+      "--uncapped",
+      "--vendor=<external prepared vendor checkout>"
+    ],
+    "vendor": "<external prepared vendor checkout>",
+    "env": {
+      "PLAYWRIGHT_PATH": "<set>",
+      "PLAYWRIGHT_BROWSERS_PATH": "<set>"
+    }
+  },
+  "environment": {
+    "machine": {
+      "platform": "win32",
+      "release": "10.0.26300",
+      "cpu": "Intel(R) Core(TM) i5-9500 CPU @ 3.00GHz",
+      "memory_gib": 16
+    },
+    "browser": {
+      "engine": "chromium",
+      "version": "148.0.7778.96",
+      "channel": "chromium",
+      "headless": true,
+      "flags": [
+        "--headless=new",
+        "--enable-unsafe-webgpu",
+        "--use-angle=d3d11",
+        "--ignore-gpu-blocklist",
+        "--no-sandbox"
+      ]
+    },
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "device_scale_factor": 1
+    },
+    "gpu": {
+      "webgpu": {
+        "vendor": "intel",
+        "architecture": "gen-9",
+        "device": "",
+        "description": ""
+      },
+      "webglRenderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "backend": "ANGLE / D3D11"
+    }
+  },
+  "protocol": {
+    "baseline": "delivered showcase orbit default view, gzwpc-showcase.html over file://",
+    "poc": "whole-campus WebGPU virtual mesh, served over HTTP Range, camera set to the showcase default eye/target at 35 deg vertical fov",
+    "camera_match": "the PoC camera is set to the measured showcase default eye/target and fov before warm-up",
+    "viewport": "1440x900 at device scale 1",
+    "load": {
+      "showcase": "navigation start -> #loading.done (GLB parsed, first frame presented)",
+      "poc": "navigation start -> streaming converged (resident pages + visible triangles, ticket 05 criterion)"
+    },
+    "warmup": "after ready: 2000 ms wall clock, then wait for two consecutive 250 ms polls with no new frame",
+    "interaction": "real left-button drag across the canvas for 6000 ms, one pointer move every 8 ms; frames counted from the page's own counter",
+    "pixel_area": "the delivered page draws into its own stage canvas inside the 1440x900 window (size recorded per run); the PoC draws into the full 1440x900 canvas",
+    "runs": 3,
+    "headroom": "supplementary pass with --disable-gpu-vsync --disable-frame-rate-limit and pointer moves at the maximum the CDP loop can deliver: it removes the display-rate ceiling so each renderer shows its own frame cost. Not the decision, and its load_ms is inflated by the flag (the uncapped demo keeps spinning frames while the asset streams)"
+  },
+  "showcase": {
+    "side": "showcase",
+    "interaction_fps": 59.2,
+    "load_ms": 549,
+    "runs": [
+      {
+        "run": 1,
+        "page": "gzwpc-showcase.html",
+        "url": "file:// gzwpc-showcase.html",
+        "load_ms": 1477,
+        "navigation": {
+          "dom_content_loaded_ms": 894,
+          "load_event_ms": 896,
+          "first_contentful_paint_ms": 644
+        },
+        "warmup": {
+          "wall_ms": 2000,
+          "settled": {
+            "settled": true,
+            "fired": 3
+          }
+        },
+        "interaction_fps": 59.55,
+        "frames_rendered": 359,
+        "drag": {
+          "elapsedMs": 6029,
+          "steps": 146,
+          "eventsPerSecond": 24.2
+        },
+        "raf": {
+          "callbacks": 359,
+          "hz": 59.46,
+          "interval_ms_p50": 16.7,
+          "interval_ms_p95": 16.8,
+          "samples": 359
+        },
+        "canvas": {
+          "css_width": 1178,
+          "css_height": 594,
+          "width": 1178,
+          "height": 594
+        },
+        "camera": {
+          "position": [
+            0,
+            478.314,
+            -596.598
+          ],
+          "direction": [
+            0,
+            -0.6157,
+            0.788
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        },
+        "camera_after": {
+          "position": [
+            -20.234,
+            442.841,
+            -622.359
+          ],
+          "direction": [
+            0.0267,
+            -0.5688,
+            0.822
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        },
+        "quality": {
+          "mode": "high",
+          "maxPixelRatio": 2,
+          "shadowMapSize": 2048,
+          "shadowType": "PCFSoft"
+        },
+        "pixel_ratio": 1,
+        "page_errors": []
+      },
+      {
+        "run": 2,
+        "page": "gzwpc-showcase.html",
+        "url": "file:// gzwpc-showcase.html",
+        "load_ms": 390,
+        "navigation": {
+          "dom_content_loaded_ms": 326,
+          "load_event_ms": 329,
+          "first_contentful_paint_ms": 112
+        },
+        "warmup": {
+          "wall_ms": 2000,
+          "settled": {
+            "settled": true,
+            "fired": 5
+          }
+        },
+        "interaction_fps": 56.09,
+        "frames_rendered": 341,
+        "drag": {
+          "elapsedMs": 6079,
+          "steps": 120,
+          "eventsPerSecond": 19.7
+        },
+        "raf": {
+          "callbacks": 342,
+          "hz": 55.92,
+          "interval_ms_p50": 16.7,
+          "interval_ms_p95": 33,
+          "samples": 342
+        },
+        "canvas": {
+          "css_width": 1178,
+          "css_height": 594,
+          "width": 1178,
+          "height": 594
+        },
+        "camera": {
+          "position": [
+            0,
+            478.314,
+            -596.598
+          ],
+          "direction": [
+            0,
+            -0.6157,
+            0.788
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        },
+        "camera_after": {
+          "position": [
+            -28.494,
+            442.184,
+            -622.49
+          ],
+          "direction": [
+            0.0376,
+            -0.5679,
+            0.8222
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        },
+        "quality": {
+          "mode": "high",
+          "maxPixelRatio": 2,
+          "shadowMapSize": 2048,
+          "shadowType": "PCFSoft"
+        },
+        "pixel_ratio": 1,
+        "page_errors": []
+      },
+      {
+        "run": 3,
+        "page": "gzwpc-showcase.html",
+        "url": "file:// gzwpc-showcase.html",
+        "load_ms": 549,
+        "navigation": {
+          "dom_content_loaded_ms": 440,
+          "load_event_ms": 441,
+          "first_contentful_paint_ms": 240
+        },
+        "warmup": {
+          "wall_ms": 2000,
+          "settled": {
+            "settled": true,
+            "fired": 3
+          }
+        },
+        "interaction_fps": 59.2,
+        "frames_rendered": 357,
+        "drag": {
+          "elapsedMs": 6030,
+          "steps": 151,
+          "eventsPerSecond": 25
+        },
+        "raf": {
+          "callbacks": 358,
+          "hz": 59.16,
+          "interval_ms_p50": 16.7,
+          "interval_ms_p95": 16.8,
+          "samples": 358
+        },
+        "canvas": {
+          "css_width": 1178,
+          "css_height": 594,
+          "width": 1178,
+          "height": 594
+        },
+        "camera": {
+          "position": [
+            0,
+            478.314,
+            -596.598
+          ],
+          "direction": [
+            0,
+            -0.6157,
+            0.788
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        },
+        "camera_after": {
+          "position": [
+            -22.354,
+            442.643,
+            -622.423
+          ],
+          "direction": [
+            0.0295,
+            -0.5685,
+            0.8221
+          ],
+          "target": [
+            0,
+            12.2,
+            0
+          ]
+        },
+        "quality": {
+          "mode": "high",
+          "maxPixelRatio": 2,
+          "shadowMapSize": 2048,
+          "shadowType": "PCFSoft"
+        },
+        "pixel_ratio": 1,
+        "page_errors": []
+      }
+    ],
+    "failed_runs": 0
+  },
+  "poc": {
+    "side": "poc",
+    "interaction_fps": 51.54,
+    "load_ms": 2866,
+    "runs": [
+      {
+        "run": 1,
+        "page": "poc/webgpu-virtual-mesh (vendor dist-static)",
+        "url": "http://127.0.0.1 ephemeral, ?asset=campus",
+        "load_ms": 2959,
+        "first_frame_ms": 2650,
+        "converged": true,
+        "warmup": {
+          "wall_ms": 2000,
+          "settled": {
+            "settled": false,
+            "fired": 772
+          }
+        },
+        "interaction_fps": 51.54,
+        "frames_rendered": 311,
+        "drag": {
+          "elapsedMs": 6034,
+          "steps": 165,
+          "eventsPerSecond": 27.3
+        },
+        "raf": {
+          "callbacks": 311,
+          "hz": 51.4,
+          "interval_ms_p50": 16.7,
+          "interval_ms_p95": 33.4,
+          "samples": 311
+        },
+        "canvas": {
+          "css_width": 1440,
+          "css_height": 900,
+          "width": 1440,
+          "height": 900
+        },
+        "camera": {
+          "distance": 757.0940724903346,
+          "azimuth": 3.141592653589793,
+          "elevation": 0.663225696333394,
+          "target": [
+            0,
+            12.2,
+            0
+          ],
+          "fovYDeg": 35
+        },
+        "camera_after": {
+          "distance": 757.0940724903346,
+          "azimuth": 3.1550191679508086,
+          "elevation": 0.614055974663415,
+          "target": [
+            0,
+            12.2,
+            0
+          ],
+          "fovYDeg": 35
+        },
+        "camera_match": {
+          "requested": {
+            "eye": [
+              0,
+              478.314,
+              -596.598
+            ],
+            "target": [
+              0,
+              12.2,
+              0
+            ],
+            "fov": 35
+          },
+          "applied": {
+            "distance": 757.0940724903346,
+            "azimuth": 3.141592653589793,
+            "elevation": 0.663225696333394,
+            "target": [
+              0,
+              12.2,
+              0
+            ],
+            "fovYDeg": 35
+          }
+        },
+        "telemetry": {
+          "visible_triangles": 233610,
+          "source_triangles": 643550,
+          "resident_pages": 453,
+          "pages_streamed": 452,
+          "frame_time_ms": 19.85714064990548
+        },
+        "requests": {
+          "total": 69,
+          "ranged": 67
+        },
+        "page_errors": []
+      },
+      {
+        "run": 2,
+        "page": "poc/webgpu-virtual-mesh (vendor dist-static)",
+        "url": "http://127.0.0.1 ephemeral, ?asset=campus",
+        "load_ms": 2866,
+        "first_frame_ms": 2449,
+        "converged": true,
+        "warmup": {
+          "wall_ms": 2000,
+          "settled": {
+            "settled": false,
+            "fired": 779
+          }
+        },
+        "interaction_fps": 51.24,
+        "frames_rendered": 310,
+        "drag": {
+          "elapsedMs": 6050,
+          "steps": 168,
+          "eventsPerSecond": 27.8
+        },
+        "raf": {
+          "callbacks": 310,
+          "hz": 50.95,
+          "interval_ms_p50": 16.7,
+          "interval_ms_p95": 33.4,
+          "samples": 310
+        },
+        "canvas": {
+          "css_width": 1440,
+          "css_height": 900,
+          "width": 1440,
+          "height": 900
+        },
+        "camera": {
+          "distance": 757.0940724903346,
+          "azimuth": 3.141592653589793,
+          "elevation": 0.663225696333394,
+          "target": [
+            0,
+            12.2,
+            0
+          ],
+          "fovYDeg": 35
+        },
+        "camera_after": {
+          "distance": 757.0940724903346,
+          "azimuth": 3.151845084444348,
+          "elevation": 0.6149636637130864,
+          "target": [
+            0,
+            12.2,
+            0
+          ],
+          "fovYDeg": 35
+        },
+        "camera_match": {
+          "requested": {
+            "eye": [
+              0,
+              478.314,
+              -596.598
+            ],
+            "target": [
+              0,
+              12.2,
+              0
+            ],
+            "fov": 35
+          },
+          "applied": {
+            "distance": 757.0940724903346,
+            "azimuth": 3.141592653589793,
+            "elevation": 0.663225696333394,
+            "target": [
+              0,
+              12.2,
+              0
+            ],
+            "fovYDeg": 35
+          }
+        },
+        "telemetry": {
+          "visible_triangles": 279611,
+          "source_triangles": 643550,
+          "resident_pages": 353,
+          "pages_streamed": 352,
+          "frame_time_ms": 18.997736544037036
+        },
+        "requests": {
+          "total": 49,
+          "ranged": 47
+        },
+        "page_errors": []
+      },
+      {
+        "run": 3,
+        "page": "poc/webgpu-virtual-mesh (vendor dist-static)",
+        "url": "http://127.0.0.1 ephemeral, ?asset=campus",
+        "load_ms": 2674,
+        "first_frame_ms": 2300,
+        "converged": true,
+        "warmup": {
+          "wall_ms": 2000,
+          "settled": {
+            "settled": false,
+            "fired": 781
+          }
+        },
+        "interaction_fps": 52.12,
+        "frames_rendered": 313,
+        "drag": {
+          "elapsedMs": 6005,
+          "steps": 179,
+          "eventsPerSecond": 29.8
+        },
+        "raf": {
+          "callbacks": 312,
+          "hz": 51.79,
+          "interval_ms_p50": 16.7,
+          "interval_ms_p95": 33.4,
+          "samples": 312
+        },
+        "canvas": {
+          "css_width": 1440,
+          "css_height": 900,
+          "width": 1440,
+          "height": 900
+        },
+        "camera": {
+          "distance": 757.0940724903346,
+          "azimuth": 3.141592653589793,
+          "elevation": 0.663225696333394,
+          "target": [
+            0,
+            12.2,
+            0
+          ],
+          "fovYDeg": 35
+        },
+        "camera_after": {
+          "distance": 757.0940724903346,
+          "azimuth": 3.1642421497934805,
+          "elevation": 0.613454983402967,
+          "target": [
+            0,
+            12.2,
+            0
+          ],
+          "fovYDeg": 35
+        },
+        "camera_match": {
+          "requested": {
+            "eye": [
+              0,
+              478.314,
+              -596.598
+            ],
+            "target": [
+              0,
+              12.2,
+              0
+            ],
+            "fov": 35
+          },
+          "applied": {
+            "distance": 757.0940724903346,
+            "azimuth": 3.141592653589793,
+            "elevation": 0.663225696333394,
+            "target": [
+              0,
+              12.2,
+              0
+            ],
+            "fovYDeg": 35
+          }
+        },
+        "telemetry": {
+          "visible_triangles": 278399,
+          "source_triangles": 643550,
+          "resident_pages": 350,
+          "pages_streamed": 349,
+          "frame_time_ms": 19.1868099105967
+        },
+        "requests": {
+          "total": 46,
+          "ranged": 44
+        },
+        "page_errors": []
+      }
+    ],
+    "failed_runs": 0
+  },
+  "headroom": {
+    "showcase": {
+      "side": "showcase",
+      "interaction_fps": 54.02,
+      "load_ms": 618,
+      "runs": [
+        {
+          "run": 1,
+          "page": "gzwpc-showcase.html",
+          "url": "file:// gzwpc-showcase.html",
+          "load_ms": 618,
+          "navigation": {
+            "dom_content_loaded_ms": 485,
+            "load_event_ms": 487,
+            "first_contentful_paint_ms": 244
+          },
+          "warmup": {
+            "wall_ms": 2000,
+            "settled": {
+              "settled": true,
+              "fired": 4
+            }
+          },
+          "interaction_fps": 54.02,
+          "frames_rendered": 327,
+          "drag": {
+            "elapsedMs": 6053,
+            "steps": 89,
+            "eventsPerSecond": 14.7
+          },
+          "raf": {
+            "callbacks": 328,
+            "hz": 53.8,
+            "interval_ms_p50": 15.2,
+            "interval_ms_p95": 37.7,
+            "samples": 329
+          },
+          "canvas": {
+            "css_width": 1178,
+            "css_height": 594,
+            "width": 1178,
+            "height": 594
+          },
+          "camera": {
+            "position": [
+              0,
+              478.314,
+              -596.598
+            ],
+            "direction": [
+              0,
+              -0.6157,
+              0.788
+            ],
+            "target": [
+              0,
+              12.2,
+              0
+            ]
+          },
+          "camera_after": {
+            "position": [
+              -23.671,
+              442.704,
+              -622.332
+            ],
+            "direction": [
+              0.0313,
+              -0.5686,
+              0.822
+            ],
+            "target": [
+              0,
+              12.2,
+              0
+            ]
+          },
+          "quality": {
+            "mode": "high",
+            "maxPixelRatio": 2,
+            "shadowMapSize": 2048,
+            "shadowType": "PCFSoft"
+          },
+          "pixel_ratio": 1,
+          "page_errors": []
+        }
+      ],
+      "failed_runs": 0
+    },
+    "poc": {
+      "side": "poc",
+      "interaction_fps": 66,
+      "load_ms": 14751,
+      "runs": [
+        {
+          "run": 1,
+          "page": "poc/webgpu-virtual-mesh (vendor dist-static)",
+          "url": "http://127.0.0.1 ephemeral, ?asset=campus",
+          "load_ms": 14751,
+          "first_frame_ms": 14744,
+          "converged": true,
+          "warmup": {
+            "wall_ms": 2000,
+            "settled": {
+              "settled": false,
+              "fired": 1885
+            }
+          },
+          "interaction_fps": 66,
+          "frames_rendered": 400,
+          "drag": {
+            "elapsedMs": 6061,
+            "steps": 83,
+            "eventsPerSecond": 13.7
+          },
+          "raf": {
+            "callbacks": 399,
+            "hz": 65.15,
+            "interval_ms_p50": 14.1,
+            "interval_ms_p95": 33.5,
+            "samples": 398
+          },
+          "canvas": {
+            "css_width": 1440,
+            "css_height": 900,
+            "width": 1440,
+            "height": 900
+          },
+          "camera": {
+            "distance": 757.0940724903346,
+            "azimuth": 3.141592653589793,
+            "elevation": 0.663225696333394,
+            "target": [
+              0,
+              12.2,
+              0
+            ],
+            "fovYDeg": 35
+          },
+          "camera_after": {
+            "distance": 757.0940724903346,
+            "azimuth": 3.156958966563309,
+            "elevation": 0.6146103225009769,
+            "target": [
+              0,
+              12.2,
+              0
+            ],
+            "fovYDeg": 35
+          },
+          "camera_match": {
+            "requested": {
+              "eye": [
+                0,
+                478.314,
+                -596.598
+              ],
+              "target": [
+                0,
+                12.2,
+                0
+              ],
+              "fov": 35
+            },
+            "applied": {
+              "distance": 757.0940724903346,
+              "azimuth": 3.141592653589793,
+              "elevation": 0.663225696333394,
+              "target": [
+                0,
+                12.2,
+                0
+              ],
+              "fovYDeg": 35
+            }
+          },
+          "telemetry": {
+            "visible_triangles": 278752,
+            "source_triangles": 643550,
+            "resident_pages": 384,
+            "pages_streamed": 383,
+            "frame_time_ms": 17.222319987489698
+          },
+          "requests": {
+            "total": 56,
+            "ranged": 54
+          },
+          "page_errors": []
+        }
+      ],
+      "failed_runs": 0
+    },
+    "flags": [
+      "--disable-gpu-vsync",
+      "--disable-frame-rate-limit"
+    ]
+  },
+  "decision": {
+    "fps_ratio": 0.8706,
+    "fps_threshold": 2.0,
+    "load_threshold_ms": 5000.0,
+    "fps_ok": false,
+    "load_ok": true,
+    "decidable": true,
+    "verdict": "fail",
+    "reasons": [
+      "poc 51.54 fps / showcase 59.2 fps = 0.8706x (below the 2x bar)",
+      "poc load 2866 ms (meets the 5000 ms bar)"
+    ]
+  }
+}
