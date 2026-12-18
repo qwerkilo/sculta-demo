@@ -18,14 +18,14 @@
 
 ## 页面与验收
 
-模型布局按官方总平面图（`research/gzwpc-photos/campus-plan-official-correct.jpg`，ADR 0005）修正：批次 1 已把田径场南北向拉长（外圈约 147 m，北缘 y ≈ −63）、球场群北移约 21 m 并东西收窄到约 70 m、教学组团相邻距收到约 24 m，并新增平面叠图守卫 `model.plan_overlay`（读实际 GLB、把关键体量投影到官方图栅格并断言占位比/相邻关系）。读数与像素换算见 `docs/plan-batch1-readings.md`，前后对比见 `docs/plan-batch1-compare.jpg`，目标与判定见 `docs/research-cad-correction-design.md` 与 `.scratch/research-plan-webgpu/plan-diff-inventory.md` 批次 1。批次 2/3 未开始，仍以批次 1 后的几何为基线。
+模型布局按官方总平面图（`research/gzwpc-photos/campus-plan-official-correct.jpg`，ADR 0005）修正：批次 1 已把田径场南北向拉长（外圈约 147 m，北缘 y ≈ −63）、球场群北移约 21 m 并东西收窄到约 70 m、教学组团相邻距收到约 24 m，并新增平面叠图守卫 `model.plan_overlay`（读实际 GLB、把关键体量投影到官方图栅格并断言占位比/相邻关系）。读数与像素换算见 `docs/plan-batch1-readings.md`，前后对比见 `docs/plan-batch1-compare.jpg`，目标与判定见 `docs/research-cad-correction-design.md` 与 `.scratch/research-plan-webgpu/plan-diff-inventory.md` 批次 1。批次 2（关键立面节奏，票 03）只锁守卫、不改几何；批次 3（招牌/小品/景观，票 04）改扇形广场放射纹（0.3 m、6°、16 条）并新增 3 条守卫 `model.sign_geometry` / `model.landscape_detail` / `model.plaza_radial`。
 
 本文是当前验收计数（verify、展示页/漫游页复核、漫游页契约与页面缝）的唯一来源；其他当前文档只指向本文或契约，`python scripts/check-counts.py` 用两份契约与提交报告校验这些数字。
 
 - 单文件页面：`gzwpc-showcase.html`，首页副本：`index.html`。
 - 第一人称漫游页：`walkthrough.html`（与展示页并列，同标签入口/返回），使用共享 `assets/campus-viewer.bundle.js`、漫游专用 `gzwpc-walk.compressed.glb`（烘焙 AO/ORM）、`walkthrough-collision.json` 与 `assets/bake/`；展示页 GLB 与光照不变。步行 3 m/s，按住 Shift（桌面）或把左摇杆推到边缘 0.35 s（触屏）加速到 6 m/s，0.3 s 斜坡，碰撞仍用同一胶囊与逐轴解算。已接受偏差（整树 AABB 碰撞、`mode='walk'` 分支而非独立入口模块、三套光照只换灯光参数、`?spawn` 调试起点、HUD 另有「回到北门」按钮）见 `docs/first-person-jolteon-bake-design.md` 与 ADR 0008。
 - 渲染栈：交付页（展示页、首页副本、漫游页）继续用 three.js/WebGL。WebGPU 虚拟网格 PoC 的同视角实测帧率 0.8706×，低于 ADR 0010 的 2× 门槛（加载 2866 ms 通过 5 s 门槛），结论为**不替换**；PoC 只作记录保留在 `poc/webgpu-virtual-mesh/`，交付页不链接它（见 ADR 0010 “Result (2026-12-18)”）。
-- 模型/页面验收：`python scripts/verify.py`（226 项）；批次 2 新增 5 条立面节奏守卫 `model.facade_library/zong/teach/art/shixun`。
+- 模型/页面验收：`python scripts/verify.py`（229 项）；批次 2 新增 5 条立面节奏守卫 `model.facade_library/zong/teach/art/shixun`；批次 3 新增 3 条招牌/小品/景观守卫 `model.sign_geometry` / `model.landscape_detail` / `model.plaza_radial`。
 - 展示页真实浏览器证据：`node scripts/browser-review.js` 写 `report.json`，48 项检查 / 10 张截图，受 `scripts/showcase-contract.json`（v1）约束（六个 seam 分组 + advisory 阈值，`verify.py` 的 `review.showcase-contract` 校验）。
 - 漫游页真实浏览器证据：`node scripts/browser-review.js --walkthrough` 写 `walkthrough-report.json`，35 项检查 / 7 张截图，受 `scripts/walkthrough-contract.json`（v1）约束（`verify.py` 的 `review.walkthrough-contract` 与 `review.walkthrough-evidence` 校验）。
 - 漫游页契约：`scripts/walkthrough-contract.json`（v1）共 53 项检查，其中 28 项为复核必需。

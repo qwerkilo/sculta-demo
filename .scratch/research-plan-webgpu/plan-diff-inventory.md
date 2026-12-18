@@ -300,3 +300,13 @@ Related: ADR 0005、ADR 0007、`docs/research-cad-correction-design.md`、`GLOSS
 | 项 | 改动前 | 改动后 | 证据 | 等级 | 方向 |
 |---|---|---|---|---|---|
 | 扇形广场放射纹 `stripe` | 9 条，宽 0.7 m，11.25° 间距 | **16 条，宽 0.3 m，6° 间距**（0.05 m 贴地纹，z 0.72…0.77，绕扇心 (48,170)，跨 −45°…+45°） | 官方 3D 图：扇形广场深灰放射铺装带 | `[I]`（扇面本身 `[V]`；放射带条数/间距为 3D 图渲染解读） | 改动（关闭记录与守卫见 §10） |
+
+## 10. 批次 3 关闭记录（票 04，2026-12-18）
+
+- **唯一几何改动**：扇形广场放射纹 9→16 条、0.7→0.3 m 宽、11.25°→6° 间距（景观铺装细节，非体量、非立面）；`gzwpc.sculta` 只改 `_stripe` 定义与 `inst(_stripe, …)`，其余批次 3 项逐项实测核对后**全部已与照片/图纸规格一致**（旧系列票 01–09 已按同一批证据建成）。
+- 平面关系（跑道 150 m、球场北移、教学中心距 24 m）与立面节奏（批次 2 五条守卫）**未再变动**；`model.plan_overlay`、`model.layout`、`model.facade_*` 全 PASS。
+- **未触发 sign 重烘**：本批次未改任何标识文字/尺寸/颜色，`assets/signs/*.png` 5 张保持原字节，不依赖系统字体（`scripts/texture-glb.py --regen-signs` 未运行）。
+- **新增 3 条守卫**：`model.sign_geometry`（招牌存在/尺寸/安装/朝向 + 24 校训块）、`model.landscape_detail`（街道家具计数 + 落地 + 地面附件 + 绿篱）、`model.plaza_radial`（放射纹 16 条、6°、扇面内、贴地），全部读 `gzwpc.glb` 命名节点，不断言源码字符串；红/绿验证见票 04 `## Answer`（9 条旧纹→红，删 `gate_zh`→红，删垃圾桶→红；恢复即绿）。
+- 全链产物已重建（`python scripts/rebuild.py`，insts 1665→1672）；`python scripts/rebuild.py --check` **MATCH**；`python scripts/verify.py` **PASS（229 项）**。
+- `docs/plan-batch3-compare.jpg` 为批次 3 前后对比：左旧右新（9 条×0.7 m @11.25° → 16 条×0.3 m @6°）；顶视 PNG 无法分辨 0.3 m 贴地纹，故该图为从两个 GLB 节点包围盒读出的实测几何（与 `model.plaza_radial` 同一数据源）绘制的示意对比。
+- 遗留 `[?]` 项见 §8.2，本批次未触碰；批次 3 完成。
