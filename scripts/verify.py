@@ -1230,6 +1230,12 @@ def instance_count(glb: dict, prefix: str) -> int:
     return sum(1 for name in glb["names"] if name.startswith(prefix + "_"))
 
 
+def count_names(glb: dict, pattern: str) -> int:
+    """Count GLB node names matching an anchored regex (rhythm/instance counts)."""
+    rx = re.compile(pattern)
+    return sum(1 for name in glb["names"] if rx.match(name))
+
+
 def part_size(bounds, name: str) -> tuple[float, float, float]:
     low, high = bounds[name]
     return (high[0] - low[0], high[1] - low[1], high[2] - low[2])
@@ -3589,6 +3595,170 @@ def verify_public_details(report: Report, glb: dict, doc: dict) -> None:
         )
 
 
+def verify_facade_rhythm(report: Report, glb: dict) -> None:
+    """Ticket 03 (batch 2): lock the key-facade rhythm against the photo specs.
+
+    Batch 1 corrected plan *positions*; batch 2 pins the *facade* rhythm of the
+    buildings the official plan/3D map and photos document as [V]/[I]: the
+    library's orange end wall + 4x10 window grid, the zonghelou's 12-bay
+    segment/band/fin/pier rhythm, the three teaching bars' 11x5 window grids,
+    the art building's orange body + white strip glazing, and the training
+    building's louver curtain + brick end walls.  [?] items (gate form, canteen
+    exterior, statue identity, dorm numbering) stay untouched.  Each check reads
+    the built GLB's named nodes (counts + pitches + material), never the source
+    string or hard-coded coordinates.
+    """
+    bounds = glb["node_bounds"]
+    mats = glb.get("node_materials", {})
+
+    # --- library: orange end wall + 4x10 window grid + spandrels --------------
+    required_lib = (
+        "library_orange", "library_spandrel", "library_glass", "library_sign",
+        "library_pergola_slat", "library_trellis_post", "library_mullion",
+    )
+    missing = missing_parts(bounds, required_lib)
+    if missing:
+        report.add("model.facade_library", False, "missing: " + ", ".join(missing))
+    else:
+        problems = []
+        orange = model_xy_range(glb, "library_orange")
+        orange_ok = (
+            "orange" in mats.get("library_orange", set())
+            and 9.0 <= orange[3] - orange[2] <= 11.0      # ~10 m end-wing depth
+            and part_top(bounds, "library_orange") >= 20.0  # full height
+        )
+        if not orange_ok:
+            problems.append(f"orange end wall {orange[3]-orange[2]:.1f} m deep, "
+                            f"z-top {part_top(bounds, 'library_orange'):.1f}")
+        # 4 floor rows x 10 bays on the long (south) face.
+        lib_bays = count_names(glb, r"^library_win_frame_s\d+_\d+$")
+        if lib_bays != 40:
+            problems.append(f"south window frames {lib_bays} (want 40)")
+        lib_rows = sorted({round(bounds[n][1][1], 2) for n in glb["names"]
+                           if re.match(r"^library_win_frame_s\d+_\d+$", n)})
+        if len(lib_rows) != 4:
+            problems.append(f"south window rows {len(lib_rows)} (want 4)")
+        else:
+            pitches = [lib_rows[i + 1] - lib_rows[i] for i in range(3)]
+            if not all(3.7 <= p <= 4.1 for p in pitches):
+                problems.append(f"floor pitch {pitches}")
+        # Orange spandrel bands ride the full 4-storey south face.
+        spandrel = model_xy_range(glb, "library_spandrel")
+        spandrel_ok = (
+            "orange" in mats.get("library_spandrel", set())
+            and spandrel[1] - spandrel[0] >= 30.0
+            and part_top(bounds, "library_spandrel") >= 13.0
+        )
+        if not spandrel_ok:
+            problems.append("orange spandrel band too small")
+        # Full-height glass slot + roof pergola + vertical sign.
+        if part_top(bounds, "library_glass") < 20.0:
+            problems.append("glass slot not full height")
+        if "white" not in mats.get("library_trellis_post", set()):
+            problems.append("roof trellis missing")
+        if "sign_library_vertical" not in mats.get("library_sign", set()):
+            problems.append("vertical sign missing")
+        report.add("model.facade_library", not problems, "; ".join(problems)
+                   if problems else f"south grid {lib_bays} frames / {len(lib_rows)} rows, "
+                   f"orange end wall + spandrels + glass slot + pergola + sign")
+
+    # --- zonghelou: 12-bay segment/band/fin/pier rhythm + green cylinder ------
+    zong_required = ("zong_glass", "zong_sign_l", "zong_sign_r", "zong_badge")
+    missing = missing_parts(bounds, zong_required)
+    if missing:
+        report.add("model.facade_zong", False, "missing: " + ", ".join(missing))
+    else:
+        counts = {label: count_names(glb, pattern) for label, pattern in (
+            ("segments", r"^zong_seg_\d+$"),
+            ("bands", r"^zong_band_\d+$"),
+            ("fins", r"^zong_fin_\d+$"),
+            ("piers", r"^zong_pier_\d+$"),
+        )}
+        problems = [f"{k} {v} (want 12)" for k, v in counts.items() if v != 12]
+        if "green_glass" not in mats.get("zong_glass", set()):
+            problems.append("green glass cylinder missing")
+        if part_top(bounds, "zong_glass") < 24.0:
+            problems.append("green cylinder not full height")
+        if "red" not in mats.get("zong_badge", set()):
+            problems.append("roof badge missing")
+        if not ("sign_zong_left_cn" in mats.get("zong_sign_l", set())
+                and "sign_zong_right_cn" in mats.get("zong_sign_r", set())):
+            problems.append("roof name signs missing")
+        report.add("model.facade_zong", not problems, "; ".join(problems)
+                   if problems else "12 seg/band/fin/pier + green cylinder + name signs + badge")
+
+    # --- teaching bars: 11 x 5 window grid + red cornice + pergola + motto ----
+    teach_problems = []
+    for bar in ("teach_1", "teach_2", "teach_3"):
+        frames = count_names(glb, rf"^{bar}_win_frame_s\d+_\d+$")
+        if frames != 55:
+            teach_problems.append(f"{bar} frames {frames} (want 55)")
+        cornice = f"{bar}_cornice"
+        if cornice not in bounds:
+            teach_problems.append(f"{bar} cornice missing")
+        elif "red" not in mats.get(cornice, set()):
+            teach_problems.append(f"{bar} cornice not red")
+        pergola = f"{bar}_pergola"
+        if pergola not in bounds:
+            teach_problems.append(f"{bar} pergola missing")
+        elif part_top(bounds, pergola) < 22.0:
+            teach_problems.append(f"{bar} pergola not roof-height")
+        if not count_names(glb, rf"^{bar}_motto_\d+$"):
+            teach_problems.append(f"{bar} motto missing")
+    report.add("model.facade_teach", not teach_problems, "; ".join(teach_problems)
+               if teach_problems else "3 bars x 55 window frames (11 bays x 5 floors) + "
+               "red cornice + roof pergola + motto")
+
+    # --- art building: orange body + white strip glazing + tower --------------
+    art_required = ("art", "art_glass_strip_e", "art_glass_strip_s",
+                    "art_windows", "art_windows_s", "art_tower_core",
+                    "art_tower_glass", "art_c_strip_mullion_e")
+    missing = missing_parts(bounds, art_required)
+    if missing:
+        report.add("model.facade_art", False, "missing: " + ", ".join(missing))
+    else:
+        problems = []
+        if "orange" not in mats.get("art", set()):
+            problems.append("body not orange")
+        strip = model_xy_range(glb, "art_glass_strip_e")
+        if part_top(bounds, "art_glass_strip_e") < 18.0:
+            problems.append("east strip glazing not full height")
+        if not (21.0 <= strip[3] - strip[2] <= 23.0):
+            problems.append(f"east strip {strip[3]-strip[2]:.1f} m long")
+        if "glass" not in mats.get("art_glass_strip_e", set()):
+            problems.append("east strip not glass")
+        if "glass" not in mats.get("art_tower_glass", set()):
+            problems.append("tower glazing missing")
+        if part_top(bounds, "art_tower_core") < 27.0:
+            problems.append("tower not tall")
+        report.add("model.facade_art", not problems, "; ".join(problems)
+                   if problems else "orange body + full-height white strip glazing + glazed tower")
+
+    # --- training building: louver curtain + brick end walls + bridge ---------
+    shixun_required = ("shixun_end_e", "shixun_end_w", "shixun_louver_slats",
+                       "shixun_c_bridge_deck", "shixun_c_bridge_rail",
+                       "shixun_c_roof_rail")
+    missing = missing_parts(bounds, shixun_required)
+    if missing:
+        report.add("model.facade_shixun", False, "missing: " + ", ".join(missing))
+    else:
+        problems = []
+        if "brick_red" not in mats.get("shixun_end_e", set()) or \
+           "brick_red" not in mats.get("shixun_end_w", set()):
+            problems.append("brick end walls not brick_red")
+        if part_top(bounds, "shixun_louver_slats") < 21.0:
+            problems.append("louver curtain too short")
+        # Elevated connector deck spans the two blocks; roof rail runs the roof.
+        if part_size(bounds, "shixun_c_bridge_deck")[0] < 15.0:
+            problems.append("bridge deck too short")
+        if part_top(bounds, "shixun_c_bridge_rail") < 20.0:
+            problems.append("bridge rail not elevated")
+        if part_size(bounds, "shixun_c_roof_rail")[0] < 30.0:
+            problems.append("roof rail too short")
+        report.add("model.facade_shixun", not problems, "; ".join(problems)
+                   if problems else "louver curtain + brick end walls + elevated bridge + roof rail")
+
+
 ROOF_AC_SPECS = {
     # Ticket 02: bars rotated to ~33 deg.
     # Gap fix: 24 m centre-to-centre (9 m clear between the 15 m bars) so the
@@ -3968,6 +4138,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_shixun_courtyard(report, glb)
             verify_removed_buildings(report, glb, doc)
             verify_public_details(report, glb, doc)
+            verify_facade_rhythm(report, glb)
             verify_roof_ac(report, glb)
 
             stats = texture_document_stats(doc)

@@ -225,3 +225,41 @@ Related: ADR 0005、ADR 0007、`docs/research-cad-correction-design.md`、`GLOSS
 - 批次 1 不覆盖：南环路（非目标，占跑道-围墙条带致墙距 1.4×，记为已知约束）、无证据项（保持 `[?]`/`[I]`，不提升）。
 - 批次 2、3 目标（关键立面、标志/细节）仍待对应票实施；本清单其余条目未动。
 - 生成物全部经 `scripts/rebuild.py` 重建；近景 `teach-closeup.sculta` 与主场景同步。
+
+---
+
+## 8. 批次 2 目标（关键立面，票 03，2026-12-18）
+
+批次 2 只处理 **票 01 清单里的立面节奏**（窗带/层带/柱廊/栏杆/屋顶），与批次 1 的平面关系正交。逐项枚举如下；**可实施集**只含确有 `[V]`/`[I]` 照片/图纸证据的项，`[?]` 项只标注不改。当前几何取自 `gzwpc.glb` 命名节点（`scripts/showcase-meta.json`：644 部件 / 1665 实例）。证据源：官方总平面 `research/学校平面图.jpg`、官方 3D 图 `research/gzwpc-photos/campus-3d-map-official.jpg`、实景照片 `research/`（`research/gzwpc-campus-detail.md` 逐栋记录）。
+
+### 8.1 可实施集（有 `[V]`/`[I]` 证据，已锁守卫）
+
+| 建筑/立面 | 立面项类型 | 当前几何（实测） | 图纸/照片证据 | 等级 | 来源 | 批次 2 方向 |
+|---|---|---|---|---|---|---|
+| 图书馆 `library` | 橙色端墙 + 4×10 窗带 + 橙色层带 + 玻璃槽 + 屋顶花架 + 竖式校名 | 南面 4 行 × 10 列（40 框），行距 3.9 m；`library_spandrel` 橙带 z 0.5…13.1；玻璃槽通高；`library_pergola_slat` 屋顶；`library_trellis_post` | 官方 3D 图 + 实景：5 层、四行大窗、西端橙色体块、屋顶花架、竖向校名 | `[I]`（立面元素） | `research/gzwpc-campus-detail.md`、官方 3D 图 | 锁定（新增 `model.facade_library` 守卫；几何已与照片规格一致，未改） |
+| 综合楼 `zong_*` | 12 段弧体量 + 12 窗带 + 12 红翼 + 12 柱列 + 绿色玻璃圆柱 + 屋名双牌 + 校徽 | `zong_seg/band/fin/pier` 各 12；`zong_glass` 绿玻通高至 24.5；`zong_sign_l/r` 屋名、`zong_badge` 红 | 官方 3D 图 + 平面图：新月形、12 开间、入口绿玻圆柱、屋顶双字校名 | `[V]` | 平面图 §2.1 + 官方 3D 图 | 锁定（新增 `model.facade_zong`；几何已一致） |
+| 教学组团 `teach_1/2/3` | 每栋 11 开间 × 5 层窗格 + 红檐口 + 屋顶花架 + 校训 | 每栋南面 55 框（11×5），开间 2.45 m / 层 3.9 m；`teach_*_cornice` 红；`teach_*_pergola`；`teach_*_motto_*` | 官方 3D 图 + 实景：33° 斜置、连续窗带、红檐口、屋顶花架 | `[V]` | 平面图 §2.5 + 官方 3D 图 | 锁定（新增 `model.facade_teach`；几何已一致） |
+| 艺术楼 `art` | 橙色体量 + 白色条窗 + 玻璃塔 | `art` 橙；`art_glass_strip_e` 通高 21.8 m 条窗；`art_tower_glass` 塔 | 官方 3D 图 + 实景：橙色艺术楼、白色竖条窗、塔 | `[V]` | 平面图 §2.6 + 官方 3D 图 | 锁定（新增 `model.facade_art`；几何已一致） |
+| 实训大楼 `shixun` | 百叶幕墙 + 砖红端墙 + 高空连桥 + 屋顶栏杆 | `shixun_louver_slats` 通高 21.9；`shixun_end_e/w` 砖红；`shixun_c_bridge_deck/rail` 连桥；`shixun_c_roof_rail` | 官方 3D 图 + 实景：灰色百叶幕墙、砖红山墙、跨栋连桥 | `[V]` | 平面图 §2.6 + 官方 3D 图 | 锁定（新增 `model.facade_shixun`；几何已一致） |
+| 体育馆 `gym` | 红基座 + 波浪檐 + 钢桁架 + 幕墙玻璃 + 绿带 + 百叶 | `gym_base` 红；`gym_eave_truss`/`gym_truss*`；`gym_glass` 幕墙；`gym_green_band`；`gym_louver_slats` | 官方 3D 图 + 实景：波浪屋顶、玻璃幕墙、绿带 | `[V]` | 平面图 §2.4 + 官方 3D 图 | 已有守卫 `model.gym_refinement`（旧票），本次复核通过，未改 |
+| 宿舍排 `dorm_*` | 红带 + 拱框 + 太阳能 + 楼梯塔 + 外廊栏杆 | `dorm_bands_*` 8 红带；`dorm_arch_*` 12 拱框；`dorm_solar_*` 16 太阳能；`dorm_c_stair_tower_*` 8；`dorm_c_corridor_rail/shadow/coping` 每栋 | 官方 3D 图 + 实景：红白相间、外廊、太阳能板 | `[V]` | 平面图 §2.2 + 官方 3D 图 | 已有守卫 `model.dorm_corridor`（旧票），本次复核通过，未改 |
+
+### 8.2 `[?]` 项（只标注，不改）
+
+| 项 | 说明 | 处置 |
+|---|---|---|
+| 东/西校门形式 | 形式无照片证据（`gate_wall`/`gatehouse` 门房 3×3 为示意） | 不改，保持 `[?]` |
+| 食堂外观 | `canteen`/`canteen_wing` 无外观照片证据（只守尺寸/净距） | 不改，保持 `[?]` |
+| 雕像身份 | 雕像为哪一位无证据 | 不改，保持 `[?]` |
+| 宿舍栋号与园名对应 | 「蕙园/芷园/兰园/馨园/睿园」对应仍不可辨 | 不改，保持 `[?]` |
+| 球场单格片数 | 图纸每格是 1 片还是 2 片 | 不改，保持 `[?]` |
+
+### 8.3 批次 2 关闭记录（票 03，2026-12-18）
+
+批次 2 的可实施集经逐项实测核对，**全部已与照片/图纸规格一致**（它们在旧系列票 01–09 已按同一批证据建成）；因此批次 2 无几何改动，交付物是新增的 5 条立面节奏守卫（`model.facade_library` / `facade_zong` / `facade_teach` / `facade_art` / `facade_shixun`），把「立面节奏与照片一致」变成可回归的机器断言。`model.gym_refinement` 与 `model.dorm_corridor`（旧票守卫）本次一并复核通过。
+
+- 新增守卫全部读 `gzwpc.glb` 命名节点（计数 + 间距 + 材质），**不**断言源码字符串或硬编码坐标窗口；红/绿验证见票 03 `## Answer`（删掉一层窗格即变红，恢复即绿）。
+- 平面关系（跑道 150 m、球场北移、教学中心距 24 m）**未再变动**；`model.plan_overlay` 与 `model.layout` 全 PASS。
+- 生成物未重建（无几何改动）；`python scripts/rebuild.py --check` 仍 **MATCH**（规范重建与跟踪产物逐字节一致）。
+- `docs/plan-batch2-compare.jpg` 为批次 2 前后对比（几何未动，前后同像，证明批次 2 目标无回归）。
+- 遗留 `[?]` 项见 §8.2；批次 3（标志/小品/景观，票 04）仍待实施。
