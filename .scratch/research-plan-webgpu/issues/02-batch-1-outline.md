@@ -26,6 +26,8 @@
 | `teach_1` | 中心 (7.52,113.21) | (0.57,91.20) | Δ(−6.95,−22.01)；`teach_2` Δ(−3.06,−9.4)、`teach_3` Δ(+0.8,+3.2) |
 | 教学中心距 | 1→2 37.5 / 2→3 37.2 | 1→2 24.0 / 2→3 24.0 | 与图纸同图比值 ~24 m 一致 |
 
+> 测量口径：`model.plan_overlay` 对 `track` 取节点子集并集，量得 N-S 约 147 m（`current-state.md` 与 `docs/plan-batch1-readings.md` 据此写「外圈约 147 m」）；本文表格的 `track` 行取自 `gzwpc.glb` 的 `track` 全包围盒（150 m）。两者相差约 3 m，都在守卫 ±0.15 的比值容差内，且守卫以 0.94（图纸 0.94 基准）通过。
+
 **守卫**（`scripts/verify.py`，全部读实际 GLB，不复制坐标字面量）：
 - `model.plan_overlay`（新增）：把模型围墙矩形映射到官方平面图框架，只比**无量纲比值**（示意 JPG，±10–15 % 读数误差，inventory 1.1 / ADR 0005），容差 ±0.15。实测 `frame 257×453 m` vs 图纸 `2360×3829 px`；跑道 N-S 为图纸 0.94、球场块 E-W 0.94 / N-S 0.86；跑道南缘到围墙 13.7 m（图纸 6.6 m 的 1.4×，因南环路非本批目标）；球场群在椭圆以北（`adjacent`）。PASS。
 - `model.plan_readings` 的 `teaching_cluster_layout` 增加相邻中心距 `step_ok`（22–26 m 容差）；实测 24.0 / 24.0。PASS。
