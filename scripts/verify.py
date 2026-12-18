@@ -1199,20 +1199,20 @@ NO_TREE_RECTS = [
     # dorm courtyards keep their trees, so the dorm envelope is not listed.
     ("fan plaza", 3.0, 93.0, 165.0, 215.0),
     ("road_drive", 18.0, 26.0, 210.0, 230.0),
-    ("road_ew", -124.0, 44.0, -34.0, -26.0),
-    ("road_w", -123.0, -113.0, -220.0, 220.0),
+    ("road_ew", -124.0, 44.0, -16.0, -8.0),
+    ("road_w", -123.0, -113.0, -216.0, 220.0),
     ("road_e", 119.0, 129.0, -220.0, 220.0),
-    ("road_ns", -56.0, -48.0, -30.0, 214.0),
+    ("road_ns", -56.0, -48.0, -14.0, 214.0),
     ("road_s", -124.0, 136.0, -219.0, -209.0),
     ("road_dorm", 36.0, 44.0, -72.0, 24.0),
-    ("road_west", -124.0, -99.0, -20.0, -10.0),
+    ("road_west", -115.0, -107.0, -19.0, -11.0),
     ("road_north", -124.0, 136.0, 209.0, 219.0),
     ("road_side", 105.0, 115.0, 212.0, 230.0),
     ("west_drive", -124.0, -99.0, -20.0, -10.0),
     ("east_drive", 117.0, 136.0, -67.0, -57.0),
-    ("courts", -120.0, -20.5, -88.0, -32.0),
+    ("courts", -110.0, -34.0, -66.0, -12.0),
     ("fitness", -12.0, 2.0, -57.0, -43.0),
-    ("track", -104.0, -34.0, -178.0, -82.0),
+    ("track", -97.0, -41.0, -207.0, -63.0),
     ("pool", -5.0, 47.0, -174.0, -142.0),
     ("gym", -12.0, 54.0, -148.0, -64.0),
     ("parking", -102.0, -42.0, 126.0, 155.0),
@@ -1289,8 +1289,9 @@ def teaching_cluster_layout(glb: dict) -> tuple[bool, dict]:
     ``gzwpc.sculta`` and ``teach-closeup.sculta`` copy the same cluster in
     different world frames (sculta has no include), so both scenes assert this
     one set of relative facts: bar aspect ~33 deg, south-west -> north-east bar
-    order, report hall south-east, first tiered classroom north-east of teach_1.
-    The admin building was removed 2026-12-16.
+    order, the plan's ~24 m adjacent centre step, report hall south-east, first
+    tiered classroom north-east of teach_1.  The admin building was removed
+    2026-12-16.
     """
     rects = {bar: model_xy_range(glb, f"teach_{bar}") for bar in (1, 2, 3)}
     bars = {bar: inner_centre(rects[bar]) for bar in (1, 2, 3)}
@@ -1306,20 +1307,99 @@ def teaching_cluster_layout(glb: dict) -> tuple[bool, dict]:
         t1[0] > t2[0] + 5.0 and t1[1] > t2[1] + 15.0
         and t2[0] > t3[0] + 5.0 and t2[1] > t3[1] + 15.0
     )
+    # Ticket 02 (batch 1): the plan's adjacent centre step is 23.5 m; the bars
+    # used to stand 37 m apart (1.5x the plan's same-image ratio).
+    steps = (_distance(t1, t2), _distance(t2, t3))
+    step_ok = all(22.0 <= value <= 26.0 for value in steps)
     report_se = report[0] > t3[0] + 45.0 and report[1] < t3[1] - 15.0
     step_ne = step[0] > t1[0] + 30.0 and step[1] > t1[1] + 5.0
     return (
-        angle_ok and order_ok and report_se and step_ne,
+        angle_ok and order_ok and step_ok and report_se and step_ne,
         {
             "bars": bars,
             "aspects": aspects,
             "report": report,
             "step": step,
             "angle_ok": angle_ok,
+            "order_ok": order_ok,
+            "steps": steps,
+            "step_ok": step_ok,
             "report_se": report_se,
             "step_ne": step_ne,
         },
     )
+
+
+def verify_plan_overlay(report: Report, glb: dict) -> None:
+    """Ticket 02 (batch 1): project the corrected masses onto the plan frame.
+
+    Reads the built GLB, maps the model wall rectangle onto the official plan's
+    site frame and compares the *dimensionless* occupancy of the three batch-1
+    masses with the plan's own same-frame readings.  No absolute metres are
+    compared: the plan is a schematic JPG, so only ratios inside one raster
+    survive (inventory 1.1, ADR 0005).
+    """
+    wall_names = (
+        "south_wall", "north_wall_w", "north_wall_e",
+        "east_wall_n", "east_wall_s", "west_wall_n", "west_wall_s",
+    )
+    missing = missing_parts(glb["node_bounds"], (*wall_names, "track", "court1"))
+    if missing:
+        report.add("model.plan_overlay", False, "missing: " + ", ".join(missing))
+        return
+
+    frame = _union_rect(glb, wall_names)
+    frame_w = frame[1] - frame[0]
+    frame_h = frame[3] - frame[2]
+    track = model_xy_range(glb, "track")
+    courts = _union_rect(glb, [f"court{i}" for i in range(1, 12)])
+    plan_w, plan_h = PLAN_FRAME_PX
+
+    def ratio(model_value: float, frame_value: float, plan_px: float, plan_frame: float) -> float:
+        return (model_value / frame_value) / (plan_px / plan_frame)
+
+    track_h = ratio(track[3] - track[2], frame_h, PLAN_TRACK_PX[1], plan_h)
+    court_w = ratio(courts[1] - courts[0], frame_w, PLAN_COURTS_PX[0], plan_w)
+    court_h = ratio(courts[3] - courts[2], frame_h, PLAN_COURTS_PX[1], plan_h)
+    # The oval's south edge has to sit in the boundary strip the plan leaves it.
+    # The plan reads 56 px (6.6 m); the model keeps ~14 m because the south ring
+    # road, which is not a batch-1 target, already occupies that strip.
+    south_wall = model_xy_range(glb, "south_wall")
+    gap = track[2] - south_wall[3]
+    plan_gap = PLAN_TRACK_TO_WALL_PX / plan_h * frame_h
+    wall_ok = 0.0 <= gap <= 4.5 * plan_gap
+    gap_ratio = gap / plan_gap if plan_gap else 0.0
+
+    tol = PLAN_OVERLAY_TOLERANCE
+    track_ok = abs(track_h - 1.0) <= tol
+    court_w_ok = abs(court_w - 1.0) <= tol
+    court_h_ok = abs(court_h - 1.0) <= tol
+    adjacent = courts[2] >= track[3] - 1.0
+    report.add(
+        "model.plan_overlay",
+        track_ok and court_w_ok and court_h_ok and wall_ok and adjacent,
+        f"frame {frame_w:.0f} x {frame_h:.0f} m vs plan {plan_w:.0f} x {plan_h:.0f} px; "
+        f"track N-S {track_h:.2f} of plan, court block E-W {court_w:.2f} / N-S "
+        f"{court_h:.2f} of plan, track-to-wall gap {gap:.1f} m ({gap_ratio:.1f}x plan), "
+        f"courts north of the oval={adjacent}",
+    )
+
+
+
+# --- official-plan readings for the batch-1 masses (ticket 02) --------------
+# Same-frame readings on
+# research/gzwpc-photos/campus-plan-official-correct-north-up.jpg (2888 x 4356,
+# north up): the colour masks in scripts/measure-plan.py isolate the track oval
+# and the court block, and the site frame is the 2360 x 3829 px rectangle inside
+# the sheet.  Only ratios inside that one raster are compared - the sheet is a
+# schematic JPG with a +/-10-15 % reading error (inventory 1.1, ADR 0005), so
+# absolute metres are never asserted from it.  docs/plan-batch1-readings.md
+# records the runs.
+PLAN_FRAME_PX = (2360.0, 3829.0)
+PLAN_TRACK_PX = (729.0, 1329.0)      # oval outer edge, E-W x N-S
+PLAN_COURTS_PX = (682.0, 454.0)      # court block, E-W x N-S
+PLAN_TRACK_TO_WALL_PX = 56.0         # track south edge -> site frame south edge
+PLAN_OVERLAY_TOLERANCE = 0.15
 
 
 def verify_layout(report: Report, glb: dict) -> None:
@@ -1515,12 +1595,20 @@ def verify_layout(report: Report, glb: dict) -> None:
     court_lines = all(f"court{i}_line" in bounds for i in range(1, 12))
     hoop_n = instance_count(glb, "court_hoop")
     west_large = _rect_centre(glb, "court11")[0] < -85.0
-    east_block = all(_rect_centre(glb, f"court{i}")[0] > -82.0 for i in range(1, 9))
+    east_block = all(_rect_centre(glb, f"court{i}")[0] > -83.0 for i in range(1, 9))
+    court_w = court_rect[1] - court_rect[0]
+    court_d = court_rect[3] - court_rect[2]
+    # Ticket 02 (batch 1, official plan): the block moved 21 m north and narrowed
+    # from 93.5 to ~70 m; its south edge now clears the stretched track.  The
+    # plan-side occupancy of the same block is asserted by model.plan_overlay.
     courts_ok = (
         len(court_present) == 11
-        and court_rect[0] < -100.0 and court_rect[1] < -15.0
-        and court_rect[2] > -95.0 and court_rect[3] < -30.0
-        and court_rect[2] >= track_rect[3] - 4.0
+        and -110.0 < court_rect[0] < -102.0
+        and -40.0 < court_rect[1] < -34.0
+        and -66.0 < court_rect[2] < -58.0
+        and -20.0 < court_rect[3] < -10.0
+        and 66.0 <= court_w <= 74.0
+        and court_rect[2] >= track_rect[3]
         and court_mid[1] > track_mid[1] + 20.0
         and court_mid[0] < min(model_xy_range(glb, f"teach_{i}")[0] for i in (1, 2, 3)) - 10.0
         and west_large and east_block
@@ -1529,7 +1617,8 @@ def verify_layout(report: Report, glb: dict) -> None:
         "model.zone_courts",
         courts_ok,
         f"{len(court_present)} courts x {court_rect[0]:.1f}..{court_rect[1]:.1f}, "
-        f"y {court_rect[2]:.1f}..{court_rect[3]:.1f} (48 m deep); track top "
+        f"y {court_rect[2]:.1f}..{court_rect[3]:.1f} "
+        f"({court_w:.1f} x {court_d:.1f} m); track top "
         f"{track_rect[3]:.1f} - courts directly north, west of teaching",
     )
     report.add(
@@ -1574,12 +1663,15 @@ def verify_layout(report: Report, glb: dict) -> None:
     bars_angle_ok = cluster["angle_ok"]
     report_se = cluster["report_se"]
     step_ne = cluster["step_ne"]
+    teach_steps = cluster["steps"]
+    teach_step_ok = cluster["step_ok"]
     report.add(
         "model.zone_teaching",
         cluster_ok,
         f"teach_3 ({t3[0]:.1f},{t3[1]:.1f}), teach_2 ({t2[0]:.1f},{t2[1]:.1f}), "
         f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); bar AABB aspects "
         f"{aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg), "
+        f"step {teach_steps[0]:.1f}/{teach_steps[1]:.1f} m (~24)={teach_step_ok}, "
         f"report ({report_mid[0]:.1f},{report_mid[1]:.1f}) SE={report_se}, "
         f"first classroom ({step_mid[0]:.1f},{step_mid[1]:.1f}) NE={step_ne}",
     )
@@ -1695,6 +1787,8 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"depth {court_rect[3] - court_rect[2]:.0f}, track N-S={track_ns}, "
         f"gym N-S={gym_ns}",
     )
+
+    verify_plan_overlay(report, glb)
 
 
 def verify_greenery(report: Report, glb: dict) -> None:
@@ -3499,9 +3593,11 @@ ROOF_AC_SPECS = {
     # Ticket 02: bars rotated to ~33 deg.
     # Gap fix: 24 m centre-to-centre (9 m clear between the 15 m bars) so the
     # three bars no longer overlap; normal pitch is perpendicular to 33 deg.
-    "teach_1": {"centre": (7.524, 113.211), "size": (60.0, 15.0), "angle": 33.0},
-    "teach_2": {"centre": (-3.238, 77.606), "size": (60.0, 15.0), "angle": 33.0},
-    "teach_3": {"centre": (-14.0, 42.0), "size": (60.0, 15.0), "angle": 33.0},
+    # Ticket 02 (batch 1): the same 24 m step now runs along the plan heading,
+    # with teach_3 pinned and teach_1 22 m further south.
+    "teach_1": {"centre": (0.604, 91.201), "size": (60.0, 15.0), "angle": 33.0},
+    "teach_2": {"centre": (-6.298, 68.196), "size": (60.0, 15.0), "angle": 33.0},
+    "teach_3": {"centre": (-13.2, 45.2), "size": (60.0, 15.0), "angle": 33.0},
 }
 
 
