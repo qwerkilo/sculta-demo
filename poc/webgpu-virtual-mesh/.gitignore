@@ -1,0 +1,13 @@
+# Upstream engine checkout (cloned by scripts/prepare-vendor.ps1, never committed)
+vendor/
+
+# Build artifacts: large, regenerable, and only needed to run the PoC locally.
+# assets/manifest.json records their size/hash/statistics instead.
+assets/*.obj
+assets/*.vgm
+
+# Upstream build leftovers
+vendor/**/node_modules/
+vendor/dist/
+vendor/dist-static/
+vendor/.cache/
