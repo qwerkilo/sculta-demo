@@ -41,7 +41,7 @@ _Avoid_: 官方 CAD、测绘底图
 _Avoid_: 美化、重做
 
 **WebGPU 虚拟网格**:
-`ericflo/webgpu-virtual-mesh`，WebGPU 上的虚拟化 micro-LOD 几何引擎，`.vgm` 资产经 HTTP Range 流式加载，Apache-2.0；不是 three.js 插件。本项目对它做过同视角实测，结论是不替换，交付页仍用 WebGL（ADR 0010 Result）。本项目用它做过同视角实测，结论是不替换，交付页仍是 WebGL（见 ADR 0010 Result）。
+`ericflo/webgpu-virtual-mesh`，WebGPU 上的虚拟化 micro-LOD 几何引擎，`.vgm` 资产经 HTTP Range 流式加载，Apache-2.0；不是 three.js 插件。本项目对它做过同视角实测，结论是不替换，交付页仍用 WebGL（ADR 0010 Result）。
 _Avoid_: WebGL 虚拟网格、GLB 直读
 
 **体量**:

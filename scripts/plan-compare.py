@@ -32,17 +32,14 @@ GROUPS = (("track", ("track",)),
           ("teach", ("teach_1", "teach_2", "teach_3")))
 
 
-def rects(glb, names):
-    out = []
-    for n in names:
-        if n in glb["node_bounds"]:
-            out.append(V.model_xy_range(glb, n))
-    return out
+def group_rect(glb, names):
+    """Footprint union of a mass group, as (x0, x1, y0, y1).
 
-
-def union(rs):
-    return (min(r[0] for r in rs), min(r[2] for r in rs),
-            max(r[1] for r in rs), max(r[3] for r in rs))
+    Delegates to verify.py's ``_union_rect`` so the tuple order matches every
+    other rect in the code base; plan-compare used its own ``(x0, y0, x1, y1)``
+    convention, which was a trap for anyone extending it.
+    """
+    return V._union_rect(glb, list(names))
 
 
 def main() -> int:
@@ -73,10 +70,10 @@ def main() -> int:
         ("after", after, (220, 30, 30, 255), 3),
     ):
         for _label, names in GROUPS:
-            rs = rects(glb, names)
-            if not rs:
+            rect = group_rect(glb, names)
+            if rect is None:
                 continue
-            x0, y0, x1, y1 = union(rs)
+            x0, x1, y0, y1 = rect  # _union_rect order: (x0, x1, y0, y1)
             bx0, bx1 = sorted((px(x0), px(x1)))
             by0, by1 = sorted((py(y0), py(y1)))
             box = (bx0, by0, bx1, by1)

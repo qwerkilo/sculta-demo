@@ -1,6 +1,6 @@
 # ADR 0010: WebGPU 虚拟网格先做独立 PoC
 
-Status: accepted (2026-12-18)；PoC 实测未达标，交付页保持 WebGL（见 Result）
+Status: accepted (2026-12-18)
 Date: 2026-12-18
 
 ## Context

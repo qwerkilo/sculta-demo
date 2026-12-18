@@ -24,7 +24,11 @@ import type {
   VirtualMeshSceneDefinition,
 } from '../engine/index.ts';
 
-/** Afternoon sun from the south-west, matching the showcase page's default light side. */
+/** Afternoon sun from the south-west: an *approximate* match to the showcase
+ *  page's default light side, not a parity claim (AGENTS.md forbids asserting
+ *  light-position parity between the two renderers). The bench's PoC canvas is
+ *  1.87x the showcase stage's pixels; that asymmetry is recorded in the
+ *  evidence JSON rather than normalised away. */
 export const CAMPUS_SUN_DIR: Vec3 = (() => {
   const x = 0.42;
   const y = 0.78;
