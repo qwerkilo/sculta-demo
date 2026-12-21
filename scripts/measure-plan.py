@@ -18,13 +18,14 @@ part of the acceptance run.
 from pathlib import Path
 import sys
 
+from plan_readings import FRAME_PX
+
 try:
     import numpy as np
 except ImportError:  # pragma: no cover - manual tool
     sys.exit("measure-plan.py needs numpy (manual evidence tool, not CI)")
 
 PLAN = Path("research/gzwpc-photos/campus-plan-official-correct-north-up.jpg")
-FRAME_PX = (2360.0, 3829.0)  # site frame inside the sheet, E-W x N-S
 
 
 def components(mask, min_px):

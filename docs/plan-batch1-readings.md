@@ -28,18 +28,18 @@ ratio court N-S  0.1747
 | B1-3 教学组团 | 相邻中心距（同图比值 1.5×） | — | 相邻约 23.5 m | `teach_3`(−13.2,45.2)、`teach_2`(−6.3,68.2)、`teach_1`(0.6,91.2)，相邻距 24.0/24.0 m，`teach_1` 南移约 21 m |
 | B1-4 叠图守卫 | — | — | — | 新增 `model.plan_overlay`（`scripts/verify.py`），PASS |
 
-## 常量（`scripts/verify.py`，与 measure-plan 同源）
+## 常量（`scripts/plan_readings.py`，verify / measure-plan / plan-compare 共用）
 
-- `PLAN_FRAME_PX = (2360.0, 3829.0)`：站点框，东西×南北。
-- `PLAN_TRACK_PX = (729.0, 1329.0)`：跑道外圈，东西×南北。
-- `PLAN_COURTS_PX = (682.0, 454.0)`：球场块，东西×南北（mask 读出的 669 px 是 N-S 含球场群自身；`PLAN_COURTS_PX[1]=454` 记录球场主体深度，与模型 46.2 m 对应）。
-- `PLAN_TRACK_TO_WALL_PX = 56.0`：跑道南缘→站点框南缘（measure-plan `track->wall`）。
-- `PLAN_OVERLAY_TOLERANCE = 0.15`：`±15 %` 读数误差（图纸为示意 JPG，非测绘，仅比同一栅格内的比值，绝不断言绝对米）。
+- `FRAME_PX = (2360.0, 3829.0)`：站点框，东西×南北。
+- `TRACK_PX = (729.0, 1329.0)`：跑道外圈，东西×南北。
+- `COURTS_PX = (682.0, 454.0)`：球场块，东西×南北（mask 读出的 669 px 是 N-S 含球场群自身；`COURTS_PX[1]=454` 记录球场主体深度，与模型 46.2 m 对应）。
+- `TRACK_TO_WALL_PX = 56.0`：跑道南缘→站点框南缘（measure-plan `track->wall`）。
+- `PLAN_OVERLAY_TOLERANCE = 0.15`（`scripts/verify.py`）：`±15 %` 读数误差（图纸为示意 JPG，非测绘，仅比同一栅格内的比值，绝不断言绝对米）。
 
 ## 已知偏差（记录，非批次 1 目标）
 
 - 跑道南端距南墙约 13.7 m（plan 约 6.6 m）：南环路占该条带，属 ADR 0005 布局的一部分，不是批次 1 目标；`model.plan_overlay` 对间隙只做 `0 ≤ gap ≤ 4.5×plan_gap` 的宽松约束（记录 gap_ratio，不参与 `±15 %` 判定）。
-- 球场块 N-S 46.2 m（plan mask 读出约 79 m 含群内空隙；`PLAN_COURTS_PX[1]=454` 记录球场主体深度，对应约 53.7 m，模型为其 0.86×）：球场群深度由图纸读出，但球场数量/排布是既有模型事实，批次 1 只做北移与东西收窄，不重排球场。
+- 球场块 N-S 46.2 m（plan mask 读出约 79 m 含群内空隙；`COURTS_PX[1]=454` 记录球场主体深度，对应约 53.7 m，模型为其 0.86×）：球场群深度由图纸读出，但球场数量/排布是既有模型事实，批次 1 只做北移与东西收窄，不重排球场。
 
 ## 复核记录
 

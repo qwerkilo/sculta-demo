@@ -20,13 +20,11 @@ _HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(_HERE.parent))
 sys.path.insert(0, str(_HERE))
 import scripts.verify as V  # reuse inspect_glb / model_xy_range / _union_rect
+from plan_readings import FRAME_PX, WALLS
 
 ROOT = _HERE.parent
 PLAN_NORTH_UP = ROOT / "research/gzwpc-photos/campus-plan-official-correct-north-up.jpg"
-FRAME_PX = (2360.0, 3829.0)  # site frame, E-W x N-S (measure-plan.py convention)
 BASE = "c12a376"  # batch-1 base commit on integration/research-plan-webgpu
-WALLS = ("south_wall", "north_wall_w", "north_wall_e",
-         "east_wall_n", "east_wall_s", "west_wall_n", "west_wall_s")
 GROUPS = (("track", ("track",)),
           ("courts", tuple(f"court{i}" for i in range(1, 12))),
           ("teach", ("teach_1", "teach_2", "teach_3")))

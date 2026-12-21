@@ -38,6 +38,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from glb_json import GlbFormatError, read_glb, read_glb_json
+from plan_readings import COURTS_PX, FRAME_PX, TRACK_PX, TRACK_TO_WALL_PX, WALLS
 from acceptance_contracts import (
     SHOWCASE_CONTRACT,
     WALK_CONTRACT,
@@ -1345,34 +1346,30 @@ def verify_plan_overlay(report: Report, glb: dict) -> None:
     compared: the plan is a schematic JPG, so only ratios inside one raster
     survive (inventory 1.1, ADR 0005).
     """
-    wall_names = (
-        "south_wall", "north_wall_w", "north_wall_e",
-        "east_wall_n", "east_wall_s", "west_wall_n", "west_wall_s",
-    )
-    missing = missing_parts(glb["node_bounds"], (*wall_names, "track", "court1"))
+    missing = missing_parts(glb["node_bounds"], (*WALLS, "track", "court1"))
     if missing:
         report.add("model.plan_overlay", False, "missing: " + ", ".join(missing))
         return
 
-    frame = _union_rect(glb, wall_names)
+    frame = _union_rect(glb, WALLS)
     frame_w = frame[1] - frame[0]
     frame_h = frame[3] - frame[2]
     track = model_xy_range(glb, "track")
     courts = _union_rect(glb, [f"court{i}" for i in range(1, 12)])
-    plan_w, plan_h = PLAN_FRAME_PX
+    plan_w, plan_h = FRAME_PX
 
     def ratio(model_value: float, frame_value: float, plan_px: float, plan_frame: float) -> float:
         return (model_value / frame_value) / (plan_px / plan_frame)
 
-    track_h = ratio(track[3] - track[2], frame_h, PLAN_TRACK_PX[1], plan_h)
-    court_w = ratio(courts[1] - courts[0], frame_w, PLAN_COURTS_PX[0], plan_w)
-    court_h = ratio(courts[3] - courts[2], frame_h, PLAN_COURTS_PX[1], plan_h)
+    track_h = ratio(track[3] - track[2], frame_h, TRACK_PX[1], plan_h)
+    court_w = ratio(courts[1] - courts[0], frame_w, COURTS_PX[0], plan_w)
+    court_h = ratio(courts[3] - courts[2], frame_h, COURTS_PX[1], plan_h)
     # The oval's south edge has to sit in the boundary strip the plan leaves it.
     # The plan reads 56 px (6.6 m); the model keeps ~14 m because the south ring
     # road, which is not a batch-1 target, already occupies that strip.
     south_wall = model_xy_range(glb, "south_wall")
     gap = track[2] - south_wall[3]
-    plan_gap = PLAN_TRACK_TO_WALL_PX / plan_h * frame_h
+    plan_gap = TRACK_TO_WALL_PX / plan_h * frame_h
     wall_ok = 0.0 <= gap <= 4.5 * plan_gap
     gap_ratio = gap / plan_gap if plan_gap else 0.0
 
@@ -1392,19 +1389,12 @@ def verify_plan_overlay(report: Report, glb: dict) -> None:
 
 
 
-# --- official-plan readings for the batch-1 masses (ticket 02) --------------
-# Same-frame readings on
-# research/gzwpc-photos/campus-plan-official-correct-north-up.jpg (2888 x 4356,
-# north up): the colour masks in scripts/measure-plan.py isolate the track oval
-# and the court block, and the site frame is the 2360 x 3829 px rectangle inside
-# the sheet.  Only ratios inside that one raster are compared - the sheet is a
-# schematic JPG with a +/-10-15 % reading error (inventory 1.1, ADR 0005), so
-# absolute metres are never asserted from it.  docs/plan-batch1-readings.md
-# records the runs.
-PLAN_FRAME_PX = (2360.0, 3829.0)
-PLAN_TRACK_PX = (729.0, 1329.0)      # oval outer edge, E-W x N-S
-PLAN_COURTS_PX = (682.0, 454.0)      # court block, E-W x N-S
-PLAN_TRACK_TO_WALL_PX = 56.0         # track south edge -> site frame south edge
+# --- batch-1 overlay threshold -----------------------------------------------
+# The readings themselves (FRAME_PX, TRACK_PX, COURTS_PX, TRACK_TO_WALL_PX,
+# WALLS) live in scripts/plan_readings.py, which verify.py, measure-plan.py and
+# plan-compare.py share: one copy instead of three hand-synced ones, and no
+# absolute metres are asserted (see that module's docstring and docs/
+# plan-batch1-readings.md for the runs that produced the readings).
 PLAN_OVERLAY_TOLERANCE = 0.15
 
 
