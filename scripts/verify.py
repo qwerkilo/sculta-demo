@@ -2144,10 +2144,6 @@ def verify_a_detail(report: Report, glb: dict) -> None:
     )
 
 
-def missing_parts(bounds, required) -> list[str]:
-    return [name for name in required if name not in bounds]
-
-
 def hall_entry_signature(
     glb: dict, center: tuple[float, float] | None = None
 ) -> tuple[bool, str]:

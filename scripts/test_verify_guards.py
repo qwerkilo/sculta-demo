@@ -1,0 +1,106 @@
+"""Unit tests for verify.py's geometry-guard helpers.
+
+The guards (plan_overlay, facade_*, sign_geometry, landscape_detail,
+plaza_radial, ...) all read GLB node bounds through this helper layer.  Two
+failures in that layer were caught only by manual probes, not by the suite:
+the empty-set IndexError in the plaza_radial guard, and the duplicate
+``missing_parts`` definition (the second one silently shadows the first).  These
+tests pin the helpers' contracts so a regression there reddens here first.
+"""
+import re
+import unittest
+
+import verify as V
+
+
+def make_glb(names=(), bounds=None):
+    return {"names": list(names), "node_bounds": dict(bounds or {})}
+
+
+def box(x0, y0, z0, x1, y1, z1):
+    """A node_bounds entry: (low, high) with y = model north as -glb z."""
+    return ((x0, y0, z0), (x1, y1, z1))
+
+
+class MissingPartsTest(unittest.TestCase):
+    def test_returns_only_missing(self):
+        bounds = {"a": box(0, 0, 0, 1, 1, 1), "b": box(0, 0, 0, 2, 2, 2)}
+        self.assertEqual(V.missing_parts(bounds, ("a", "b", "c")), ["c"])
+
+    def test_empty_when_all_present(self):
+        bounds = {"a": box(0, 0, 0, 1, 1, 1)}
+        self.assertEqual(V.missing_parts(bounds, ("a",)), [])
+
+    def test_empty_bounds_returns_all(self):
+        self.assertEqual(V.missing_parts({}, ("a", "b")), ["a", "b"])
+
+    def test_defined_once(self):
+        """Only one definition: a re-added copy would silently shadow the first."""
+        with open(V.__file__, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertEqual(len(re.findall(r"^def missing_parts\(", src, re.M)), 1)
+
+
+class CountNamesTest(unittest.TestCase):
+    def test_anchored_count(self):
+        glb = make_glb(["court_1", "court_2", "court_3", "court_10", "court_0"])
+        self.assertEqual(V.count_names(glb, r"^court_\d+$"), 5)
+
+    def test_no_prefix_false_match(self):
+        # "court_1" must not match "court_" prefix of "court_10".
+        glb = make_glb(["court_1", "court_10"])
+        self.assertEqual(V.count_names(glb, r"^court_1_\d+$"), 0)
+
+    def test_empty_names(self):
+        self.assertEqual(V.count_names(make_glb(), r"^court_\d+$"), 0)
+
+
+class InstanceNamesTest(unittest.TestCase):
+    def test_sorted_matching(self):
+        glb = make_glb(["tree_5", "court_2", "tree_1", "court_1", "other"])
+        self.assertEqual(V.instance_names(glb, ("tree", "court")),
+                         ["court_1", "court_2", "tree_1", "tree_5"])
+
+    def test_requires_numeric_suffix(self):
+        glb = make_glb(["tree_a", "tree_1"])
+        self.assertEqual(V.instance_names(glb, ("tree",)), ["tree_1"])
+
+
+class BoundsHelpersTest(unittest.TestCase):
+    def test_part_top_bottom_size(self):
+        bounds = {"n": box(0, 0, 0, 4, 6, 2)}
+        self.assertEqual(V.part_top(bounds, "n"), 6.0)
+        self.assertEqual(V.part_bottom(bounds, "n"), 0.0)
+        self.assertEqual(V.part_size(bounds, "n"), (4.0, 6.0, 2.0))
+
+    def test_model_xy_range_flips_glb_z(self):
+        # Model y = -glb z: a node spanning glb z 1..5 reads as model y -5..-1.
+        glb = make_glb(["n"], {"n": box(2, 0, 1, 10, 0, 5)})
+        self.assertEqual(V.model_xy_range(glb, "n"), (2.0, 10.0, -5.0, -1.0))
+
+
+class UnionRectTest(unittest.TestCase):
+    def test_union_of_present(self):
+        glb = make_glb(["a", "b"], {
+            "a": box(0, 0, 0, 2, 0, 4),
+            "b": box(1, 0, 3, 5, 0, 7),
+        })
+        # a -> (0,2,-4,0), b -> (1,5,-7,-3); union x0=0,x1=5,y0=-7,y1=0.
+        self.assertEqual(V._union_rect(glb, ("a", "b")), (0.0, 5.0, -7.0, 0.0))
+
+    def test_ignores_missing_names(self):
+        glb = make_glb(["a"], {"a": box(0, 0, 0, 2, 0, 4)})
+        self.assertEqual(V._union_rect(glb, ("a", "zz")), (0.0, 2.0, -4.0, 0.0))
+
+    def test_none_on_no_present(self):
+        """The empty-set case that threw IndexError in the plaza_radial guard."""
+        self.assertIsNone(V._union_rect(make_glb(), ("a", "b")))
+
+
+class InnerCentreTest(unittest.TestCase):
+    def test_midpoint(self):
+        self.assertEqual(V.inner_centre((0.0, 10.0, -5.0, -1.0)), (5.0, -3.0))
+
+
+if __name__ == "__main__":
+    unittest.main()
