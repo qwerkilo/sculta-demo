@@ -1,6 +1,6 @@
 # sculta demo
 
-sculta-3d 0.4.6（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与建模工程。
+sculta-3d 0.5.0（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与建模工程。
 
 ## 广东女子职业技术学院 · 番禺主校区校园沙盘
 
@@ -91,7 +91,7 @@ python scripts/rebuild.py
 python scripts/rebuild.py --check   # 在 .rebuild/ 内重建并逐字节对比，漂移时非零退出
 ```
 
-模型 eval/export/render 全部走官方 `sculta` 入口：`npx -y sculta-3d@0.4.6` 只是 `sculta-3d 0.4.6` **Rust/WASM 引擎**的 Node 启动包装（版本必须钉死：0.4.7 会改变 GLB 字节与渲染，导致 `rebuild.py --check` 漂移），`sculta` MCP 的 `eval`/`export`/`inspect` 也调用同一引擎；`verify.py`/`rebuild.py` 不包含 DSL 的 JS/Python 重实现。`verify.py` 与 `rebuild.py --check` 都只读正式产物；前者把中间结果写入 `.verify/`，后者写入 `.rebuild/`（均已 gitignore）。`scripts/showcase-meta.json` 是部件数/实例数/未压缩与压缩 GLB 体积/热点数/图集数/日期的单一来源，`build-showcase.py`、`verify-page.js` 与 `verify.py` 都从它读取。
+模型 eval/export/render 全部走官方 `sculta` 入口：`npx -y sculta-3d@0.5.0` 只是 `sculta-3d 0.5.0` **Rust/WASM 引擎**的 Node 启动包装（版本必须钉死：0.5.0 默认 `--strict`、拒绝摄动布尔，且改变 GLB 字节与渲染；0.5.0 的 GLB 导出还嵌入约 2.7 MB 的 `extras` 溯源元数据，`texture-glb.py` 通过 `glb_json.strip_sculta_extras` 剥离——meshopt 不压缩 GLB 的 JSON chunk，不剥离会把页面从约 6.1 MiB 推高到约 8.9 MiB）；`opencode.json` 里的 `sculta` MCP 运行独立安装的包（当前 0.4.7），GLB 字节与 0.5.0 不同，故 **MCP 与 CLI 不等价**，正式产物只走钉死的 CLI；`verify.py`/`rebuild.py` 不包含 DSL 的 JS/Python 重实现。`verify.py` 与 `rebuild.py --check` 都只读正式产物；前者把中间结果写入 `.verify/`，后者写入 `.rebuild/`（均已 gitignore）。`scripts/showcase-meta.json` 是部件数/实例数/未压缩与压缩 GLB 体积/热点数/图集数/日期的单一来源，`build-showcase.py`、`verify-page.js` 与 `verify.py` 都从它读取。
 
 ### GLB 压缩（all-C ticket 02）
 
@@ -116,7 +116,7 @@ npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
 - 仅在标识文字/尺寸/颜色变化时重新烘焙 PNG（需要一次性 CJK 字体，不参与常规重建）：`python3 scripts/texture-glb.py --regen-signs --font <CJK字体>`（Windows 例如 `--font C:\Windows\Fonts\msyh.ttc`；`assets/signs/` 中 5 张 PNG 为受跟踪资产，由验证缝比对嵌入字节）。
 - 主场景 GLB 共嵌入 **13 张图像 / 313 个带 UV 的 primitive**；北门特写 10 张/52 primitive（3 标识）、图书馆特写 7 张/41 primitive（1 标识）、教学切片 6 张/39 primitive。所有图像均由脚本程序化生成/预烘焙，不裁切 `research/` 照片、不引入外部材质库；同版本（Windows，Pillow 12.3.0）下重建字节一致，由 `rebuild.py --check` 校验；Linux 上 Pillow 的 PNG/zlib 压缩字节不同（解码像素完全一致，5 张 WebP 图集字节一致），所以 CI 的字节漂移门禁放在 windows-latest 的 `rebuild-drift` job。
 - `scripts/glb_json.py` 统一 GLB 头/块读写（`read_glb` / `write_glb` / `read_glb_json`），`texture-glb.py`、`compress-glb.py` 与 `verify.py` 共用，无重复魔数/分块解析。
-- **静态渲染限制**：sculta 0.4.6 的 `render` 只输出几何与纯色材质，不含位图贴图；因此 7 张正式 PNG 与 5 张图集只表现几何、配色与统一调色，程序化位图贴图与中文标识仅在 GLB/WebGL（页面 3D 查看器）中可见。真实浏览器复核见下方 ticket 10 记录。
+- **静态渲染限制**：sculta 0.5.0 的 `render` 只输出几何与纯色材质，不含位图贴图；因此 7 张正式 PNG 与 5 张图集只表现几何、配色与统一调色，程序化位图贴图与中文标识仅在 GLB/WebGL（页面 3D 查看器）中可见。真实浏览器复核见下方 ticket 10 记录。
 
 ### 光影（all-C ticket 03）
 

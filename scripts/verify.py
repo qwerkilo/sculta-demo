@@ -108,11 +108,11 @@ GALLERY_PAPER_TOLERANCE = 10
 PINNED_FONT = ROOT / "scripts" / "fonts" / "DroidSansFallbackFull-subset.ttf"
 PINNED_FONT_SHA256 = "d0e2f6b4c9bd27a4ee263f9655862ffc33a37f458125a3e154f23cbb2bf1586b"
 # Official sculta entry point. The Node CLI is only the launcher for
-# sculta-3d 0.4.6's Rust/WASM engine; all eval/export/render work happens in
-# that engine (or the equivalent sculta MCP tools).  This harness never
-# reimplements or parses the DSL.
+# sculta-3d 0.5.0's Rust/WASM engine; all eval/export/render work happens in
+# that engine (the `sculta` MCP in opencode.json is NOT equivalent).
+# This harness never reimplements or parses the DSL.
 NPX = ["cmd", "/c", "npx"] if os.name == "nt" else ["npx"]
-SCULTA = [*NPX, "-y", "sculta-3d@0.4.6"]
+SCULTA = [*NPX, "-y", "sculta-3d@0.5.0"]
 MAX_PAGE_BYTES = 10 * 1024 * 1024
 # Meshopt wasm is embedded as a base64 string inside the viewer bundle; the
 # prefix is stable across meshoptimizer builds and proves the decoder shipped.

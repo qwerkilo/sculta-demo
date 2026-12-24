@@ -29,7 +29,7 @@ units("m")
 # pool stays south of the gym, the clinic moves south of the pool and grows
 # to 24 x 8 m.  Ticket 04 still owns the page/gallery/close-ups.
 
-# Shared palette aliases for the all-C kits. sculta 0.4.6 has no material-value
+# Shared palette aliases for the all-C kits. sculta 0.5.0 has no material-value
 # alias (mat() is a pipeline op), so the reusable alias is the colour tuple;
 # every all-C white kit uses these instead of repeating the literal.
 WHITE = (1.0, 1.0, 0.98)
@@ -2496,13 +2496,13 @@ _dorm_solar_row = box(15.2, 1.05, 0.06)
 _dorm_solar_group = _dorm_solar_row
   | add(_dorm_solar_row, at=(0, -2.4, 0))
   | add(_dorm_solar_row, at=(0, 2.4, 0))
-  | add(box(0.10, 0.10, 0.55) | align_z0(0) | move(-7.5, -2.9, 0)
+  | add(box(0.10, 0.10, 0.55) | align_z0(0) | move(-7.5, -2.75, 0)
       | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6), at=(0, 0, 0))
-  | add(box(0.10, 0.10, 0.55) | align_z0(0) | move(7.5, -2.9, 0)
+  | add(box(0.10, 0.10, 0.55) | align_z0(0) | move(7.5, -2.75, 0)
       | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6), at=(0, 0, 0))
-  | add(box(0.10, 0.10, 0.55) | align_z0(0) | move(-7.5, 2.9, 0)
+  | add(box(0.10, 0.10, 0.55) | align_z0(0) | move(-7.5, 2.75, 0)
       | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6), at=(0, 0, 0))
-  | add(box(0.10, 0.10, 0.55) | align_z0(0) | move(7.5, 2.9, 0)
+  | add(box(0.10, 0.10, 0.55) | align_z0(0) | move(7.5, 2.75, 0)
       | mat("white", color=(1.0, 1.0, 0.98), roughness=0.6), at=(0, 0, 0))
 
 inst(_dorm_solar_group, at=[

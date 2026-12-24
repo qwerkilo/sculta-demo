@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Apply the shared gallery light grade to the sculta render PNGs.
 
-sculta 0.4.6's ``render`` command is a fixed studio: the only render knobs are
+sculta 0.5.0's ``render`` command is a fixed studio: the only render knobs are
 ``--view`` and ``--size`` (no light position, colour temperature or exposure).
 The viewer, however, is an ACES-filmic scene with a warm key, cool fill and a
 cream horizon.  This step is the honest bridge between the two: a deterministic

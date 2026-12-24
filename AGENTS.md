@@ -1,6 +1,6 @@
 # sculta-demo — agent guide
 
-sculta-3d 0.4.6 campus sandbox (Rust/WASM). `README.md` holds the full pipeline, evidence and known limits; this file is the short list of things an agent would otherwise get wrong.
+sculta-3d 0.5.0 campus sandbox (Rust/WASM). `README.md` holds the full pipeline, evidence and known limits; this file is the short list of things an agent would otherwise get wrong.
 
 ## Agent skills
 
@@ -43,7 +43,7 @@ Single-context: root `GLOSSARY.md` + `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Model and tooling
 
-- `npx -y sculta-3d@0.4.6` is pinned (0.4.7 changed GLB bytes/determinism); it is only the Node launcher, and eval/export/render run in the sculta-3d 0.4.6 Rust/WASM engine (or the equivalent sculta MCP tools). Never reimplement the DSL, eval, export or render in JS/Python.
+- `npx -y sculta-3d@0.5.0` is pinned (0.5.0 defaults to `--strict`, rejects perturbed booleans, and changed GLB bytes/determinism); it is only the Node launcher, and eval/export/render run in the sculta-3d 0.5.0 Rust/WASM engine. Its GLB export embeds ~2.7 MB of `extras` provenance (`sculta_surfaces`, `sculta_tri_surfaces`, `quad_tris`, per-node `sculta`) that `scripts/texture-glb.py` strips via `glb_json.strip_sculta_extras` — meshopt does not compress the GLB JSON chunk, so leaving it in would push the page from ~6.1 to ~8.9 MiB. The `sculta` MCP in `opencode.json` runs a separately installed package (currently 0.4.7) whose GLB bytes differ from 0.5.0, so MCP and CLI are **not** equivalent — delivery artifacts come only from the pinned CLI. Never reimplement the DSL, eval, export or render in JS/Python.
 - `gzwpc.sculta` is the campus scene. `gate.sculta`, `library.sculta` and `teach-closeup.sculta` are independent close-ups; sculta has no include, so shared C-kit changes must be mirrored in every scene that copies them.
 - `scripts/showcase-meta.json` is the single source for parts/instances/GLB/page/hotspot/gallery stats; read it instead of hardcoding counts.
 - `scripts/plan_readings.py` is the single source for the official-plan batch-1 readings (`FRAME_PX`/`TRACK_PX`/`COURTS_PX`/`TRACK_TO_WALL_PX`/`WALLS`); `verify.py`, `measure-plan.py` and `plan-compare.py` import it instead of re-declaring the constants (the hand-synced copies were the root of the batch-1 target drift).

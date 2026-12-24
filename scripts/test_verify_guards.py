@@ -10,6 +10,7 @@ tests pin the helpers' contracts so a regression there reddens here first.
 import re
 import unittest
 
+from glb_json import strip_sculta_extras
 import verify as V
 
 
@@ -100,6 +101,63 @@ class UnionRectTest(unittest.TestCase):
 class InnerCentreTest(unittest.TestCase):
     def test_midpoint(self):
         self.assertEqual(V.inner_centre((0.0, 10.0, -5.0, -1.0)), (5.0, -3.0))
+
+
+class StripScultaExtrasTest(unittest.TestCase):
+    """Pins the provenance strip that keeps the delivery GLBs small.
+
+    sculta 0.5.0 embeds per-mesh/per-primitive/per-node provenance as glTF
+    ``extras`` (about 2.7 MB of JSON for the campus scene). meshopt does not
+    compress the JSON chunk, so without the strip the compressed page GLB grows
+    from about 2.8 MB to 5.0 MB.
+    """
+
+    def _doc(self):
+        return {
+            "meshes": [
+                {"name": "art", "extras": {"sculta_surfaces": [{"k": "plane"}]},
+                 "primitives": [
+                     {"attributes": {"POSITION": 0},
+                      "extras": {"sculta_tri_surfaces": [[1, 1]], "quad_tris": [[0, 6]]}},
+                 ]},
+            ],
+            "nodes": [
+                {"name": "art", "extras": {"sculta": {"watertight": True, "tris": 12}}},
+                {"name": "other", "extras": {"asset_title": "keep me"}},
+            ],
+            "accessors": [{"bufferView": 0, "extras": {"sculta_scale": 1}}],
+        }
+
+    def test_drops_provenance_keeps_other_extras(self):
+        doc = self._doc()
+        removed = strip_sculta_extras(doc)
+        self.assertEqual(removed, 5)
+        self.assertNotIn("extras", doc["meshes"][0])
+        self.assertNotIn("extras", doc["meshes"][0]["primitives"][0])
+        self.assertNotIn("extras", doc["nodes"][0])
+        # Unrelated metadata is preserved, not blanket-deleted.
+        self.assertEqual(doc["nodes"][1]["extras"], {"asset_title": "keep me"})
+
+    def test_strips_unknown_sculta_prefixed_keys(self):
+        doc = {"meshes": [{"extras": {"sculta_next_feature": [1, 2]}}], "nodes": []}
+        strip_sculta_extras(doc)
+        self.assertNotIn("extras", doc["meshes"][0])
+
+    def test_idempotent_and_safe_on_plain_doc(self):
+        doc = self._doc()
+        strip_sculta_extras(doc)
+        self.assertEqual(strip_sculta_extras(doc), 0)
+        # A document with no extras at all must be untouched and report 0.
+        plain = {"meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}], "nodes": []}
+        self.assertEqual(strip_sculta_extras(plain), 0)
+        self.assertEqual(plain["meshes"][0]["primitives"][0],
+                         {"attributes": {"POSITION": 0}})
+
+    def test_non_dict_extras_is_ignored(self):
+        doc = {"meshes": [{"extras": "sculta_surfaces", "primitives": []}], "nodes": []}
+        strip_sculta_extras(doc)
+        # A non-dict extras value is neither sculta provenance nor removable.
+        self.assertEqual(doc["meshes"][0]["extras"], "sculta_surfaces")
 
 
 if __name__ == "__main__":

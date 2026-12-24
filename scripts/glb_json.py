@@ -82,6 +82,48 @@ def read_glb_json(path: Path) -> dict:
     return read_glb(path)[0]
 
 
+SCULTA_EXTRA_KEYS = ("sculta", "sculta_surfaces", "sculta_tri_surfaces", "quad_tris")
+
+
+def strip_sculta_extras(doc: dict) -> int:
+    """Remove sculta provenance ``extras`` from a parsed GLB JSON document.
+
+    sculta 0.5.0 embeds per-mesh surface descriptors (``sculta_surfaces``),
+    per-primitive triangle provenance (``sculta_tri_surfaces``/``quad_tris``)
+    and per-node transform hints (``sculta``) as glTF ``extras``. three.js
+    ignores ``extras`` and no repo script reads them, but they are ~2.7 MB of
+    JSON that survives meshopt compression (the JSON chunk is not compressed),
+    so the delivery GLBs drop them. The source ``.sculta`` DSL keeps everything;
+    this only shapes the exported render artifact.
+
+    Mutates *doc* in place and returns the number of ``extras`` entries removed.
+    """
+    removed = 0
+
+    def _clean(holder: dict) -> None:
+        nonlocal removed
+        ex = holder.get("extras")
+        if not isinstance(ex, dict):
+            return
+        before = len(ex)
+        for key in list(ex):
+            if key in SCULTA_EXTRA_KEYS or key.startswith("sculta"):
+                del ex[key]
+                removed += 1
+        if not ex:
+            del holder["extras"]
+
+    for mesh in doc.get("meshes", []):
+        _clean(mesh)
+        for prim in mesh.get("primitives", []):
+            _clean(prim)
+    for node in doc.get("nodes", []):
+        _clean(node)
+    for accessor in doc.get("accessors", []):
+        _clean(accessor)
+    return removed
+
+
 def write_glb(path: Path, doc: dict, blob: bytes = b"") -> None:
     """Write a deterministic glTF 2.0 GLB with a JSON chunk and optional BIN."""
     json_bytes = json.dumps(doc, separators=(",", ":"), ensure_ascii=False).encode("utf-8")

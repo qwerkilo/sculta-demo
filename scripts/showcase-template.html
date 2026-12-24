@@ -259,7 +259,7 @@
           <span class="chip"><i></i>11 块球场</span>
           <span class="chip"><i></i>8 栋宿舍</span>
         </div>
-        <p class="intro-note">建筑位置与比例经过简化，用于展示校园的空间关系与地标，不作为真实总平面使用。模型与渲染由 <b>sculta 0.4.6</b> 生成。</p>
+        <p class="intro-note">建筑位置与比例经过简化，用于展示校园的空间关系与地标，不作为真实总平面使用。模型与渲染由 <b>sculta 0.5.0</b> 生成。</p>
       </div>
     </div>
   </section>
@@ -362,7 +362,7 @@
           <p>全校 C 级细节：简化体块与纯色材质打底，靠体量、配色和光影辨认；第二轮按 research 照片在既有楼位内精修（宿舍外廊女儿墙与密窗、实训楼 6 层叠层连桥/圆圆柱、艺术楼白色楼梯塔/肋板、教学报告厅阶梯屋面/百叶、体育馆薄屋面/13 榀桁架/红棕端墙/外凸玻璃转角、圆展厅 __HALL_HEIGHT__ m/带形窗、图书馆开敞白塔架、广场中心环/__SIDE_GATE_WIDTH__ m 侧门）。所有几何由 sculta 的声明式管道语言写成，同一套脚本导出 GLB、PNG 与 SVG；程序化位图贴图（平铺纹理 __TILE_TEXTURE_COUNT__ 类 + 透明中文标识 __SIGN_TEXTURE_COUNT__ 张，共 __TEXTURE_COUNT__ 张/__UV_PRIMITIVE_COUNT__ 个带 UV primitive）由确定性 GLB 后处理在压缩前嵌入，保留 sculta 为唯一几何来源。静态 sculta 渲染与图集只表现几何与纯色材质，位图贴图与中文标识仅在 GLB/WebGL 查看器中可见。</p>
           <p>页面内嵌 Meshopt 压缩 GLB（源 __GLB_SOURCE_KB__ KB → 压缩 __GLB_COMPRESSED_KB__ KB，约 __GLB_RATIO_PCT__%），查看器内联解码器，保持单文件离线；光影使用 ACES Filmic、PCFSoft 柔和阴影、主/辅/半球光与接触阴影，5 张图集经统一暖调。所有参考照片仅作建模参考、不裁切为贴图、不随页分发；贴图全部本地程序化生成。</p>
           <p>配景中的白色半身像是按公开照片做的低模示意：第三方配文称其为宋庆龄，但身份与位置均未获一手确认；吹笛铜像与水景牌坊的位置同样是示意，池形也非测绘。sculta text3d 仅支持 ASCII，模型中文（校名/楼名/竖牌）通过 GLB 透明位图标识呈现、仅在 GLB/WebGL 可见；配景人物与车辆仅作点缀，比例偏大。</p>
-          <div class="factline"><span>引擎</span><b>sculta 0.4.6</b></div>
+          <div class="factline"><span>引擎</span><b>sculta 0.5.0</b></div>
           <div class="factline"><span>脚本</span><b>gzwpc.sculta</b></div>
           <div class="factline"><span>模型</span><b>__PART_COUNT__ 部件 · __INST_COUNT__ 实例</b></div>
           <div class="factline"><span>源 GLB</span><b>__GLB_SOURCE_KB__ KB · 未压缩场景源</b></div>
@@ -396,7 +396,7 @@ python3 scripts/rebuild.py --check</pre>
 <footer>
   <div class="wrap foot-in">
     <span><b>示意沙盘 · 非测绘</b> · 广东女子职业技术学院番禺主校区 · <b>高模校园沙盘</b> · 全校 C + 光影 · 北向竖版 · 单文件 <b>__PAGE_MB__ MiB</b></span>
-    <span class="foot-mark">SCULTA 0.4.6 · THREE.JS · __DATE__</span>
+    <span class="foot-mark">SCULTA 0.5.0 · THREE.JS · __DATE__</span>
   </div>
 </footer>
 

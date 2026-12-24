@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Attach deterministic procedural textures to a sculta-exported GLB.
 
-sculta 0.4.6 evaluates geometry and solid materials only; it has no bitmap
+sculta 0.5.0 evaluates geometry and solid materials only; it has no bitmap
 material op.  This post-process keeps sculta as the sole geometry source and
 adds the material layer promised by ADR 0006:
 
@@ -35,7 +35,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
-from glb_json import GlbFormatError, read_glb, write_glb
+from glb_json import GlbFormatError, read_glb, strip_sculta_extras, write_glb
 
 ROOT = Path(__file__).resolve().parent.parent
 SIGN_ASSETS = ROOT / "assets" / "signs"
@@ -476,6 +476,10 @@ def process(src: Path, dst: Path, bake_manifest: Path | None = None) -> dict:
         js, blob = read_glb(src)
     except (OSError, GlbFormatError) as exc:
         raise SystemExit(f"texture-glb: {exc}") from exc
+    # sculta 0.5.0 embeds ~2.7 MB of provenance extras (sculta_surfaces and
+    # friends) that three.js ignores; drop them before any texture work so the
+    # committed GLB and its compressed page artifact stay small.
+    extras_removed = strip_sculta_extras(js)
     mats = js.get("materials", [])
     mat_names = [m.get("name", "") for m in mats]
     present = set(mat_names)
@@ -573,6 +577,7 @@ def process(src: Path, dst: Path, bake_manifest: Path | None = None) -> dict:
         "sign_primitives": sign_uv_added,
         "bake_families": bake_families,
         "bake_materials": bake_wired,
+        "extras_removed": extras_removed,
         "bytes": dst.stat().st_size,
     }
 
@@ -605,10 +610,11 @@ def main() -> int:
     bake = ""
     if args.bake is not None:
         bake = f", {info['bake_families']} bake maps on {info['bake_materials']} materials"
+    stripped = f", {info['extras_removed']} provenance extras dropped"
     print(
         f"[texture] {src.name}: {info['textures']} textures, "
-        f"{info['uv_primitives']} UV primitives ({info['sign_primitives']} signs){bake}, "
-        f"{info['bytes'] / 1024:.0f} KB"
+        f"{info['uv_primitives']} UV primitives ({info['sign_primitives']} signs){bake}"
+        f"{stripped}, {info['bytes'] / 1024:.0f} KB"
     )
     return 0
 
