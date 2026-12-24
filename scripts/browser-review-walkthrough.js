@@ -714,7 +714,24 @@ async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
           };
         });
         await opened.page.emulateMedia({ reducedMotion: 'no-preference' });
-        await opened.page.waitForTimeout(150);
+        // Poll, not a fixed window: the media-query listener flips
+        // dataset/stats asynchronously and can take >150 ms when the runner is
+        // CPU-starved.
+        let flipObserved = true;
+        try {
+          await opened.page.waitForFunction(
+            () => {
+              const view = document.getElementById('walk-view');
+              const stats = window.walkthroughApi ? window.walkthroughApi.getRuntimeStats() : null;
+              return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                && view?.dataset.reducedMotion === 'false'
+                && stats?.reducedMotion === false;
+            },
+            { timeout: 3000 },
+          );
+        } catch (err) {
+          flipObserved = false;
+        }
         const live = await opened.page.evaluate(() => {
           const view = document.getElementById('walk-view');
           const stats = window.walkthroughApi ? window.walkthroughApi.getRuntimeStats() : null;
@@ -726,10 +743,12 @@ async function runWalkthrough(browser, { walkthroughPath, outDir, enforce }) {
         });
         const noTransitions = reduced.durations.every((value) => value === '0s' || value === '');
         walkCheck('walkthrough-reduced-motion',
-          reduced.matches && reduced.dataset === 'true' && reduced.stats === true && noTransitions
+          flipObserved
+            && reduced.matches && reduced.dataset === 'true' && reduced.stats === true && noTransitions
             && live.matches === false && live.dataset === 'false' && live.stats === false,
           `reduce: dataset=${reduced.dataset}, stats=${reduced.stats}, HUD transitions=${reduced.durations.join('/')}; `
-            + `live change -> dataset=${live.dataset}, stats=${live.stats}`);
+            + `live change -> dataset=${live.dataset}, stats=${live.stats}`
+            + `${flipObserved ? '' : ' (flip not observed within 3000 ms)'}`);
         out.reducedMotion = { ...reduced, live };
         buckets.reducedMotion = opened.bucket;
       } finally {

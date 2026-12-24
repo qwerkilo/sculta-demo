@@ -1050,7 +1050,18 @@ async function runReducedMotionWalk(browser) {
   let liveChange = null;
   try {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.waitForTimeout(120);
+    // Poll, not a fixed window (memory #984): the media-query listener flips
+    // dataset/stats asynchronously and can take >120 ms on a CPU-starved runner.
+    await page.waitForFunction(
+      () => {
+        const view = document.getElementById('walk-view');
+        const stats = window.walkthroughApi ? window.walkthroughApi.getRuntimeStats() : null;
+        return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          && view?.dataset.reducedMotion === 'false'
+          && stats?.reducedMotion === false;
+      },
+      { timeout: 3000 },
+    );
     liveChange = await page.evaluate(() => {
       const view = document.getElementById('walk-view');
       const stats = window.walkthroughApi ? window.walkthroughApi.getRuntimeStats() : null;
