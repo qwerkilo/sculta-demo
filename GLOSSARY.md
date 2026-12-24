@@ -103,3 +103,23 @@ _Avoid_: 检查清单、阈值表、检查白名单
 **展示页验收契约**（showcase contract）:
 `scripts/showcase-contract.json`（v1）是展示页真实浏览器复核的共享契约：`checks[]` 列出 `browser-review-showcase.js` 必须产出的 48 项检查，每项的 `groups` 标出 `verify.py` 六个 seam（`runtime`、`reduced-motion`、`a11y-semantics`、`lightbox-focus`、`metrics`、`a11y-coverage`）各自复检的子集，一项可属多组；`thresholds{}` 记录加载/帧率阈值（默认全部 advisory，CLI/env 可覆盖，`--enforce-thresholds` 才使超限失败）；`screenshots[]` 列出 10 张提交截图。runner 写 `report.json` 前按契约自检，缺项即列出并退出 1；`verify.py` 的 `review.showcase-contract` 校验契约模式、提交报告含全部 48 项且阈值/截图与契约一致。
 _Avoid_: 检查清单、阈值表、检查白名单
+
+**planner**:
+wrong-nebula 3D 栈的多引擎编排网关（`F:\tools\planner`，stdio JSON-RPC gateway），把跨引擎任务声明为 DAG，`products` 产物写到 staging 而非任意路径。本项目只用它声明证据渲染链（ADR 0011），交付链保持 CLI。
+_Avoid_: 构建系统、工作流引擎
+
+**achieve**:
+planner 的编排工具，输入 `goals`/`products`/`inputs`（可带 `plan_only` 干跑），输出依赖计划与每产物 receipt（含 staging 绝对路径与 sha256）。多引擎任务必须经它声明，而不是手工 `*_eval`/CLI 链。
+_Avoid_: 直接调用、手工链
+
+**DAG**:
+planner.achieve 声明的依赖图；本项目的证据渲染链是 flat fan-out（无串行依赖）：`seed_campus`/`seed_gate` 输入 → 3 个 jolteon 参考渲染 + 2 个 hullyeah `bake_maps` 导出。
+_Avoid_: 流程、序列
+
+**staging**:
+planner.achieve 产物落地目录 `goal-planner-*/<work-*>/products/<goal>/`；`output` 只接受相对路径、不能直写仓库裸目录，故仓库脚本（`scripts/bake-evidence.py`）从 receipt 绝对路径定位并拷贝/校验到 `docs/bake/`。
+_Avoid_: 输出目录、产物目录
+
+**证据渲染链**:
+`docs/bake/` 下五张仅作参考/证据的渲染（jolteon 日/暮/夜 + hullyeah 校门 AO/ORM），交付页从不加载，由 `scripts/bake-evidence.py` 经 planner.achieve DAG 复现；无字节门槛，工具链漂移只记录不改门（ADR 0011）。
+_Avoid_: 参考渲染、证据图

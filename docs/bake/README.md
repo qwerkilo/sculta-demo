@@ -17,7 +17,7 @@ Design: `docs/first-person-jolteon-bake-design.md` · ADR `docs/adr/0008-first-p
 | `hullyeah-gate-orm.png` | Hullyeah `bake_maps` ORM of the gate close-up (evidence) |
 
 These are **reference / evidence only**; the delivered page never loads them.
-The reference renders are 512 px auto-framed full-campus views (the render tool
+The reference renders are 512 px whole-campus isometric views (the render tool
 caps the preview at 512 px in this environment).  The night reference is
 intentionally low-key, so Jolteon's `VAR_OK` "flat/blank" oracle flags it; it is
 a lighting-mood reference, not a gallery acceptance frame.
@@ -26,13 +26,22 @@ a lighting-mood reference, not a gallery acceptance frame.
 
 Jolteon is render-only: it writes PNG/EXR/contact sheets, never lightmaps or
 GLB textures.  Load `gzwpc.glb` once, then run each block (the scene is
-Z-up metres; the camera auto-frames the whole model).
+Z-up metres).
+
+The camera is framed **explicitly**: Jolteon's `camera(fov=35)` used to
+auto-frame the whole model, but the current version no longer does -- it leaves
+the default eye at `pos=(3,-4,2.4)` and renders a ground close-up with the
+campus off-screen.  `frame(fill=0.85, az=32, el=25)` restores the whole-campus
+isometric view documented below.  `fill` must stay above 0.85: at
+`fill<=0.75` the camera sits inside the hero box's near clip and the frame
+comes back flat (`stdev 0.000`), so 0.85 is a floor, not a taste.
 
 ```text
 # day
+import("gzwpc.glb") | hero()
 env("clear_day_sky", ev=0.0)
 sun_light(az=210, el=42, lux=95000)
-camera(fov=35)
+camera(fov=35) | frame(fill=0.85, az=32, el=25)
 render(engine="realtime", res=1024, tone="agx")
 # -> export docs/bake/jolteon-day.png
 
@@ -40,7 +49,7 @@ render(engine="realtime", res=1024, tone="agx")
 clear_lights()
 env("golden_hour_sky", ev=0.0)
 sun_light(az=255, el=9, lux=26000)
-camera(fov=35)
+camera(fov=35) | frame(fill=0.85, az=32, el=25)
 render(engine="realtime", res=1024, tone="agx_punchy")
 # -> export docs/bake/jolteon-dusk.png
 
@@ -48,9 +57,22 @@ render(engine="realtime", res=1024, tone="agx_punchy")
 clear_lights()
 env("clear_day_sky", ev=-2.8)
 sun_light(az=200, el=48, lux=14000)
-camera(fov=35)
+camera(fov=35) | frame(fill=0.85, az=32, el=25)
 render(engine="realtime", res=1024, tone="agx_punchy")
 # -> export docs/bake/jolteon-night.png
+```
+
+## Reproducing the whole evidence chain
+
+The five renders are declared as a `planner.achieve` DAG and reproduced by one
+script (ADR 0011); the reference renders are not in CI and are not byte-gated,
+so re-running them with a newer engine version is expected to differ from the
+committed bytes:
+
+```bash
+python scripts/bake-evidence.py           # build + validate + copy into docs/bake/
+python scripts/bake-evidence.py --check   # compare only, exit 1 on drift
+python scripts/bake-evidence.py --plan-only  # print the dependency plan
 ```
 
 ## Hullyeah bake: what works and what is blocked
