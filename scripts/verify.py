@@ -38,6 +38,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from glb_json import GlbFormatError, read_glb, read_glb_json
+from engine_pin import SCULTA, SCULTA_VERSION
 from plan_readings import COURTS_PX, FRAME_PX, TRACK_PX, TRACK_TO_WALL_PX, WALLS
 from acceptance_contracts import (
     SHOWCASE_CONTRACT,
@@ -107,12 +108,10 @@ GALLERY_PAPER = (250, 249, 246)
 GALLERY_PAPER_TOLERANCE = 10
 PINNED_FONT = ROOT / "scripts" / "fonts" / "DroidSansFallbackFull-subset.ttf"
 PINNED_FONT_SHA256 = "d0e2f6b4c9bd27a4ee263f9655862ffc33a37f458125a3e154f23cbb2bf1586b"
-# Official sculta entry point. The Node CLI is only the launcher for
-# sculta-3d 0.5.0's Rust/WASM engine; all eval/export/render work happens in
-# that engine (the `sculta` MCP in opencode.json is NOT equivalent).
-# This harness never reimplements or parses the DSL.
-NPX = ["cmd", "/c", "npx"] if os.name == "nt" else ["npx"]
-SCULTA = [*NPX, "-y", "sculta-3d@0.5.0"]
+# Official sculta entry point (scripts/engine_pin.py is the single source): the
+# Node CLI is only the launcher for the pinned sculta-3d engine, and the
+# `sculta` MCP in opencode.json is NOT equivalent to it.  This harness never
+# reimplements or parses the DSL.
 MAX_PAGE_BYTES = 10 * 1024 * 1024
 # Meshopt wasm is embedded as a base64 string inside the viewer bundle; the
 # prefix is stable across meshoptimizer builds and proves the decoder shipped.
@@ -4785,6 +4784,23 @@ def marker_problems(markers: dict[str, bool]) -> list[str]:
     return [label for label, ok in markers.items() if not ok]
 
 
+def engine_version_problems(delivered_html: str) -> list[str]:
+    """Problems for a delivered page that does not report the pinned engine.
+
+    The template carries a ``__SCULTA_VERSION__`` placeholder filled from
+    scripts/engine_pin.py, so this only reddens when the placeholder never got
+    substituted or the pin moved without rebuilding the page.
+    """
+    problems = []
+    footer = f"SCULTA {SCULTA_VERSION}"
+    if footer not in delivered_html:
+        problems.append(f"page footer does not report {footer}")
+    callout = f"sculta {SCULTA_VERSION}"
+    if callout not in delivered_html:
+        problems.append(f"page callouts do not report {callout}")
+    return problems
+
+
 def load_browser_report(report: Report, check_name: str) -> dict | None:
     return load_json_object(
         report, check_name, BROWSER_REPORT, "docs/browser-evidence/report.json",
@@ -6211,6 +6227,20 @@ def verify_walkthrough(report: Report) -> None:
         "page.walkthrough-entry",
         entry_problems,
         "showcase page head links to the walkthrough in the same tab",
+    )
+
+    engine_problems: list[str] = []
+    try:
+        delivered_html = (ROOT / "gzwpc-showcase.html").read_text(encoding="utf-8")
+    except OSError as exc:
+        engine_problems.append(str(exc))
+    else:
+        engine_problems = engine_version_problems(delivered_html)
+    finish_check(
+        report,
+        "page.engine-version",
+        engine_problems,
+        "delivered page reports the pinned sculta engine version",
     )
 
     build_problems: list[str] = []

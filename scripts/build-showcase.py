@@ -11,6 +11,8 @@ import base64
 import datetime
 import json
 
+from engine_pin import SCULTA_VERSION
+
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATE = ROOT / "scripts" / "showcase-template.html"
 OUT = ROOT / "gzwpc-showcase.html"
@@ -113,6 +115,7 @@ html = html.replace("__SIGN_TEXTURE_COUNT__", str(meta["sign_textures"]))
 html = html.replace("__HALL_HEIGHT__", f"{float(meta['hall_height_m']):.2f}")
 html = html.replace("__SIDE_GATE_WIDTH__", f"{float(meta['side_gate_width_m']):.1f}")
 html = html.replace("__DATE__", meta.get("date") or datetime.date.today().isoformat())
+html = html.replace("__SCULTA_VERSION__", SCULTA_VERSION)
 # Two-pass page size: __PAGE_MB__ is the only replacement target, so unrelated
 # "0.00 MiB" copy can never be rewritten. Probe with a same-width value, measure
 # the written file, then render the final page from the untouched template copy.

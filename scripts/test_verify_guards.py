@@ -9,6 +9,7 @@ tests pin the helpers' contracts so a regression there reddens here first.
 """
 import re
 import unittest
+from pathlib import Path
 
 from glb_json import strip_sculta_extras
 import verify as V
@@ -40,6 +41,55 @@ class MissingPartsTest(unittest.TestCase):
         with open(V.__file__, encoding="utf-8") as fh:
             src = fh.read()
         self.assertEqual(len(re.findall(r"^def missing_parts\(", src, re.M)), 1)
+
+
+class EnginePinTest(unittest.TestCase):
+    """The delivery engine version is single-sourced (scripts/engine_pin.py).
+
+    The literal used to be hand-synced across rebuild.py, verify.py and three
+    template callouts; the 0.5.0 upgrade left the page footer at 0.4.6 until a
+    manual pass caught it.  These tests pin the contract so a hand-synced copy
+    reddens here instead of silently drifting.
+    """
+
+    def test_version_literal_defined_once(self):
+        import engine_pin as ep
+        with open(ep.__file__, encoding="utf-8") as fh:
+            src = fh.read()
+        self.assertEqual(len(re.findall(r'SCULTA_VERSION = "', src)), 1)
+
+    def test_pin_not_redeclared_in_callers(self):
+        scripts = Path(__file__).resolve().parent
+        for rel in ("rebuild.py", "verify.py"):
+            with open(scripts / rel, encoding="utf-8") as fh:
+                self.assertNotIn(
+                    "sculta-3d@", fh.read(), f"{rel} re-declares the engine pin"
+                )
+
+    def test_template_uses_placeholder(self):
+        template = V.TEMPLATE_SOURCE.read_text(encoding="utf-8")
+        self.assertIn("__SCULTA_VERSION__", template)
+        self.assertNotIn(f"SCULTA {V.SCULTA_VERSION}", template)
+
+    def test_guard_reddens_on_stale_version(self):
+        stale = V.engine_version_problems(
+            "SCULTA 0.4.6 · THREE.JS\nsculta 0.4.6"
+        )
+        self.assertTrue(stale)
+
+    def test_guard_passes_on_current_version(self):
+        self.assertEqual(
+            V.engine_version_problems(
+                f"SCULTA {V.SCULTA_VERSION} · THREE.JS\nsculta {V.SCULTA_VERSION}"
+            ),
+            [],
+        )
+
+    def test_guard_flags_missing_footer(self):
+        self.assertIn(
+            "page footer",
+            V.engine_version_problems("some page without any engine callout")[0],
+        )
 
 
 class CountNamesTest(unittest.TestCase):
