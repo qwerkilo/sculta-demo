@@ -132,8 +132,8 @@ npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
 
 静态图集：
 
-- sculta 0.4.6 的 `render` 是固定 studio，只有 `--view`/`--size`，没有光位、色温或曝光参数。因此 `scripts/grade-renders.py` 对 **7 张正式渲染**（主 ISO/顶视/四视图、北门、图书馆、教学近景/顶视）统一套用一条确定性调色（曝光 1.0、对比 1.025、暖白平衡 1.025/1.0/0.945），再由 `prepare-images.py` 裁切为 5 张 WebP。四视图 `gzwpc-quad.png` 只作为正式渲染同步调色，不进入图集。
-- 限制：sculta 0.4.6 的静态渲染无法移动光位，只统一了曝光与色温；这是渲染器的能力边界，不是有意省略。`rebuild.py` 会先重出渲染、再调色、再生成图集，`--check` 可逐字节复现 5 张图集与 quad。
+- sculta 0.5.0 的 `render` 是固定 studio，只有 `--view`/`--size`，没有光位、色温或曝光参数。因此 `scripts/grade-renders.py` 对 **7 张正式渲染**（主 ISO/顶视/四视图、北门、图书馆、教学近景/顶视）统一套用一条确定性调色（曝光 1.0、对比 1.025、暖白平衡 1.025/1.0/0.945），再由 `prepare-images.py` 裁切为 5 张 WebP。四视图 `gzwpc-quad.png` 只作为正式渲染同步调色，不进入图集。
+- 限制：sculta 0.5.0 的静态渲染无法移动光位，只统一了曝光与色温；这是渲染器的能力边界，不是有意省略。`rebuild.py` 会先重出渲染、再调色、再生成图集，`--check` 可逐字节复现 5 张图集与 quad。
 - Before/after：`docs/lighting-before-after.png` 用同一份全校 C 模型的图书馆视图对比光影前后（前：`c222840^` 固定棚拍光 + 旧图集调色；后：当前查看器光影 + 统一调色），查看器参数见上一节。
 
 图集文字使用仓库固定字体子集：`scripts/fonts/DroidSansFallbackFull-subset.ttf`（**14,596 bytes**，75 字形，Droid Sans Fallback 1.00c 子集，Apache License 2.0；来源、字形清单与重生成步骤见 `scripts/fonts/README.md`、`scripts/fonts/glyphs.txt`、`scripts/fonts/LICENSE-Apache-2.0.txt`）。`prepare-images.py` 默认优先使用该 fixture，因此 `teach.webp` 等 5 张图集在 Windows、Linux 与 CI（Pillow 12.3.0）上字节一致；`--font PATH` 或 `SHOWCASE_FONT` 仍可用于本地实验覆盖。字体只在生成图集时读取，交付的单文件页面内嵌 WebP、运行时不加载字体。
