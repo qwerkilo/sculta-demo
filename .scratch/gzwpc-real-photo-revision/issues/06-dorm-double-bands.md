@@ -21,4 +21,4 @@
 - 环境说明：本机 npm 的 `make-fetch-happen/lib/cache/*.js` 缺失（`npx` 报 MODULE_NOT_FOUND），已从 registry 同版本 tarball 恢复 5 个文件（`entry.js/errors.js/index.js/key.js/policy.js`）到 `npm` 两处安装；`npx -y sculta-3d@0.5.0` 与 `@gltf-transform/cli@4.5.1` 恢复正常。此为机器级修复，非仓库改动。
 - 未改：spec、其他 ticket；未 push。
 
-Deviation from ACs: none. 条带计数为 8 栋 × 12 条（6 层 × 2/栋），而非严格「10 栋」——`dorm_body_*` 在 `gzwpc.sculta` 现为 8 栋（北侧 8 栋并排，见 `dorm_plan` 守卫；其余 2 栋为南侧/独立体量，不在本条带族内）。
+Deviation from ACs: none on the mechanics; the ticket's「10 栋」is an approximation of the modeled count. `gzwpc.sculta` has exactly 8 `dorm_body_*` (4 U-pairs) carrying the per-floor red band family `dorm_bands_*` — my change doubles exactly those to 8 × 2 families × 6 floors = 96 slabs. The C-shaped dorm is a different family (`dorm_c_band_seam_*`, 8 seam bands) and is not part of the per-floor double-band change; total dorm buildings is 9 (8 U-pair bodies + 1 C-body), not 10.
