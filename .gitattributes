@@ -6,6 +6,7 @@
 *.webp binary
 *.jpg binary
 *.jpeg binary
+*.ttf binary
 gzwpc-showcase.html text eol=crlf
 index.html text eol=crlf
 walkthrough.html text eol=crlf
