@@ -2602,6 +2602,63 @@ def verify_dorm_facade(report: Report, glb: dict) -> None:
     )
 
 
+def verify_dorm_bands(report: Report, glb: dict) -> None:
+    """Ticket real-photo-06: two red-orange bands per floor on each dorm body.
+
+    The 2026 official photo 01 shows the dorm facade carrying a paired red-orange
+    stripe on every floor.  Each body exports two named band families
+    (``dorm_bands_*`` on the floor line and ``dorm_bands_b_*`` 0.18 m above it),
+    each a 6-slab array at the 3.6 m pitch.  The guard asserts the per-building
+    band count (2 bands x 6 floors = 12 slabs via the box vertex ratio), the
+    pair offset and that both families stay inside the ``dorm_body_*`` z-range,
+    so the dorm bbox and the ``dorm_body_*`` collision box never change.
+    """
+    bounds = glb["node_bounds"]
+    verts = glb.get("node_vertices") or {}
+    pitch = 3.6
+    band_h = 0.62
+    required = [f"{fam}_{i}" for i in range(8) for fam in ("dorm_bands", "dorm_bands_b")]
+    missing = missing_parts(bounds, required)
+    if missing:
+        report.add("model.dorm_band_count", False, "missing: " + ", ".join(missing[:10]))
+        return
+
+    problems: list[str] = []
+    box_verts = verts.get("dorm_body_0", 0)  # one sculta box = 24 vertices
+    for i in range(8):
+        a_low, a_high = bounds[f"dorm_bands_{i}"]
+        b_low, b_high = bounds[f"dorm_bands_b_{i}"]
+        # Each family node unions the 6 slabs of one building at the 3.6 m
+        # pitch; the slab count is the node vertex count / one-box vertices.
+        for node, lo, hi in (
+            (f"dorm_bands_{i}", a_low, a_high),
+            (f"dorm_bands_b_{i}", b_low, b_high),
+        ):
+            slabs = verts.get(node, 0) // max(box_verts, 1)
+            if slabs != 6:
+                problems.append(f"body{i} {node} slabs={slabs}")
+            # z span = 5*pitch + band_h; derive the band height from it.
+            height = (hi[1] - lo[1]) - 5 * pitch
+            if abs(height - band_h) > 0.02:
+                problems.append(f"body{i} {node} height {height:.2f}")
+        # Floor-line offset between the two families (both 0.62 m tall) gives
+        # the clear gap between the lower band's top and the upper band.
+        offset = b_low[1] - a_low[1]
+        gap = offset - band_h
+        if not (0.1 <= gap <= 0.3):
+            problems.append(f"body{i} pair gap {gap:.2f}")
+        body_low, body_high = bounds[f"dorm_body_{i}"]
+        if not (body_low[1] <= a_low[1] and b_high[1] <= body_high[1]):
+            problems.append(f"body{i} bands outside body z-range")
+    report.add(
+        "model.dorm_band_count",
+        not problems,
+        "8 bodies x 2 red-orange bands x 6 floors "
+        f"(upper band +0.18 m, both inside body z-range)"
+        + ("; " + "; ".join(problems[:4]) if problems else ""),
+    )
+
+
 def verify_a_canteen(report: Report, glb: dict) -> None:
     """Ticket 02: canteen facade/roof kit (exterior inferred)."""
     bounds = glb["node_bounds"]
@@ -4382,6 +4439,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_tower_bar_colour_order(report, glb)
             verify_a_dorm(report, glb)
             verify_dorm_facade(report, glb)
+            verify_dorm_bands(report, glb)
             verify_a_canteen(report, glb)
             verify_a_gym(report, glb)
             verify_gym_refinement(report, glb)
@@ -4450,6 +4508,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.sign_assets", "model.sign_wiring",
                           "model.sign_uv_orientation", "model.meta_page",
                           "model.a_dorm", "model.dorm_corridor",
+                          "model.dorm_band_count",
                           "model.a_canteen", "model.a_gym", "model.gym_refinement",
                           "model.a_west", "model.art_tower", "model.a_gates", "model.a_landscape",
                           "model.c_detail", "model.corridors", "model.roof_ac",

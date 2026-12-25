@@ -2371,6 +2371,16 @@ _dorm_bands = box(45.8, 12.8, 0.62)
   | array(6, (0, 0, 3.6))
   | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
 
+# Ticket real-photo-06 (2026 photo 01): the facade reads two red-orange bands
+# per floor, not one.  The upper band sits 0.18 m clear of the lower one so
+# neither touches a window head (frames end at 1.86+3.6f+1.6 m) or the roof
+# slab, and the highest pair still closes under the body top (23.5 m), so the
+# dorm bbox and the dorm_body_* collision box never change.
+_dorm_bands_b = box(45.8, 12.8, 0.62)
+  | align_z0(4.4)
+  | array(6, (0, 0, 3.6))
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
+
 _dorm_roof = box(45.6, 12.6, 0.6)
   | align_z0(23.5)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
@@ -2380,6 +2390,7 @@ _dorm_roof = box(45.6, 12.6, 0.6)
 DORM_Y = [-212, -184, -148, -122, -86, -42, -6, 12]
 inst(_dorm_body, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
 inst(_dorm_bands, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
+inst(_dorm_bands_b, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
 inst(_dorm_roof, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
 
 # Ticket 03: U connectors moved from the east end to the west end, so every
