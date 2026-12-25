@@ -19,8 +19,11 @@ Usage:
   python3 scripts/texture-glb.py --input gzwpc.glb          # in place
 
 Regenerate the committed sign PNGs (only needed when sign text/size/colour
-changes; requires a CJK font):
+changes; requires a CJK font).  --only NAME... restricts the bake to those
+signs so unrelated committed sign PNGs stay byte-identical:
   python3 scripts/texture-glb.py --regen-signs --font /path/to/font.ttc
+  python3 scripts/texture-glb.py --regen-signs --only sign_gate_cn \\
+      --font /path/to/font.ttc
 """
 from __future__ import annotations
 
@@ -316,11 +319,29 @@ def make_sign(text: str, mode: str, size: tuple[int, int], font_size: int,
     return _png_bytes(img)
 
 
-def bake_signs(font_path: str, out_dir: Path = SIGN_ASSETS) -> list[Path]:
-    """Regenerate the committed transparent sign PNGs from fixed specs."""
+def bake_signs(font_path: str, out_dir: Path = SIGN_ASSETS,
+               only: set[str] | None = None) -> list[Path]:
+    """Regenerate the committed transparent sign PNGs from fixed specs.
+
+    ``only`` restricts the bake to the named signs; ``None`` (the default) bakes
+    every sign in ``SIGNS``.  A restricted bake leaves every unselected committed
+    sign PNG byte-identical, because those files are never opened for writing —
+    so a new sign can be baked without a full ``--regen-signs`` pass over the
+    whole directory (ADR 0006 byte-stability, real-photo revision ticket 01).
+    """
+    if only is None:
+        names = set(SIGNS)
+    else:
+        unknown = sorted(only - set(SIGNS))
+        if unknown:
+            raise SystemExit(
+                f"texture-glb: unknown --only sign name(s): {', '.join(unknown)}; "
+                f"known: {', '.join(sorted(SIGNS))}"
+            )
+        names = set(only)
     out_dir.mkdir(parents=True, exist_ok=True)
     written = []
-    for name in sorted(SIGNS):
+    for name in sorted(names):
         text, mode, size, font_size, tracking = SIGNS[name]
         png = make_sign(text, mode, size, font_size, tracking, font_path,
                         SIGN_COLORS.get(name, SIGN_RED))
@@ -591,13 +612,19 @@ def main() -> int:
                              "metallicRoughness and occlusion channels (walkthrough GLB)")
     parser.add_argument("--regen-signs", action="store_true",
                         help="regenerate committed assets/signs/*.png from SIGNS")
+    parser.add_argument("--only", nargs="+", default=None,
+                        help="with --regen-signs, bake only the listed sign "
+                             "names (unrelated committed sign PNGs stay "
+                             "byte-identical)")
     parser.add_argument("--font", default=None,
                         help="CJK font used only with --regen-signs")
     args = parser.parse_args()
     if args.regen_signs:
         font = _font_path(args.font)
-        written = bake_signs(font, SIGN_ASSETS)
-        print(f"[texture] regenerated {len(written)} sign PNGs in {SIGN_ASSETS}")
+        only = set(args.only) if args.only else None
+        written = bake_signs(font, SIGN_ASSETS, only=only)
+        scope = f" ({', '.join(sorted(only))})" if only is not None else ""
+        print(f"[texture] regenerated {len(written)} sign PNG{scope} in {SIGN_ASSETS}")
         return 0
     if args.input is None:
         parser.error("--input is required unless --regen-signs is used")

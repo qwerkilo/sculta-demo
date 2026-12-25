@@ -72,7 +72,7 @@ all-C 基线（历史，已被官方总平面重排取代，2026-12-14）：**65
 | `docs/sculta-demo-requirements-design.md` | 展示版需求设计（grill 产出） |
 | `research/gzwpc-campus.md` | 校园资料与实景参考调研（原始调研 28 张参考图清单；后续平面校正/精修补充至 `research/gzwpc-photos/` 45 个跟踪文件） |
 | `research/README.md` | 17 张补充研究图片的来源/用途说明（2026-12-15 原字节入库，仅作建模参考，不随页面分发；无来源 URL 不编造） |
-| `scripts/fonts/DroidSansFallbackFull-subset.ttf` | 固定图集字体子集（14,596 B，75 字形，Droid Sans Fallback，Apache-2.0；来源/重生成见 `scripts/fonts/README.md`、`glyphs.txt`、`LICENSE-Apache-2.0.txt`；仅构建期使用，不进交付页） |
+| `scripts/fonts/DroidSansFallbackFull-subset.ttf` | 固定图集/标语字体子集（17,140 B，94 字形，Droid Sans Fallback，Apache-2.0；来源/重生成见 `scripts/fonts/README.md`、`glyphs.txt`、`LICENSE-Apache-2.0.txt`；仅构建期使用，不进交付页） |
 | `package.json` / `package-lock.json` / `scripts/build-viewer.mjs` | viewer bundle 仓库内固定构建（three 0.185.0、esbuild 0.25.10，均为 `devDependencies`；`npm run build:viewer` / `check:viewer`；`node_modules/` gitignore，仅供构建，不进入页面） |
 | `docs/browser-evidence/` | 真实浏览器复核证据：`report.json`（展示页检查，计数见 `docs/current-state.md`；桌面/移动/DPR/低画质/上下文丢失/可访问性/减弱动效上下文）与截图；`walkthrough-report.json`（漫游页检查，计数见 `docs/current-state.md`；桌面/手机/碰撞/冲刺/减弱动效/无 WebGL 上下文、加载时间与交互帧率）与 `walkthrough-*.png` |
 

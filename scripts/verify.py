@@ -110,7 +110,7 @@ GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
 GALLERY_PAPER_TOLERANCE = 10
 PINNED_FONT = ROOT / "scripts" / "fonts" / "DroidSansFallbackFull-subset.ttf"
-PINNED_FONT_SHA256 = "d0e2f6b4c9bd27a4ee263f9655862ffc33a37f458125a3e154f23cbb2bf1586b"
+PINNED_FONT_SHA256 = "96e8f5d185ea6815181781473ea01164fcba48a367b7fc6673f74419d86956d2"
 # Official sculta entry point (scripts/engine_pin.py is the single source): the
 # Node CLI is only the launcher for the pinned sculta-3d engine, and the
 # `sculta` MCP in opencode.json is NOT equivalent to it.  This harness never
