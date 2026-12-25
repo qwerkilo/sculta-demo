@@ -97,6 +97,54 @@ def _jolteon(env: str, sun: str, tone: str, filename: str) -> dict:
     }
 
 
+# --- real-photo revision close-ups (ticket 07) -------------------------------
+# One close-up per changed subject, hero-framed on the named scene nodes.  The
+# subject nodes are gathered into a `closeup` variable (`a + b + c` unions the
+# named objects) and framed with `frame(closeup, ...)` -- the DSL has no name
+# filter, and `frame(var)` unions the variable's object bounds, which is how a
+# multi-node subject gets one hero box.  fill stays above the documented 0.75
+# flat-frame floor; 0.8 is the empirically verified value for all three
+# subjects (trials: stdev 0.10 statue / 0.14 dorm / 0.26 entrance complex).
+_ENTRANCE_COMPLEX = (
+    " + ".join(f"zong_seg_{i}" for i in range(12))
+    + " + zong_east_wing + zong_east_wing_overhang + zong_slogan_banner"
+    + " + zong_glass + zong_lobby + zong_badge"
+)
+_DORM_BODY = "dorm_body_0 + dorm_bands_0 + dorm_bands_b_0"
+_STATUE = " + ".join(
+    f"violin_statue_{p}"
+    for p in ("base", "dress", "waist", "shoulders", "head", "arm_l", "violin", "arm_r", "bow")
+)
+
+
+def _jolteon_closeup(subject: str, filename: str) -> dict:
+    """A daylight jolteon close-up hero-framed on named nodes.
+
+    Same call shape as `_jolteon` (eval with strict=false, then export), but the
+    import is aliased instead of framed as a whole-campus hero: the subject
+    nodes are named, gathered and marked the hero, and `frame(closeup, fill=...)`
+    narrows the camera to their union.  Daylight lighting mirrors jolteon-day so
+    the three close-ups read as evidence of the same asset.
+    """
+    code = (
+        'import("${seed_campus}", as="campus")\n'
+        + f'closeup = {subject}\n'
+        + 'closeup | hero(true)\n'
+        + 'env("clear_day_sky", ev=0.0)\n'
+        + 'sun_light(az=210, el=42, lux=95000)\n'
+        + 'camera(fov=35) | frame(closeup, fill=0.8, az=32, el=25)\n'
+        + 'render(engine="realtime", res=1024, tone="agx")'
+    )
+    return {
+        "engine": "jolteon",
+        "output": filename,
+        "calls": [
+            {"tool": "eval", "args": {"code": code, "strict": False}},
+            {"tool": "export", "args": {"path": filename}},
+        ],
+    }
+
+
 PRODUCTS = {
     "jolteon-day": _jolteon(
         '"clear_day_sky", ev=0.0', 'az=210, el=42, lux=95000', '"agx"', "jolteon-day.png"
@@ -141,6 +189,11 @@ PRODUCTS = {
             {"tool": "export", "args": {"path": "hullyeah-gate-orm.png", "map": "orm"}},
         ],
     },
+    # real-photo revision ticket 07: three jolteon close-up evidence renders,
+    # one per changed subject (entrance complex, dorm bands, violin statue).
+    "jolteon-closeup-entrance": _jolteon_closeup(_ENTRANCE_COMPLEX, "jolteon-closeup-entrance.png"),
+    "jolteon-closeup-dorm": _jolteon_closeup(_DORM_BODY, "jolteon-closeup-dorm.png"),
+    "jolteon-closeup-statue": _jolteon_closeup(_STATUE, "jolteon-closeup-statue.png"),
 }
 
 GOALS = list(PRODUCTS)
