@@ -210,5 +210,63 @@ class StripScultaExtrasTest(unittest.TestCase):
         self.assertEqual(doc["meshes"][0]["extras"], "sculta_surfaces")
 
 
+class TowerBarColourTest(unittest.TestCase):
+    """Ticket 02: entry tower crossbars read blue/yellow/red/green bottom -> top.
+
+    The guard reads the material colour of each named GLB node ordered by height,
+    so a reorder of the shared crossbar kit (the order the kit shipped before the
+    ticket) reddens here in memory without touching the committed scenes.
+    """
+
+    def _glb(self, order):
+        bounds, colours = {}, {}
+        for index, (node, colour) in enumerate(zip(V.TOWER_BAR_NODES, order)):
+            bottom = 13.4 + 2.4 * index
+            bounds[node] = box(40, bottom, 0, 44, bottom + 0.65, 4)
+            # A GLB holds baseColorFactor in linear space.
+            colours[node] = [list(V._TOWER_BAR_COLOUR_LINEAR[colour])]
+        return {
+            "names": list(bounds),
+            "node_bounds": bounds,
+            "node_colour_factors": colours,
+        }
+
+    def test_expected_order_passes(self):
+        ok, detail = V.tower_bar_colour_signature(
+            self._glb(("blue", "yellow", "red", "green"))
+        )
+        self.assertTrue(ok, detail)
+
+    def test_pre_ticket_order_reddens(self):
+        """The old blue/green/yellow/red order must fail, not just be absent."""
+        ok, detail = V.tower_bar_colour_signature(
+            self._glb(("blue", "green", "yellow", "red"))
+        )
+        self.assertFalse(ok)
+        self.assertIn("tower_bar_2", detail)
+
+    def test_unknown_colour_reddens(self):
+        glb = self._glb(("blue", "yellow", "red", "green"))
+        glb["node_colour_factors"]["tower_bar_4"] = [[1.0, 1.0, 1.0]]
+        ok, detail = V.tower_bar_colour_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("not a crossbar colour", detail)
+
+    def test_missing_bar_reddens(self):
+        glb = self._glb(("blue", "yellow", "red", "green"))
+        del glb["node_bounds"]["tower_bar_4"]
+        ok, detail = V.tower_bar_colour_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("tower_bar_4", detail)
+
+    def test_missing_colours_reddens(self):
+        """A GLB without per-node colour factors is not silently acceptable."""
+        glb = self._glb(("blue", "yellow", "red", "green"))
+        del glb["node_colour_factors"]
+        ok, detail = V.tower_bar_colour_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("no material colour", detail)
+
+
 if __name__ == "__main__":
     unittest.main()
