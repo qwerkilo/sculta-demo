@@ -62,6 +62,7 @@ VOLUMES: list[tuple[str, str, tuple[str, ...]]] = [
     ("building", "gym", ("gym",)),
     ("building", "hall", ("hall_body",)),
     ("building", "hall_report", ("hall_report",)),
+    ("building", "zong_east_wing", ("zong_east_wing",)),
     ("building", "shixun", ("shixun",)),
     ("building", "stand", ("stand1", "stand2", "stand3", "stand_canopy")),
     ("building", "step_first", ("step_first",)),

@@ -268,5 +268,69 @@ class TowerBarColourTest(unittest.TestCase):
         self.assertIn("no material colour", detail)
 
 
+class SloganEastWingTest(unittest.TestCase):
+    """Real-photo ticket 03: entrance complex east wing + orange slogan.
+
+    Photo 06 settles the slogan as the entrance complex's east wing rather than a
+    standalone block, so the guard joins the wing to the crescent's east arm and
+    seats the slogan banner on the wing's south roof overhang.  The guard reads
+    the named GLB nodes, so an in-memory GLB proves the red/green transition
+    without touching the committed scene.
+    """
+
+    def _glb(self):
+        bounds = {
+            # crescent east arm: model x[77.48, 96.46] y[178.07, 196.93]
+            "zong_seg_9": box(77.48, 0.5, -196.93, 96.46, 24.5, -178.07),
+            # central glass lobby: model x[93, 105] y[197, 209]
+            "zong_glass": box(93, 0.5, -209, 105, 24.5, -197),
+            # east wing: model x[93, 117.5] y[167, 193.5] z[0.5, 25.3]
+            "zong_east_wing": box(93, 0.5, -193.5, 117.5, 25.3, -167),
+            # roof overhang: model x[93, 117.5] y[162.5, 167] z[24.75, 25.3]
+            "zong_east_wing_overhang": box(93, 24.75, -167, 117.5, 25.3, -162.5),
+            # slogan banner: model x[94, 116.5] y[162.5, 162.8] z[25.3, 26.9]
+            "zong_slogan_banner": box(94, 25.3, -162.8, 116.5, 26.9, -162.5),
+        }
+        return {
+            "names": list(bounds),
+            "node_bounds": bounds,
+            "node_materials": {"zong_slogan_banner": {"sign_zong_slogan_cn"}},
+        }
+
+    def test_east_wing_passes(self):
+        ok, detail = V.slogan_east_wing_signature(self._glb())
+        self.assertTrue(ok, detail)
+
+    def test_missing_wing_reddens(self):
+        """Deleting the wing node must turn the guard red, not just lose detail."""
+        glb = self._glb()
+        del glb["node_bounds"]["zong_east_wing"]
+        ok, detail = V.slogan_east_wing_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("zong_east_wing", detail)
+
+    def test_standalone_block_reddens(self):
+        """A wing clear of the crescent reads as the standalone block photo 06 rejects."""
+        glb = self._glb()
+        glb["node_bounds"]["zong_east_wing"] = box(113, 0.5, -196, 137.5, 25.3, -166)
+        ok, detail = V.slogan_east_wing_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("not joined to crescent", detail)
+
+    def test_wrong_slogan_material_reddens(self):
+        glb = self._glb()
+        glb["node_materials"]["zong_slogan_banner"] = {"wall_white"}
+        ok, detail = V.slogan_east_wing_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("sign_zong_slogan_cn", detail)
+
+    def test_missing_banner_reddens(self):
+        glb = self._glb()
+        del glb["node_bounds"]["zong_slogan_banner"]
+        ok, detail = V.slogan_east_wing_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("zong_slogan_banner", detail)
+
+
 if __name__ == "__main__":
     unittest.main()

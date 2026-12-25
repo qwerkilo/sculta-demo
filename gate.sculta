@@ -407,6 +407,21 @@ hall_finial = cyl(0.05, 0.4, segs=12)
   | move(-56, 16, 0)
   | mat("hall_white", color=(0.98, 0.98, 0.96), roughness=0.55)
 
+# ---------- east wing (real-photo ticket 03) -------------------------------
+# The slogan block is the entrance complex's east wing, not a standalone mass,
+# so this close-up carries the wing and its roof overhang (mirrored from
+# gzwpc.sculta: main (105.25, 180.25) -> local (-57.25, 39.75)).  The orange
+# slogan sign itself is main-scene only.
+zong_east_wing = box(24.5, 26.5, 24.8)
+  | align_z0(0.5)
+  | move(-57.25, 39.75, 0)
+  | mat("wall_white", color=(1.0, 0.99, 0.96), roughness=0.7)
+
+zong_east_wing_overhang = box(24.5, 4.5, 0.55)
+  | align_z0(24.75)
+  | move(-57.25, 55.25, 0)
+  | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
+
 def a_col(s=0.5, h=4.4)=box(s,s,h) | align_z0(0)
   | add(box(s+0.16,s+0.16,0.14) | align_z0(h-0.14), at=(0,0,0))
 

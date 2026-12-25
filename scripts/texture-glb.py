@@ -113,6 +113,11 @@ SIGNS = {
     "sign_gate_cn": ("广东女子职业技术学院", "horizontal", (1600, 144), 108, 20),
     "sign_zong_left_cn": ("自尊自信", "horizontal", (800, 144), 108, 26),
     "sign_zong_right_cn": ("自立自强", "horizontal", (800, 144), 108, 26),
+    # Real-photo ticket 03 (photo 06): the entrance complex east wing carries the
+    # 「教育要面向现代化 面向世界 面向未来」 slogan in orange, single line, on the
+    # roof overhang.  Baked with --only so the other committed sign PNGs stay
+    # byte-identical.
+    "sign_zong_slogan_cn": ("教育要面向现代化 面向世界 面向未来", "horizontal", (3840, 256), 200, 8),
     "sign_library_vertical": ("图书馆", "vertical", (256, 1024), 138, 36),
     "sign_gym_cn": ("体育馆", "horizontal", (640, 160), 120, 24),
 }
@@ -131,6 +136,9 @@ FONT_CANDIDATES = (
 SIGN_RED = (172, 34, 28, 255)
 SIGN_COLORS = {
     "sign_library_vertical": (46, 42, 36, 255),  # dark bronze per 2010 photo
+    # Real-photo ticket 03 (photo 06): the slogan reads orange (sampled
+    # #E8720C from the photo) against the east wing's roof overhang.
+    "sign_zong_slogan_cn": (232, 114, 12, 255),
 }
 
 def _font_path(explicit: str | None = None) -> str:

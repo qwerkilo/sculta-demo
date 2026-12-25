@@ -126,13 +126,15 @@ REQUIRED_COMPRESSION = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
 SIGN_MATERIAL_NAMES = (
     "sign_gate_cn", "sign_gym_cn", "sign_library_vertical",
     "sign_zong_left_cn", "sign_zong_right_cn",
+    # Real-photo ticket 03 (photo 06): the east wing's slogan sign.
+    "sign_zong_slogan_cn",
 )
 SIGN_ASSETS_DIR = ROOT / "assets" / "signs"
 MAIN_TEXTURE_CONTRACT = {
-    "textures": 13,
+    "textures": 14,
     "tile_textures": 8,
-    "sign_textures": 5,
-    "uv_primitives": 313,
+    "sign_textures": 6,
+    "uv_primitives": 314,
 }
 CLOSEUP_TEXTURE_CONTRACT = {
     "gate": {"textures": 10, "sign_textures": 3, "uv_primitives": 52},
@@ -200,6 +202,8 @@ MAIN_REQUIRED_PARTS = [
     # fan plaza + curved comprehensive building / round hall
     "plaza_fan", "plaza_ring", "hall_body", "hall_glass", "hall_roof", "hall_door",
     "zong_glass", "zong_badge", "zong_lobby", "zong_band_0", "zong_fin_0",
+    # real-photo ticket 03: entrance complex east wing + slogan overhang
+    "zong_east_wing", "zong_east_wing_overhang", "zong_slogan_banner",
     # library
     "library", "library_spandrel", "library_glass",
     "library_mullion", "library_orange", "library_roof", "library_sign",
@@ -2445,6 +2449,99 @@ def verify_tower_bar_colour_order(report: Report, glb: dict) -> None:
     report.add("model.tower_bar_colour_order", ok, detail)
 
 
+def slogan_east_wing_signature(glb: dict) -> tuple[bool, str]:
+    """Real-photo ticket 03: entrance complex east wing + orange slogan.
+
+    Photo 06 settles the slogan as the entrance complex's east wing rather than a
+    standalone block, so the wing must be joined to the crescent's east arm
+    (overlapping ``zong_seg_9`` by a metre or more) and sit south of the central
+    glass lobby / round hall so it reads as ONE continuous complex.  A roof
+    overhang projects from the wing's south roof edge and carries the
+    「教育要面向现代化 面向世界 面向未来」 sign, readable from the south.
+
+    Shared by the main-scene guard and ``test_verify_guards.py`` so the
+    red/green transition stays provable from an in-memory GLB.
+    """
+    bounds = glb["node_bounds"]
+    required = ("zong_east_wing", "zong_east_wing_overhang", "zong_slogan_banner")
+    missing = missing_parts(bounds, required)
+    if missing:
+        return False, "missing: " + ", ".join(missing)
+
+    wing = model_xy_range(glb, "zong_east_wing")
+    wing_h = part_top(bounds, "zong_east_wing") - part_bottom(bounds, "zong_east_wing")
+    wing_w = wing[1] - wing[0]
+    wing_d = wing[3] - wing[2]
+
+    seg9 = model_xy_range(glb, "zong_seg_9") if "zong_seg_9" in bounds else None
+    glass = model_xy_range(glb, "zong_glass") if "zong_glass" in bounds else None
+
+    problems: list[str] = []
+    # Mass/height: ~24.5 m block at the crescent's height (0.5..25.3).
+    if not 21.0 <= wing_h <= 27.0:
+        problems.append(f"wing height {wing_h:.1f} m not ~24.5")
+    if not 21.0 <= wing_w <= 28.0:
+        problems.append(f"wing width {wing_w:.1f} m not ~24.5")
+    if not 26.0 <= wing_d <= 34.0:
+        problems.append(f"wing depth {wing_d:.1f} m not ~30")
+
+    # Joined to the crescent east arm -> one continuous complex.
+    if seg9 is not None:
+        overlap = seg9[1] - wing[0]          # seg9.x1 - wing.x0
+        if overlap < 1.0:
+            problems.append(f"wing not joined to crescent (overlap {overlap:.2f} m)")
+    else:
+        problems.append("zong_seg_9 missing")
+
+    # South of the central glass lobby so the hall/lobby stay clear behind it.
+    if glass is not None:
+        if wing[3] > glass[2] + 0.5:
+            problems.append(f"wing north edge {wing[3]:.1f} passes the glass lobby")
+    else:
+        problems.append("zong_glass missing")
+
+    # The overhang sits on the wing's south roof edge and carries the banner.
+    overhang = model_xy_range(glb, "zong_east_wing_overhang")
+    if not (overhang[2] < wing[2] - 1.0):
+        problems.append("overhang does not project south of the wing")
+    if not (part_bottom(bounds, "zong_east_wing_overhang") >= wing_h + part_bottom(bounds, "zong_east_wing") - 0.6):
+        problems.append("overhang not at the wing roof")
+
+    banner = model_xy_range(glb, "zong_slogan_banner")
+    banner_bottom = part_bottom(bounds, "zong_slogan_banner")
+    banner_h = part_top(bounds, "zong_slogan_banner") - banner_bottom
+    if not (banner[3] <= wing[2] + 0.3):
+        problems.append("slogan banner not south of the wing")
+    if not (banner[2] < wing[2]):
+        problems.append("slogan banner not in front of the wing")
+    if not (1.0 <= banner_h <= 2.4):
+        problems.append(f"slogan banner height {banner_h:.2f} m not ~1.6")
+    banner_ok = False
+    banner_bottom_ok = False
+    if "zong_slogan_banner" in glb.get("node_materials", {}):
+        banner_ok = "sign_zong_slogan_cn" in glb["node_materials"]["zong_slogan_banner"]
+        banner_bottom_ok = abs(banner_bottom - (part_bottom(bounds, "zong_east_wing") + wing_h)) <= 0.4
+    if not banner_ok:
+        problems.append("slogan banner does not carry the sign_zong_slogan_cn material")
+    if not banner_bottom_ok:
+        problems.append("slogan banner not seated on the roof")
+
+    if problems:
+        return False, "; ".join(problems)
+    return True, (
+        f"wing {wing_w:.1f}x{wing_d:.1f} m h={wing_h:.1f} m; "
+        f"joined to crescent (overlap {seg9[1] - wing[0]:.2f} m); "
+        f"overhang at z={part_bottom(bounds, 'zong_east_wing_overhang'):.1f}; "
+        f"slogan banner {banner[1] - banner[0]:.1f} m wide h={banner_h:.2f} m"
+    )
+
+
+def verify_slogan_east_wing(report: Report, glb: dict) -> None:
+    """Real-photo ticket 03: east wing + orange slogan sign geometry."""
+    ok, detail = slogan_east_wing_signature(glb)
+    report.add("model.slogan_east_wing", ok, detail)
+
+
 def verify_a_dorm(report: Report, glb: dict) -> None:
     """Ticket 02: dorm roofs and windows (solar, tanks, pergolas, machine rooms)."""
     bounds = glb["node_bounds"]
@@ -4380,6 +4477,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_a_detail(report, glb)
             verify_entry_landmarks(report, glb)
             verify_tower_bar_colour_order(report, glb)
+            verify_slogan_east_wing(report, glb)
             verify_a_dorm(report, glb)
             verify_dorm_facade(report, glb)
             verify_a_canteen(report, glb)
@@ -4446,6 +4544,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.plaza_radial",
                           "model.title_compass", "model.a_detail",
                           "model.entry_landmarks",
+                          "model.tower_bar_colour_order", "model.slogan_east_wing",
                           "model.textures", "model.material_factors",
                           "model.sign_assets", "model.sign_wiring",
                           "model.sign_uv_orientation", "model.meta_page",
