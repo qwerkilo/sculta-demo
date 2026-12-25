@@ -125,14 +125,14 @@ REQUIRED_COMPRESSION = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
 # asserted against freshly textured staged exports in verify_model/check_closeup.
 SIGN_MATERIAL_NAMES = (
     "sign_gate_cn", "sign_gym_cn", "sign_library_vertical",
-    "sign_zong_left_cn", "sign_zong_right_cn",
+    "sign_zong_left_cn", "sign_zong_right_cn", "sign_innov_cn",
 )
 SIGN_ASSETS_DIR = ROOT / "assets" / "signs"
 MAIN_TEXTURE_CONTRACT = {
-    "textures": 13,
+    "textures": 14,
     "tile_textures": 8,
-    "sign_textures": 5,
-    "uv_primitives": 313,
+    "sign_textures": 6,
+    "uv_primitives": 317,
 }
 CLOSEUP_TEXTURE_CONTRACT = {
     "gate": {"textures": 10, "sign_textures": 3, "uv_primitives": 52},
@@ -2077,6 +2077,64 @@ def verify_musician_statue_count(report: Report, glb: dict) -> None:
     """Ticket real-photo-05: model carries both musician statues (count == 2)."""
     ok, detail = musician_statue_signature(glb)
     report.add("model.musician_statue_count", ok, detail)
+
+
+# Ticket real-photo-04: the minimal 创新创业 glass building near the entrance.
+# Decorative-approximate (no plan basis, only photo 11's background glimpse), so
+# it is deliberately NOT a collision volume and its position is marked [?].
+GLASS_INNOV_NODES = (
+    "glass_innov_base", "glass_innov_body", "glass_innov_cornice",
+    "glass_innov_mullion", "glass_innov_transom", "glass_innov_banner",
+)
+
+
+def glass_innovation_signature(glb: dict) -> tuple[bool, str]:
+    """Ticket real-photo-04: the glass innovation building is present on the
+    front lawn east of the violin statue, with the 大众创业 万众创新 banner.
+
+    The building reuses the shared "glass" curtain-wall material, carries a
+    wired sign material on the banner, sits in the documented approximate slot
+    (clear of the zong crescent, step_first, the statue and the tree belt) and
+    is excluded from the walkthrough collision manifest (checked separately by
+    the manifest contract; this guard only proves the model geometry).
+    """
+    bounds = glb["node_bounds"]
+    missing = missing_parts(bounds, GLASS_INNOV_NODES)
+    if missing:
+        return False, "glass innovation building missing: " + ", ".join(missing)
+
+    mats = glb.get("node_materials", {})
+    if "glass" not in mats.get("glass_innov_body", set()):
+        return False, "glass innovation body lacks the glass curtain-wall material"
+    if "sign_innov_cn" not in mats.get("glass_innov_banner", set()):
+        return False, "glass innovation banner lacks the sign_innov_cn material"
+
+    bx0, bx1, by0, by1 = model_xy_range(glb, "glass_innov_base")
+    width = bx1 - bx0
+    depth = by1 - by0
+    if not (16.0 <= width <= 24.0 and 10.0 <= depth <= 18.0):
+        return False, f"glass innovation footprint {width:.1f}x{depth:.1f} m off the massing"
+
+    cx, cy = inner_centre((bx0, bx1, by0, by1))
+    if not (25.0 <= cx <= 52.0 and 132.0 <= cy <= 152.0):
+        return False, f"glass innovation at ({cx:.1f},{cy:.1f}) off the front-lawn slot"
+
+    banner_bottom = part_bottom(bounds, "glass_innov_banner")
+    body_top = part_top(bounds, "glass_innov_body")
+    if not (1.5 <= banner_bottom <= 12.0):
+        return False, f"banner bottom {banner_bottom:.2f} m not on the facade"
+
+    return True, (
+        f"glass innovation building {width:.1f}x{depth:.1f} m at ({cx:.1f},{cy:.1f}); "
+        f"banner {banner_bottom:.2f}-{part_top(bounds, 'glass_innov_banner'):.2f} m; "
+        f"body {body_top:.1f} m"
+    )
+
+
+def verify_glass_innovation_building(report: Report, glb: dict) -> None:
+    """Ticket real-photo-04: model carries the glass innovation building + banner."""
+    ok, detail = glass_innovation_signature(glb)
+    report.add("model.glass-innovation-building", ok, detail)
 
 
 def verify_plaza_radial(report: Report, glb: dict) -> None:
@@ -4499,6 +4557,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_sign_geometry(report, glb)
             verify_landscape_detail(report, glb)
             verify_musician_statue_count(report, glb)
+            verify_glass_innovation_building(report, glb)
             verify_plaza_radial(report, glb)
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)

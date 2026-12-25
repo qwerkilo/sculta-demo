@@ -326,5 +326,68 @@ class MusicianStatueTest(unittest.TestCase):
         self.assertIn("not grounded", detail)
 
 
+class GlassInnovationTest(unittest.TestCase):
+    """Ticket real-photo-04: the minimal glass innovation building is present,
+    reuses the glass curtain-wall material and carries the banner.  Deleting the
+    body or swapping the material reddens here in memory without touching the
+    committed scenes.
+    """
+
+    def _glb(self):
+        bounds = {
+            "glass_innov_base": box(28, 0.5, -150, 48, 1.3, -136),
+            "glass_innov_body": box(28, 0.6, -150, 48, 15.0, -136),
+            "glass_innov_cornice": box(27.7, 15.0, -150.3, 48.3, 15.7, -135.7),
+            "glass_innov_mullion": box(29.89, 1.5, -150.25, 30.11, 13.0, -149.75),
+            "glass_innov_transom": box(28.2, 4.95, -150.25, 47.8, 5.17, -149.75),
+            "glass_innov_banner": box(29, 10.0, -150.475, 47, 12.4, -150.125),
+        }
+        return {
+            "names": list(bounds),
+            "node_bounds": bounds,
+            "node_materials": {
+                "glass_innov_base": {"concrete"},
+                "glass_innov_body": {"glass"},
+                "glass_innov_cornice": {"white"},
+                "glass_innov_mullion": {"white"},
+                "glass_innov_transom": {"white"},
+                "glass_innov_banner": {"sign_innov_cn"},
+            },
+        }
+
+    def test_glass_innovation_passes(self):
+        ok, detail = V.glass_innovation_signature(self._glb())
+        self.assertTrue(ok, detail)
+        self.assertIn("glass innovation building", detail)
+
+    def test_deleted_body_reddens(self):
+        glb = self._glb()
+        del glb["node_bounds"]["glass_innov_body"]
+        ok, detail = V.glass_innovation_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("glass innovation building missing", detail)
+
+    def test_wrong_body_material_reddens(self):
+        glb = self._glb()
+        glb["node_materials"]["glass_innov_body"] = {"concrete"}
+        ok, detail = V.glass_innovation_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("lacks the glass curtain-wall material", detail)
+
+    def test_banner_material_reddens(self):
+        glb = self._glb()
+        glb["node_materials"]["glass_innov_banner"] = {"white"}
+        ok, detail = V.glass_innovation_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("lacks the sign_innov_cn material", detail)
+
+    def test_off_slot_reddens(self):
+        glb = self._glb()
+        glb["node_bounds"]["glass_innov_base"] = box(90, 0.5, -150, 110, 1.3, -136)
+        ok, detail = V.glass_innovation_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("off the front-lawn slot", detail)
+
+
 if __name__ == "__main__":
     unittest.main()
