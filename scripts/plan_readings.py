@@ -19,6 +19,12 @@ TRACK_PX = (729.0, 1329.0)    # oval outer edge, E-W x N-S
 COURTS_PX = (682.0, 454.0)    # court block, E-W x N-S
 TRACK_TO_WALL_PX = 56.0       # track south edge -> site frame south edge
 
+# plan-compare.py downsizes the north-up sheet to this width for
+# docs/plan-batch1-compare.jpg; verify.py derives the expected artifact size
+# from it (w x int(w * sheet_h / sheet_w)) so the overlay cannot silently
+# drift from the calibration that produced it.
+PLAN_COMPARE_OUT_WIDTH = 1200
+
 # The model wall rectangle is the frame the GLB footprints are mapped onto.
 # verify_plan_overlay and plan-compare.py both union these 7 walls.
 WALLS = (

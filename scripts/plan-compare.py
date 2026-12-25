@@ -43,6 +43,8 @@ ROOT = _HERE.parent
 PLAN_NORTH_UP = ROOT / "research/gzwpc-photos/campus-plan-official-correct-north-up.jpg"
 DEFAULT_BASE = "c12a376"  # batch-1 base commit on integration/research-plan-webgpu
 
+from plan_readings import PLAN_COMPARE_OUT_WIDTH
+
 
 @dataclass(frozen=True)
 class Calibration:
@@ -182,7 +184,7 @@ def main() -> int:
                    outline=(0, 160, 0, 255), width=6)
 
     out = ROOT / "docs/plan-batch1-compare.jpg"
-    w = 1200
+    w = PLAN_COMPARE_OUT_WIDTH
     h = int(w * img.size[1] / img.size[0])
     small = img.resize((w, h), Image.LANCZOS).convert("RGB")
     d = ImageDraw.Draw(small, "RGBA")

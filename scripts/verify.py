@@ -39,7 +39,8 @@ from types import SimpleNamespace
 
 from glb_json import GlbFormatError, read_glb, read_glb_json
 from engine_pin import SCULTA, SCULTA_VERSION
-from plan_readings import COURTS_PX, FRAME_PX, TRACK_PX, TRACK_TO_WALL_PX, WALLS
+from plan_readings import (COURTS_PX, FRAME_PX, PLAN_COMPARE_OUT_WIDTH, TRACK_PX,
+                           TRACK_TO_WALL_PX, WALLS)
 from acceptance_contracts import (
     SHOWCASE_CONTRACT,
     WALK_CONTRACT,
@@ -71,6 +72,8 @@ COMPRESSED_GLB = ROOT / "gzwpc.compressed.glb"
 WALK_GLB = ROOT / "gzwpc-walk.compressed.glb"
 BAKE_DIR = ROOT / "assets" / "bake"
 BAKE_MANIFEST = BAKE_DIR / "bake-manifest.json"
+PLAN_NORTH_UP = ROOT / "research/gzwpc-photos/campus-plan-official-correct-north-up.jpg"
+PLAN_COMPARE_OUT = ROOT / "docs" / "plan-batch1-compare.jpg"
 VIEWER_SOURCE = ROOT / "scripts" / "campus-viewer.js"
 VIEWER_BUNDLE = ROOT / "assets" / "campus-viewer.bundle.js"
 PREPARE_IMAGES = ROOT / "scripts" / "prepare-images.py"
@@ -6791,6 +6794,44 @@ def hash_canonical() -> dict[str, str]:
 
 
 # --------------------------------------------------------------------------
+# repo seam
+# --------------------------------------------------------------------------
+
+def verify_plan_compare_artifact(report: Report) -> None:
+    """docs.plan-compare-artifact: the committed overlay matches its calibration.
+
+    plan-compare.py downsizes the north-up sheet to PLAN_COMPARE_OUT_WIDTH, draws
+    the batch-1 masses on it and commits the result as evidence.  A stale or
+    wrongly calibrated overlay (the whole-image-scaling bug it used to ship)
+    changes the derived dimensions, so pin them here.  Pure Pillow: numpy is
+    only needed to draw the overlay, never to check it.
+    """
+    from PIL import Image
+
+    rel = PLAN_COMPARE_OUT.relative_to(ROOT)
+    if not PLAN_COMPARE_OUT.exists():
+        report.add("docs.plan-compare-artifact", False, f"missing {rel}")
+        return
+    try:
+        with Image.open(PLAN_NORTH_UP) as sheet:
+            sheet_w, sheet_h = sheet.size
+        with Image.open(PLAN_COMPARE_OUT) as out:
+            size = out.size
+    except OSError as exc:
+        report.add("docs.plan-compare-artifact", False, f"{rel} unreadable: {exc}")
+        return
+    expected = (PLAN_COMPARE_OUT_WIDTH, int(PLAN_COMPARE_OUT_WIDTH * sheet_h / sheet_w))
+    report.add(
+        "docs.plan-compare-artifact",
+        size == expected,
+        (f"{rel} {size[0]}x{size[1]} from the {sheet_w}x{sheet_h} sheet"
+         if size == expected else
+         f"{rel} {size[0]}x{size[1]} != expected {expected[0]}x{expected[1]} "
+         f"(stale calibration; rerun scripts/plan-compare.py)"),
+    )
+
+
+# --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
 
@@ -6836,6 +6877,7 @@ def main() -> int:
     after = hash_canonical()
     changed = sorted(name for name in set(before) | set(after) if before.get(name) != after.get(name))
     print("\n[repo]")
+    verify_plan_compare_artifact(report)
     report.add(
         "artifacts.unchanged",
         not changed,
