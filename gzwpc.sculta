@@ -2392,6 +2392,16 @@ _dorm_bands = box(45.8, 12.8, 0.62)
   | array(6, (0, 0, 3.6))
   | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
 
+# Ticket real-photo-06 (2026 photo 01): the facade reads two red-orange bands
+# per floor, not one.  The upper band sits 0.18 m clear of the lower one so
+# neither touches a window head (frames end at 1.86+3.6f+1.6 m) or the roof
+# slab, and the highest pair still closes under the body top (23.5 m), so the
+# dorm bbox and the dorm_body_* collision box never change.
+_dorm_bands_b = box(45.8, 12.8, 0.62)
+  | align_z0(4.4)
+  | array(6, (0, 0, 3.6))
+  | mat("dorm_red", color=(0.70, 0.19, 0.14), roughness=0.65)
+
 _dorm_roof = box(45.6, 12.6, 0.6)
   | align_z0(23.5)
   | mat("roof", color=(0.62, 0.61, 0.58), roughness=0.85)
@@ -2401,6 +2411,7 @@ _dorm_roof = box(45.6, 12.6, 0.6)
 DORM_Y = [-212, -184, -148, -122, -86, -42, -6, 12]
 inst(_dorm_body, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
 inst(_dorm_bands, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
+inst(_dorm_bands_b, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
 inst(_dorm_roof, at=[(93, -212, 0), (93, -184, 0), (93, -148, 0), (93, -122, 0), (93, -86, 0), (93, -42, 0), (93, -6, 0), (93, 12, 0)])
 
 # Ticket 03: U connectors moved from the east end to the west end, so every
@@ -4397,6 +4408,103 @@ flute_tube = cyl(0.045, 1.1, segs=12)
   | rot(0, 90, 0)
   | move(66, 47.7, 2.3)
   | mat("bronze_dark", color=(0.24, 0.17, 0.12), metallic=0.4, roughness=0.45) | move(-86, -143, 0)
+
+# Standing bronze violinist on the entrance-plaza lawn (photo 11 settles the
+# pose: a standing woman in a full-length dress, violin held at her cheek, bow
+# in the right hand).  A separate statue from the seated flute player (flute_*);
+# schematic low-poly figure, location approximate (design section 02), on the
+# front lawn south-west of the entrance amphitheater and clear of the bollard
+# line, the amphitheater piers and the zong east wing.  Faces the plaza (north).
+violin_statue_base = box(1.3, 1.3, 0.35)
+  | align_z0(0.5)
+  | move(12, 156, 0)
+  | mat("stone_grey", color=(0.72, 0.70, 0.66), roughness=0.85)
+
+violin_statue_dress = box(0.9, 0.75, 0.9)
+  | align_z0(0.8)
+  | move(12, 156, 0)
+  | mat("bronze", color=(0.32, 0.22, 0.15), metallic=0.25, roughness=0.55)
+
+violin_statue_waist = box(0.5, 0.45, 0.8)
+  | align_z0(1.6)
+  | move(12, 156, 0)
+  | mat("bronze", color=(0.32, 0.22, 0.15), metallic=0.25, roughness=0.55)
+
+violin_statue_shoulders = box(0.52, 0.4, 0.35)
+  | align_z0(2.35)
+  | move(12, 156, 0)
+  | mat("bronze", color=(0.32, 0.22, 0.15), metallic=0.25, roughness=0.55)
+
+violin_statue_head = sphere(0.16)
+  | move(12, 156, 2.62)
+  | mat("bronze", color=(0.32, 0.22, 0.15), metallic=0.25, roughness=0.55)
+
+violin_statue_arm_l = box(0.13, 0.16, 0.42)
+  | move(11.72, 156.12, 2.5)
+  | mat("bronze", color=(0.32, 0.22, 0.15), metallic=0.25, roughness=0.55)
+
+violin_statue_violin = box(0.46, 0.12, 0.15)
+  | rot(0, 0, -18)
+  | move(11.7, 156.15, 2.56)
+  | mat("bronze_dark", color=(0.24, 0.17, 0.12), metallic=0.4, roughness=0.45)
+
+violin_statue_arm_r = box(0.36, 0.14, 0.14)
+  | move(12.15, 156.22, 2.4)
+  | mat("bronze", color=(0.32, 0.22, 0.15), metallic=0.25, roughness=0.55)
+
+violin_statue_bow = cyl(0.022, 0.6, segs=8)
+  | rot(0, 90, 0)
+  | move(11.95, 156.28, 2.52)
+  | mat("bronze_dark", color=(0.24, 0.17, 0.12), metallic=0.4, roughness=0.45)
+
+# --- ① glass innovation building (real-photo revision ticket 04) -----------
+# Photo 11 shows a glass curtain-wall building carrying a red
+# 「大众创业 万众创新」 banner in the background behind the violin statue.
+# Decorative-approximate: no plan basis (only the photo's background glimpse),
+# so the position and massing are marked [?] in the design and the building is
+# EXCLUDED from the walkthrough collision manifest.  Reuses the shared "glass"
+# curtain-wall material.  Placement is approximate, on the front lawn east of
+# the violin statue, south of the zong crescent, clear of step_first, the
+# statue, the tree belt and the zong east wing.
+glass_innov_base = box(20, 14, 0.8)
+  | align_z0(0.5)
+  | move(38, 143, 0)
+  | mat("concrete", color=(0.80, 0.79, 0.75), roughness=0.85)
+
+glass_innov_body = box(20, 14, 14.4)
+  | align_z0(0.6)
+  | move(38, 143, 0)
+  | mat("glass", color=(0.34, 0.48, 0.54), metallic=0.2, roughness=0.4)
+
+glass_innov_cornice = box(20.6, 14.6, 0.7)
+  | align_z0(15.0)
+  | move(38, 143, 0)
+  | mat("white", color=(0.98, 0.98, 0.95), roughness=0.5)
+
+# Vertical curtain-wall mullions on the north (plaza-facing) face, proud of
+# the glass so the banner reads as mounted on the grid.
+glass_innov_mullion = box(0.22, 0.5, 11.5)
+  | align_z0(1.5)
+  | move(30, 150, 0)
+  | add(box(0.22, 0.5, 11.5) | align_z0(1.5) | move(34, 150, 0), at=(0, 0, 0))
+  | add(box(0.22, 0.5, 11.5) | align_z0(1.5) | move(38, 150, 0), at=(0, 0, 0))
+  | add(box(0.22, 0.5, 11.5) | align_z0(1.5) | move(42, 150, 0), at=(0, 0, 0))
+  | add(box(0.22, 0.5, 11.5) | align_z0(1.5) | move(46, 150, 0), at=(0, 0, 0))
+  | mat("white", color=(0.98, 0.98, 0.95), roughness=0.5)
+
+# Horizontal transoms at three levels across the same face.
+glass_innov_transom = box(19.6, 0.5, 0.22)
+  | align_z0(4.95)
+  | move(38, 150, 0)
+  | add(box(19.6, 0.5, 0.22) | align_z0(8.95) | move(38, 150, 0), at=(0, 0, 0))
+  | add(box(19.6, 0.5, 0.22) | align_z0(12.95) | move(38, 150, 0), at=(0, 0, 0))
+  | mat("white", color=(0.98, 0.98, 0.95), roughness=0.5)
+
+# Red 「大众创业 万众创新」 banner on the north face, in front of the grid
+# (bitmap sign, isolated-baked PNG; text is [?] - decorative-approximate).
+glass_innov_banner = box(18, 0.35, 2.4)
+  | move(38, 150.3, 11.2)
+  | mat("sign_innov_cn", color=(1.0, 1.0, 1.0), roughness=0.7)
 
 # Shallow lily pond west of the library (plan-supported; shape schematic),
 # with three black stone portal frames after the water-feature photo.

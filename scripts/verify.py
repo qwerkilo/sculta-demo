@@ -125,16 +125,16 @@ REQUIRED_COMPRESSION = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
 # asserted against freshly textured staged exports in verify_model/check_closeup.
 SIGN_MATERIAL_NAMES = (
     "sign_gate_cn", "sign_gym_cn", "sign_library_vertical",
-    "sign_zong_left_cn", "sign_zong_right_cn",
+    "sign_zong_left_cn", "sign_zong_right_cn", "sign_innov_cn",
     # Real-photo ticket 03 (photo 06): the east wing's slogan sign.
     "sign_zong_slogan_cn",
 )
 SIGN_ASSETS_DIR = ROOT / "assets" / "signs"
 MAIN_TEXTURE_CONTRACT = {
-    "textures": 14,
+    "textures": 15,
     "tile_textures": 8,
-    "sign_textures": 6,
-    "uv_primitives": 314,
+    "sign_textures": 7,
+    "uv_primitives": 318,
 }
 CLOSEUP_TEXTURE_CONTRACT = {
     "gate": {"textures": 10, "sign_textures": 3, "uv_primitives": 52},
@@ -2017,6 +2017,130 @@ def verify_landscape_detail(report: Report, glb: dict) -> None:
     )
 
 
+# The violin statue ships as a separate named component so it can be counted and
+# guard-tested independently of the seated flute player (flute_*).
+VIOLIN_STATUE_NODES = (
+    "violin_statue_base", "violin_statue_dress", "violin_statue_waist",
+    "violin_statue_shoulders", "violin_statue_head", "violin_statue_arm_l",
+    "violin_statue_violin", "violin_statue_arm_r", "violin_statue_bow",
+)
+
+
+def musician_statue_signature(glb: dict) -> tuple[bool, str]:
+    """Ticket real-photo-05: both musician statues are present and grounded.
+
+    The 2026 official photo 11 settles a standing female violinist (full-length
+    dress, violin at the cheek, bow in the right hand) as a second musician
+    statue on the entrance-plaza lawn.  The seated flute player (flute_*) already
+    exists; this guard asserts BOTH named figure families exist (musician statue
+    count == 2), that the violin figure's named parts are all present, that it is
+    grounded on its base, sized like the flute figure and placed on the front
+    lawn south-west of the entrance amphitheater (position approximate, design
+    section 02).
+    """
+    bounds = glb["node_bounds"]
+    missing = missing_parts(bounds, VIOLIN_STATUE_NODES)
+    if missing:
+        return False, "violin statue missing: " + ", ".join(missing)
+
+    flute_present = any(n.startswith("flute_") for n in bounds)
+    violin_present = any(n.startswith("violin_statue_") for n in bounds)
+    musicians = int(flute_present) + int(violin_present)
+    if musicians != 2:
+        return False, (
+            f"musician statue count={musicians} (flute={flute_present}, "
+            f"violin={violin_present}); expected 2"
+        )
+
+    base_bottom = part_bottom(bounds, "violin_statue_base")
+    figure_top = max(
+        part_top(bounds, "violin_statue_head"),
+        part_top(bounds, "violin_statue_violin"),
+    )
+    if not (0.40 <= base_bottom <= 0.75):
+        return False, f"violin base bottom {base_bottom:.2f} not grounded (0.40-0.75)"
+    if not (2.0 <= figure_top <= 3.2):
+        return False, f"violin figure top {figure_top:.2f} m outside 2.0-3.2"
+
+    vx, vy = inner_centre(model_xy_range(glb, "violin_statue_base"))
+    if not (0.0 <= vx <= 40.0 and 140.0 <= vy <= 172.0):
+        return False, f"violin statue at ({vx:.1f},{vy:.1f}) off the plaza lawn"
+
+    # The two statues must be distinct figures, not collocated.
+    fx, fy = inner_centre(model_xy_range(glb, "flute_base"))
+    if abs(vx - fx) < 2.0 and abs(vy - fy) < 2.0:
+        return False, f"violin statue at ({vx:.1f},{vy:.1f}) collocated with flute"
+
+    return True, (
+        f"musician statues=2 (flute + violin); violin at ({vx:.1f},{vy:.1f}), "
+        f"base {base_bottom:.2f}-{figure_top:.2f} m"
+    )
+
+
+def verify_musician_statue_count(report: Report, glb: dict) -> None:
+    """Ticket real-photo-05: model carries both musician statues (count == 2)."""
+    ok, detail = musician_statue_signature(glb)
+    report.add("model.musician_statue_count", ok, detail)
+
+
+# Ticket real-photo-04: the minimal 创新创业 glass building near the entrance.
+# Decorative-approximate (no plan basis, only photo 11's background glimpse), so
+# it is deliberately NOT a collision volume and its position is marked [?].
+GLASS_INNOV_NODES = (
+    "glass_innov_base", "glass_innov_body", "glass_innov_cornice",
+    "glass_innov_mullion", "glass_innov_transom", "glass_innov_banner",
+)
+
+
+def glass_innovation_signature(glb: dict) -> tuple[bool, str]:
+    """Ticket real-photo-04: the glass innovation building is present on the
+    front lawn east of the violin statue, with the 大众创业 万众创新 banner.
+
+    The building reuses the shared "glass" curtain-wall material, carries a
+    wired sign material on the banner, sits in the documented approximate slot
+    (clear of the zong crescent, step_first, the statue and the tree belt) and
+    is excluded from the walkthrough collision manifest (checked separately by
+    the manifest contract; this guard only proves the model geometry).
+    """
+    bounds = glb["node_bounds"]
+    missing = missing_parts(bounds, GLASS_INNOV_NODES)
+    if missing:
+        return False, "glass innovation building missing: " + ", ".join(missing)
+
+    mats = glb.get("node_materials", {})
+    if "glass" not in mats.get("glass_innov_body", set()):
+        return False, "glass innovation body lacks the glass curtain-wall material"
+    if "sign_innov_cn" not in mats.get("glass_innov_banner", set()):
+        return False, "glass innovation banner lacks the sign_innov_cn material"
+
+    bx0, bx1, by0, by1 = model_xy_range(glb, "glass_innov_base")
+    width = bx1 - bx0
+    depth = by1 - by0
+    if not (16.0 <= width <= 24.0 and 10.0 <= depth <= 18.0):
+        return False, f"glass innovation footprint {width:.1f}x{depth:.1f} m off the massing"
+
+    cx, cy = inner_centre((bx0, bx1, by0, by1))
+    if not (25.0 <= cx <= 52.0 and 132.0 <= cy <= 152.0):
+        return False, f"glass innovation at ({cx:.1f},{cy:.1f}) off the front-lawn slot"
+
+    banner_bottom = part_bottom(bounds, "glass_innov_banner")
+    body_top = part_top(bounds, "glass_innov_body")
+    if not (1.5 <= banner_bottom <= 12.0):
+        return False, f"banner bottom {banner_bottom:.2f} m not on the facade"
+
+    return True, (
+        f"glass innovation building {width:.1f}x{depth:.1f} m at ({cx:.1f},{cy:.1f}); "
+        f"banner {banner_bottom:.2f}-{part_top(bounds, 'glass_innov_banner'):.2f} m; "
+        f"body {body_top:.1f} m"
+    )
+
+
+def verify_glass_innovation_building(report: Report, glb: dict) -> None:
+    """Ticket real-photo-04: model carries the glass innovation building + banner."""
+    ok, detail = glass_innovation_signature(glb)
+    report.add("model.glass-innovation-building", ok, detail)
+
+
 def verify_plaza_radial(report: Report, glb: dict) -> None:
     """Ticket 04 (batch 3): [V] radial bands on the fan plaza (0.3 m, 6 deg).
 
@@ -2695,6 +2819,63 @@ def verify_dorm_facade(report: Report, glb: dict) -> None:
         ok,
         "8 bodies: white parapet + deep dark shadow gap + dark coping on long facade; "
         f"11 bays/face/floor (3.6 m pitch) clear parapets; {bay_nodes}/48 floor nodes"
+        + ("; " + "; ".join(problems[:4]) if problems else ""),
+    )
+
+
+def verify_dorm_bands(report: Report, glb: dict) -> None:
+    """Ticket real-photo-06: two red-orange bands per floor on each dorm body.
+
+    The 2026 official photo 01 shows the dorm facade carrying a paired red-orange
+    stripe on every floor.  Each body exports two named band families
+    (``dorm_bands_*`` on the floor line and ``dorm_bands_b_*`` 0.18 m above it),
+    each a 6-slab array at the 3.6 m pitch.  The guard asserts the per-building
+    band count (2 bands x 6 floors = 12 slabs via the box vertex ratio), the
+    pair offset and that both families stay inside the ``dorm_body_*`` z-range,
+    so the dorm bbox and the ``dorm_body_*`` collision box never change.
+    """
+    bounds = glb["node_bounds"]
+    verts = glb.get("node_vertices") or {}
+    pitch = 3.6
+    band_h = 0.62
+    required = [f"{fam}_{i}" for i in range(8) for fam in ("dorm_bands", "dorm_bands_b")]
+    missing = missing_parts(bounds, required)
+    if missing:
+        report.add("model.dorm_band_count", False, "missing: " + ", ".join(missing[:10]))
+        return
+
+    problems: list[str] = []
+    box_verts = verts.get("dorm_body_0", 0)  # one sculta box = 24 vertices
+    for i in range(8):
+        a_low, a_high = bounds[f"dorm_bands_{i}"]
+        b_low, b_high = bounds[f"dorm_bands_b_{i}"]
+        # Each family node unions the 6 slabs of one building at the 3.6 m
+        # pitch; the slab count is the node vertex count / one-box vertices.
+        for node, lo, hi in (
+            (f"dorm_bands_{i}", a_low, a_high),
+            (f"dorm_bands_b_{i}", b_low, b_high),
+        ):
+            slabs = verts.get(node, 0) // max(box_verts, 1)
+            if slabs != 6:
+                problems.append(f"body{i} {node} slabs={slabs}")
+            # z span = 5*pitch + band_h; derive the band height from it.
+            height = (hi[1] - lo[1]) - 5 * pitch
+            if abs(height - band_h) > 0.02:
+                problems.append(f"body{i} {node} height {height:.2f}")
+        # Floor-line offset between the two families (both 0.62 m tall) gives
+        # the clear gap between the lower band's top and the upper band.
+        offset = b_low[1] - a_low[1]
+        gap = offset - band_h
+        if not (0.1 <= gap <= 0.3):
+            problems.append(f"body{i} pair gap {gap:.2f}")
+        body_low, body_high = bounds[f"dorm_body_{i}"]
+        if not (body_low[1] <= a_low[1] and b_high[1] <= body_high[1]):
+            problems.append(f"body{i} bands outside body z-range")
+    report.add(
+        "model.dorm_band_count",
+        not problems,
+        "8 bodies x 2 red-orange bands x 6 floors "
+        f"(upper band +0.18 m, both inside body z-range)"
         + ("; " + "; ".join(problems[:4]) if problems else ""),
     )
 
@@ -4472,6 +4653,8 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_landscape(report, glb)
             verify_sign_geometry(report, glb)
             verify_landscape_detail(report, glb)
+            verify_musician_statue_count(report, glb)
+            verify_glass_innovation_building(report, glb)
             verify_plaza_radial(report, glb)
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)
@@ -4480,6 +4663,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_slogan_east_wing(report, glb)
             verify_a_dorm(report, glb)
             verify_dorm_facade(report, glb)
+            verify_dorm_bands(report, glb)
             verify_a_canteen(report, glb)
             verify_a_gym(report, glb)
             verify_gym_refinement(report, glb)
@@ -4549,6 +4733,7 @@ def verify_model(report: Report, metrics: dict) -> None:
                           "model.sign_assets", "model.sign_wiring",
                           "model.sign_uv_orientation", "model.meta_page",
                           "model.a_dorm", "model.dorm_corridor",
+                          "model.dorm_band_count",
                           "model.a_canteen", "model.a_gym", "model.gym_refinement",
                           "model.a_west", "model.art_tower", "model.a_gates", "model.a_landscape",
                           "model.c_detail", "model.corridors", "model.roof_ac",

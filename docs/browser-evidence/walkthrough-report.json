@@ -6,7 +6,7 @@
     {
       "name": "walkthrough-entry",
       "ok": true,
-      "detail": "head link \"进入第一人称漫游\" (aria-label=yes, target=same tab); click -> walkthrough.html in same tab, walk ready in 643 ms"
+      "detail": "head link \"进入第一人称漫游\" (aria-label=yes, target=same tab); click -> walkthrough.html in same tab, walk ready in 667 ms"
     },
     {
       "name": "walkthrough-load",
@@ -16,7 +16,7 @@
     {
       "name": "walkthrough-webgl-ready",
       "ok": true,
-      "detail": "ready=true, canvas=1440x840, renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11), file:// ready in 406 ms"
+      "detail": "ready=true, canvas=1440x840, renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11), file:// ready in 556 ms"
     },
     {
       "name": "walkthrough-eye-height",
@@ -71,7 +71,7 @@
     {
       "name": "walkthrough-keyboard-forward",
       "ok": true,
-      "detail": "W held 550 ms: z -208.00 -> -206.50 (delta 1.50 m), 20 frames (36.36 fps)"
+      "detail": "W held 504 ms: z -208.00 -> -206.50 (delta 1.50 m), 24 frames (47.62 fps)"
     },
     {
       "name": "walkthrough-keyboard-strafe",
@@ -81,7 +81,7 @@
     {
       "name": "walkthrough-keyboard-sprint",
       "ok": true,
-      "detail": "Shift+W: currentSpeed 6.00 m/s (walk 3 -> run 6), sprinting=true, moved 2.48 m"
+      "detail": "Shift+W: currentSpeed 6.00 m/s (walk 3 -> run 6), sprinting=true, moved 2.58 m"
     },
     {
       "name": "walkthrough-mouse-look",
@@ -136,12 +136,12 @@
     {
       "name": "walkthrough-mobile-joystick",
       "ok": true,
-      "detail": "left joystick until forward: z delta 1.57 m, joystick=active (0.00, 1.00)"
+      "detail": "left joystick until forward: z delta 1.43 m, joystick=active (0.00, 1.00)"
     },
     {
       "name": "walkthrough-mobile-sprint",
       "ok": true,
-      "detail": "edge joystick: currentSpeed 6.00 m/s (run 6), sprinting=true, magnitude 1.00, moved 2.75 m"
+      "detail": "edge joystick: currentSpeed 6.00 m/s (run 6), sprinting=true, magnitude 1.00, moved 2.67 m"
     },
     {
       "name": "walkthrough-mobile-look",
@@ -171,7 +171,7 @@
     {
       "name": "walkthrough-performance",
       "ok": true,
-      "detail": "desktop load=94 ms / walk-ready=406 ms (<=5000), mobile load=132 ms / walk-ready=444 ms (<=8000), interaction=36.36 fps (>=30); thresholds recorded/advisory, within=true"
+      "detail": "desktop load=106 ms / walk-ready=556 ms (<=5000), mobile load=108 ms / walk-ready=461 ms (<=8000), interaction=47.62 fps (>=30); thresholds recorded/advisory, within=true"
     },
     {
       "name": "walkthrough-diagnostics",
@@ -187,7 +187,7 @@
     "navigated": true,
     "ready": true,
     "sameTab": true,
-    "entry_ready_ms": 643,
+    "entry_ready_ms": 667,
     "url": "walkthrough.html"
   },
   "desktop": {
@@ -201,7 +201,7 @@
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "config": {
         "glb": "gzwpc-walk.compressed.glb",
-        "glbKb": 5211,
+        "glbKb": 5245,
         "bundle": "assets/campus-viewer.bundle.js",
         "bundleKb": 659,
         "mode": "walk",
@@ -220,19 +220,19 @@
       }
     },
     "load_timing": {
-      "dom_content_loaded_ms": 94,
-      "load_event_ms": 94,
+      "dom_content_loaded_ms": 106,
+      "load_event_ms": 106,
       "response_end_ms": 1,
-      "first_paint_ms": 64,
-      "first_contentful_paint_ms": 64,
-      "viewer_ready_ms": 406
+      "first_paint_ms": 76,
+      "first_contentful_paint_ms": 76,
+      "viewer_ready_ms": 556
     },
     "performance": {
-      "load_ms": 94,
-      "walk_ready_ms": 406,
-      "interaction_ms": 550,
-      "interaction_frames": 20,
-      "interaction_fps": 36.36
+      "load_ms": 106,
+      "walk_ready_ms": 556,
+      "interaction_ms": 504,
+      "interaction_frames": 24,
+      "interaction_fps": 47.62
     },
     "walk": {
       "eye_height_m": 1.6,
@@ -293,16 +293,16 @@
   },
   "mobile": {
     "load_timing": {
-      "dom_content_loaded_ms": 132,
-      "load_event_ms": 132,
+      "dom_content_loaded_ms": 107,
+      "load_event_ms": 108,
       "response_end_ms": 1,
-      "first_paint_ms": 108,
-      "first_contentful_paint_ms": 108,
-      "viewer_ready_ms": 444
+      "first_paint_ms": 80,
+      "first_contentful_paint_ms": 80,
+      "viewer_ready_ms": 461
     },
     "performance": {
-      "load_ms": 132,
-      "walk_ready_ms": 444
+      "load_ms": 108,
+      "walk_ready_ms": 461
     },
     "bucket": {
       "page_errors": [],
@@ -364,31 +364,31 @@
   },
   "threshold_results": {
     "desktop_load_ms": {
-      "value": 94,
+      "value": 106,
       "threshold": 5000,
       "comparator": "max",
       "within": true
     },
     "desktop_walk_ready_ms": {
-      "value": 406,
+      "value": 556,
       "threshold": 5000,
       "comparator": "max",
       "within": true
     },
     "mobile_load_ms": {
-      "value": 132,
+      "value": 108,
       "threshold": 8000,
       "comparator": "max",
       "within": true
     },
     "mobile_walk_ready_ms": {
-      "value": 444,
+      "value": 461,
       "threshold": 8000,
       "comparator": "max",
       "within": true
     },
     "interaction_fps": {
-      "value": 36.36,
+      "value": 47.62,
       "threshold": 30,
       "comparator": "min",
       "within": true
@@ -396,15 +396,15 @@
   },
   "performance": {
     "desktop": {
-      "load_ms": 94,
-      "walk_ready_ms": 406,
-      "interaction_ms": 550,
-      "interaction_frames": 20,
-      "interaction_fps": 36.36
+      "load_ms": 106,
+      "walk_ready_ms": 556,
+      "interaction_ms": 504,
+      "interaction_frames": 24,
+      "interaction_fps": 47.62
     },
     "mobile": {
-      "load_ms": 132,
-      "walk_ready_ms": 444
+      "load_ms": 108,
+      "walk_ready_ms": 461
     }
   },
   "diagnostics": {
@@ -460,15 +460,15 @@
     },
     {
       "name": "walkthrough-desktop-panel.png",
-      "bytes": 793480
+      "bytes": 793326
     },
     {
       "name": "walkthrough-desktop-collision.png",
-      "bytes": 242223
+      "bytes": 241396
     },
     {
       "name": "walkthrough-mobile-390x844.png",
-      "bytes": 272434
+      "bytes": 272254
     },
     {
       "name": "walkthrough-fallback-no-webgl.png",
