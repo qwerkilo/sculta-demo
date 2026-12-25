@@ -268,5 +268,63 @@ class TowerBarColourTest(unittest.TestCase):
         self.assertIn("no material colour", detail)
 
 
+class MusicianStatueTest(unittest.TestCase):
+    """Ticket real-photo-05: both musician statues are counted and grounded.
+
+    The seated flute player already exists; the violin statue ships as a separate
+    named component (standing figure, violin at the cheek).  Deleting either
+    family reddens here in memory without touching the committed scenes.
+    """
+
+    def _glb(self):
+        bounds = {
+            "flute_base": box(-20.9, 0.5, -95.9, -19.1, 0.85, -94.1),
+            "violin_statue_base": box(11.35, 0.5, -156.65, 12.65, 0.85, -155.35),
+            "violin_statue_dress": box(11.55, 0.8, -156.375, 12.45, 1.7, -155.625),
+            "violin_statue_waist": box(11.75, 1.6, -156.225, 12.25, 2.4, -155.775),
+            "violin_statue_shoulders": box(11.74, 2.35, -156.2, 12.26, 2.7, -155.8),
+            "violin_statue_head": box(11.84, 2.46, -156.16, 12.16, 2.78, -155.84),
+            "violin_statue_arm_l": box(11.655, 2.29, -156.2, 11.785, 2.71, -156.04),
+            "violin_statue_violin": box(11.47, 2.485, -156.21, 11.93, 2.635, -156.09),
+            "violin_statue_arm_r": box(11.97, 2.33, -156.29, 12.33, 2.47, -156.15),
+            "violin_statue_bow": box(11.65, 2.51, -156.31, 12.25, 2.53, -156.25),
+        }
+        return {"names": list(bounds), "node_bounds": bounds}
+
+    def test_both_statues_pass(self):
+        ok, detail = V.musician_statue_signature(self._glb())
+        self.assertTrue(ok, detail)
+        self.assertIn("musician statues=2", detail)
+
+    def test_deleted_violin_statue_reddens(self):
+        glb = self._glb()
+        del glb["node_bounds"]["violin_statue_bow"]
+        ok, detail = V.musician_statue_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("violin statue missing", detail)
+
+    def test_deleted_flute_statue_reddens(self):
+        """Removing the flute family must also redden (count drops to 1)."""
+        glb = self._glb()
+        del glb["node_bounds"]["flute_base"]
+        ok, detail = V.musician_statue_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("musician statue count=1", detail)
+
+    def test_off_lawn_reddens(self):
+        glb = self._glb()
+        glb["node_bounds"]["violin_statue_base"] = box(99.35, 0.5, -156.65, 100.65, 0.85, -155.35)
+        ok, detail = V.musician_statue_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("off the plaza lawn", detail)
+
+    def test_ungrounded_reddens(self):
+        glb = self._glb()
+        glb["node_bounds"]["violin_statue_base"] = box(11.35, 1.5, -156.65, 12.65, 1.85, -155.35)
+        ok, detail = V.musician_statue_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("not grounded", detail)
+
+
 if __name__ == "__main__":
     unittest.main()
