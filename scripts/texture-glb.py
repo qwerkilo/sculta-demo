@@ -115,6 +115,7 @@ SIGNS = {
     "sign_zong_right_cn": ("自立自强", "horizontal", (800, 144), 108, 26),
     "sign_library_vertical": ("图书馆", "vertical", (256, 1024), 138, 36),
     "sign_gym_cn": ("体育馆", "horizontal", (640, 160), 120, 24),
+    "sign_innov_cn": ("大众创业 万众创新", "horizontal", (1500, 200), 128, 30),
 }
 SIGN_MATERIALS = set(SIGNS)
 
@@ -131,7 +132,15 @@ FONT_CANDIDATES = (
 SIGN_RED = (172, 34, 28, 255)
 SIGN_COLORS = {
     "sign_library_vertical": (46, 42, 36, 255),  # dark bronze per 2010 photo
+    "sign_innov_cn": (255, 255, 255, 255),  # white glyphs on the red banner
 }
+
+# Photo 11 shows the 创新创业 glass building carrying a red 「大众创业
+# 万众创新」 banner, so that one sign bakes a solid ground with white glyphs
+# instead of glyphs on transparency.  Every unlisted sign keeps the transparent
+# convention and stays byte-identical.
+BANNER_SIGNS = {"sign_innov_cn"}
+BANNER_GROUND = (172, 34, 28, 255)
 
 def _font_path(explicit: str | None = None) -> str:
     candidates = ((explicit,) if explicit else ()) + FONT_CANDIDATES
@@ -281,9 +290,13 @@ PATTERN_BUILDERS = {
 
 
 def make_sign(text: str, mode: str, size: tuple[int, int], font_size: int,
-              tracking: int, font_path: str, color: tuple[int, int, int, int]) -> bytes:
+              tracking: int, font_path: str, color: tuple[int, int, int, int],
+              background: tuple[int, int, int, int] | None = None) -> bytes:
     w, h = size
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    if background is None:
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    else:
+        img = Image.new("RGBA", (w, h), background)
     draw = ImageDraw.Draw(img)
     font = ImageFont.truetype(font_path, font_size)
     if mode == "vertical":
@@ -344,7 +357,8 @@ def bake_signs(font_path: str, out_dir: Path = SIGN_ASSETS,
     for name in sorted(names):
         text, mode, size, font_size, tracking = SIGNS[name]
         png = make_sign(text, mode, size, font_size, tracking, font_path,
-                        SIGN_COLORS.get(name, SIGN_RED))
+                        SIGN_COLORS.get(name, SIGN_RED),
+                        BANNER_GROUND if name in BANNER_SIGNS else None)
         path = out_dir / f"tex_{name}.png"
         path.write_bytes(png)
         written.append(path)
