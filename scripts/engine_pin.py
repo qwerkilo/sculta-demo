@@ -14,7 +14,7 @@ must never be cited as equivalent to this pin.
 """
 import os
 
-SCULTA_VERSION = "0.5.0"
+SCULTA_VERSION = "0.5.1"
 SCULTA_CLI = f"sculta-3d@{SCULTA_VERSION}"
 
 NPX = ["cmd", "/c", "npx"] if os.name == "nt" else ["npx"]

@@ -1,6 +1,6 @@
 # sculta demo
 
-sculta-3d 0.5.0（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与建模工程。
+sculta-3d 0.5.1（纯 Rust / WASM 无头 3D 建模引擎）在本机的演示与建模工程。
 
 ## 广东女子职业技术学院 · 番禺主校区校园沙盘
 
@@ -91,7 +91,7 @@ python scripts/rebuild.py
 python scripts/rebuild.py --check   # 在 .rebuild/ 内重建并逐字节对比，漂移时非零退出
 ```
 
-模型 eval/export/render 全部走官方 `sculta` 入口：`npx -y sculta-3d@0.5.0` 只是 `sculta-3d 0.5.0` **Rust/WASM 引擎**的 Node 启动包装（版本必须钉死：0.5.0 默认 `--strict`、拒绝摄动布尔，且改变 GLB 字节与渲染；0.5.0 的 GLB 导出还嵌入约 2.7 MB 的 `extras` 溯源元数据，`texture-glb.py` 通过 `glb_json.strip_sculta_extras` 剥离——meshopt 不压缩 GLB 的 JSON chunk，不剥离会把页面从约 6.1 MiB 推高到约 8.9 MiB）；`opencode.json` 里的 `sculta` MCP 运行独立安装的包（当前 0.4.7），GLB 字节与 0.5.0 不同，故 **MCP 与 CLI 不等价**，正式产物只走钉死的 CLI；`verify.py`/`rebuild.py` 不包含 DSL 的 JS/Python 重实现。`verify.py` 与 `rebuild.py --check` 都只读正式产物；前者把中间结果写入 `.verify/`，后者写入 `.rebuild/`（均已 gitignore）。`scripts/showcase-meta.json` 是部件数/实例数/未压缩与压缩 GLB 体积/热点数/图集数/日期的单一来源，`build-showcase.py`、`verify-page.js` 与 `verify.py` 都从它读取。
+模型 eval/export/render 全部走官方 `sculta` 入口：`npx -y sculta-3d@0.5.1` 只是 `sculta-3d 0.5.1` **Rust/WASM 引擎**的 Node 启动包装（版本必须钉死：0.5.1 默认 `--strict`、拒绝摄动布尔，且改变 GLB 字节与渲染；0.5.1 的 GLB 导出还嵌入约 2.7 MB 的 `extras` 溯源元数据，`texture-glb.py` 通过 `glb_json.strip_sculta_extras` 剥离——meshopt 不压缩 GLB 的 JSON chunk，不剥离会把页面从约 6.1 MiB 推高到约 8.9 MiB）；`opencode.json` 里的 `sculta` MCP 运行独立安装的包（当前 0.4.7），GLB 字节与 0.5.1 不同，故 **MCP 与 CLI 不等价**，正式产物只走钉死的 CLI；`verify.py`/`rebuild.py` 不包含 DSL 的 JS/Python 重实现。`verify.py` 与 `rebuild.py --check` 都只读正式产物；前者把中间结果写入 `.verify/`，后者写入 `.rebuild/`（均已 gitignore）。`scripts/showcase-meta.json` 是部件数/实例数/未压缩与压缩 GLB 体积/热点数/图集数/日期的单一来源，`build-showcase.py`、`verify-page.js` 与 `verify.py` 都从它读取。
 
 ### GLB 压缩（all-C ticket 02）
 
@@ -116,7 +116,7 @@ npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
 - 仅在标识文字/尺寸/颜色变化时重新烘焙 PNG（需要一次性 CJK 字体，不参与常规重建）：`python3 scripts/texture-glb.py --regen-signs --font <CJK字体>`（Windows 例如 `--font C:\Windows\Fonts\msyh.ttc`；`assets/signs/` 中 5 张 PNG 为受跟踪资产，由验证缝比对嵌入字节）。
 - 主场景 GLB 共嵌入 **13 张图像 / 313 个带 UV 的 primitive**；北门特写 10 张/52 primitive（3 标识）、图书馆特写 7 张/41 primitive（1 标识）、教学切片 6 张/39 primitive。所有图像均由脚本程序化生成/预烘焙，不裁切 `research/` 照片、不引入外部材质库；同版本（Windows，Pillow 12.3.0）下重建字节一致，由 `rebuild.py --check` 校验；Linux 上 Pillow 的 PNG/zlib 压缩字节不同（解码像素完全一致，5 张 WebP 图集字节一致），所以 CI 的字节漂移门禁放在 windows-latest 的 `rebuild-drift` job。
 - `scripts/glb_json.py` 统一 GLB 头/块读写（`read_glb` / `write_glb` / `read_glb_json`），`texture-glb.py`、`compress-glb.py` 与 `verify.py` 共用，无重复魔数/分块解析。
-- **静态渲染限制**：sculta 0.5.0 的 `render` 只输出几何与纯色材质，不含位图贴图；因此 7 张正式 PNG 与 5 张图集只表现几何、配色与统一调色，程序化位图贴图与中文标识仅在 GLB/WebGL（页面 3D 查看器）中可见。真实浏览器复核见下方 ticket 10 记录。
+- **静态渲染限制**：sculta 0.5.1 的 `render` 只输出几何与纯色材质，不含位图贴图；因此 7 张正式 PNG 与 5 张图集只表现几何、配色与统一调色，程序化位图贴图与中文标识仅在 GLB/WebGL（页面 3D 查看器）中可见。真实浏览器复核见下方 ticket 10 记录。
 
 ### 光影（all-C ticket 03）
 
@@ -132,8 +132,8 @@ npx -y @gltf-transform/cli@4.5.1 meshopt gzwpc.glb gzwpc.compressed.glb \
 
 静态图集：
 
-- sculta 0.5.0 的 `render` 是固定 studio，只有 `--view`/`--size`，没有光位、色温或曝光参数。因此 `scripts/grade-renders.py` 对 **7 张正式渲染**（主 ISO/顶视/四视图、北门、图书馆、教学近景/顶视）统一套用一条确定性调色（曝光 1.0、对比 1.025、暖白平衡 1.025/1.0/0.945），再由 `prepare-images.py` 裁切为 5 张 WebP。四视图 `gzwpc-quad.png` 只作为正式渲染同步调色，不进入图集。
-- 限制：sculta 0.5.0 的静态渲染无法移动光位，只统一了曝光与色温；这是渲染器的能力边界，不是有意省略。`rebuild.py` 会先重出渲染、再调色、再生成图集，`--check` 可逐字节复现 5 张图集与 quad。
+- sculta 0.5.1 的 `render` 是固定 studio，只有 `--view`/`--size`，没有光位、色温或曝光参数。因此 `scripts/grade-renders.py` 对 **7 张正式渲染**（主 ISO/顶视/四视图、北门、图书馆、教学近景/顶视）统一套用一条确定性调色（曝光 1.0、对比 1.025、暖白平衡 1.025/1.0/0.945），再由 `prepare-images.py` 裁切为 5 张 WebP。四视图 `gzwpc-quad.png` 只作为正式渲染同步调色，不进入图集。
+- 限制：sculta 0.5.1 的静态渲染无法移动光位，只统一了曝光与色温；这是渲染器的能力边界，不是有意省略。`rebuild.py` 会先重出渲染、再调色、再生成图集，`--check` 可逐字节复现 5 张图集与 quad。
 - Before/after：`docs/lighting-before-after.png` 用同一份全校 C 模型的图书馆视图对比光影前后（前：`c222840^` 固定棚拍光 + 旧图集调色；后：当前查看器光影 + 统一调色），查看器参数见上一节。
 
 图集文字使用仓库固定字体子集：`scripts/fonts/DroidSansFallbackFull-subset.ttf`（**14,596 bytes**，75 字形，Droid Sans Fallback 1.00c 子集，Apache License 2.0；来源、字形清单与重生成步骤见 `scripts/fonts/README.md`、`scripts/fonts/glyphs.txt`、`scripts/fonts/LICENSE-Apache-2.0.txt`）。`prepare-images.py` 默认优先使用该 fixture，因此 `teach.webp` 等 5 张图集在 Windows、Linux 与 CI（Pillow 12.3.0）上字节一致；`--font PATH` 或 `SHOWCASE_FONT` 仍可用于本地实验覆盖。字体只在生成图集时读取，交付的单文件页面内嵌 WebP、运行时不加载字体。

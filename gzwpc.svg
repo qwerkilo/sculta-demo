@@ -47,7 +47,7 @@
 <line x1="615" y1="825" x2="1170" y2="825" stroke="#1e293b" stroke-width="1"/>
 <line x1="900" y1="825" x2="900" y2="870" stroke="#1e293b" stroke-width="1"/>
 <text x="628" y="815" font-size="14" font-weight="700" fill="#0f172a">PART: sculta_scene</text>
-<text x="1158" y="815" text-anchor="end" font-size="12" font-weight="700" fill="#2563eb">SCULTA v0.5.0 CAD</text>
+<text x="1158" y="815" text-anchor="end" font-size="12" font-weight="700" fill="#2563eb">SCULTA v0.5.1 CAD</text>
 <text x="628" y="844" font-size="11" fill="#334155">SIZE: 300.000 x 480.000 x 32.400 m</text>
 <text x="628" y="861" font-size="11" fill="#334155">VOL:  1183079.5840 m^3  |  GENUS: 7199</text>
 <text x="912" y="844" font-size="11" fill="#334155">MESH: V=351666 F=654394</text>
