@@ -711,7 +711,9 @@ def inspect_glb(path: Path) -> dict:
     node_bounds: dict[str, tuple[list[float], list[float]]] = {}
     node_vertices: dict[str, int] = {}
     node_materials: dict[str, set[str]] = {}
-    material_names = [str(mat.get("name") or "") for mat in (doc.get("materials") or [])]
+    node_colour_factors: dict[str, list[list[float]]] = {}
+    materials = doc.get("materials") or []
+    material_names = [str(mat.get("name") or "") for mat in materials]
     global_low = [math.inf, math.inf, math.inf]
     global_high = [-math.inf, -math.inf, -math.inf]
     visited: set[int] = set()
@@ -733,6 +735,7 @@ def inspect_glb(path: Path) -> dict:
         low = [math.inf, math.inf, math.inf]
         high = [-math.inf, -math.inf, -math.inf]
         node_mats: set[str] = set()
+        node_colours: list[list[float]] = []
 
         if "mesh" in node:
             mesh_index = node["mesh"]
@@ -743,6 +746,11 @@ def inspect_glb(path: Path) -> dict:
                 material_index = primitive.get("material")
                 if isinstance(material_index, int) and 0 <= material_index < len(material_names):
                     node_mats.add(material_names[material_index])
+                    factor = (materials[material_index].get("pbrMetallicRoughness") or {}).get(
+                        "baseColorFactor"
+                    )
+                    if factor is not None and len(factor) >= 3:
+                        node_colours.append([float(v) for v in factor[:3]])
                 position_index = (primitive.get("attributes") or {}).get("POSITION")
                 if position_index is None or position_index >= len(accessors):
                     raise GlbError(f"{path.name}: mesh without a valid POSITION accessor")
@@ -762,6 +770,7 @@ def inspect_glb(path: Path) -> dict:
             node_bounds[name] = (low, high)
             node_vertices[name] = vertex_total
             node_materials[name] = node_mats
+            node_colour_factors[name] = node_colours
             global_low = [min(global_low[i], low[i]) for i in range(3)]
             global_high = [max(global_high[i], high[i]) for i in range(3)]
 
@@ -790,6 +799,7 @@ def inspect_glb(path: Path) -> dict:
         "node_bounds": node_bounds,
         "node_vertices": node_vertices,
         "node_materials": node_materials,
+        "node_colour_factors": node_colour_factors,
     }
 
 
@@ -2332,6 +2342,92 @@ def library_tower_signature(glb: dict) -> tuple[bool, str]:
     return ok, detail
 
 
+# Entry colour tower (ticket 02 / real-photo revision delta 4): the four
+# crossbars read blue/yellow/red/green bottom -> top.  The official 2026 photo 03
+# close-up is the authority; the photo 06 panoramic read low-res the other way
+# round and the close-up wins.  The kit is mirrored in gate.sculta.
+TOWER_BAR_NODES = ("tower_bar_1", "tower_bar_2", "tower_bar_3", "tower_bar_4")
+TOWER_BAR_ORDER = ("blue", "yellow", "red", "green")
+TOWER_BAR_COLOURS: dict[str, tuple[float, float, float]] = {
+    "blue": (0.29, 0.50, 0.65),
+    "yellow": (0.91, 0.70, 0.23),
+    "red": (0.72, 0.18, 0.14),
+    "green": (0.37, 0.62, 0.42),
+}
+# Half the closest pairwise distance in the kit (blue/green, 0.27), so a factor
+# further away from every reference is not a crossbar colour at all.
+TOWER_BAR_TOLERANCE = 0.12
+
+
+def _srgb_to_linear(value: float) -> float:
+    """sRGB channel -> linear, the space glTF stores baseColorFactor in.
+
+    sculta writes the scene's sRGB colours as linear factors, so a guard that
+    compared the raw GLB factors against the sRGB scene values would misread
+    every colour.
+    """
+    if value <= 0.04045:
+        return value / 12.92
+    return ((value + 0.055) / 1.055) ** 2.4
+
+
+_TOWER_BAR_COLOUR_LINEAR: dict[str, tuple[float, float, float]] = {
+    name: tuple(_srgb_to_linear(v) for v in rgb)
+    for name, rgb in TOWER_BAR_COLOURS.items()
+}
+
+
+def nearest_tower_bar_colour(factor: list[float]) -> tuple[str, float]:
+    """Closest crossbar-kit colour (linear space) and its Euclidean distance."""
+    best_name, best_dist = "", math.inf
+    for name, reference in _TOWER_BAR_COLOUR_LINEAR.items():
+        dist = math.sqrt(sum((a - b) ** 2 for a, b in zip(factor, reference)))
+        if dist < best_dist:
+            best_name, best_dist = name, dist
+    return best_name, best_dist
+
+
+def tower_bar_colour_signature(glb: dict) -> tuple[bool, str]:
+    """Ticket 02: entry tower crossbars are blue/yellow/red/green bottom -> top.
+
+    Asserts the material colour of each named crossbar node ordered by height, so
+    a reorder of the shared crossbar kit reddens here.  Colours are read per node
+    rather than by material name because sculta reuses names: ``tower_red`` also
+    colours the tower base with a brighter factor.
+    """
+    bounds = glb["node_bounds"]
+    colour_factors = glb.get("node_colour_factors", {})
+    missing = missing_parts(bounds, TOWER_BAR_NODES)
+    if missing:
+        return False, "missing: " + ", ".join(missing)
+
+    ordered = sorted(TOWER_BAR_NODES, key=lambda node: part_bottom(bounds, node))
+    heights = [part_bottom(bounds, node) for node in ordered]
+    if any(below >= above for below, above in zip(heights, heights[1:])):
+        return False, "crossbars not at distinct heights: " + ", ".join(
+            f"{h:.2f}" for h in heights
+        )
+
+    problems: list[str] = []
+    seen: list[str] = []
+    for node, expected in zip(ordered, TOWER_BAR_ORDER):
+        factors = colour_factors.get(node) or []
+        if not factors:
+            problems.append(f"{node}: no material colour")
+            continue
+        name, dist = nearest_tower_bar_colour(factors[0])
+        seen.append(f"{node}={name}")
+        if dist > TOWER_BAR_TOLERANCE:
+            problems.append(f"{node}: colour {factors[0]} is not a crossbar colour")
+        if name != expected:
+            problems.append(f"{node}: {name} where {expected} is expected")
+    if problems:
+        return False, "; ".join(problems)
+    return True, (
+        f"bottom->top {seen}; expected " + "/".join(TOWER_BAR_ORDER)
+    )
+
+
 def verify_entry_landmarks(report: Report, glb: dict) -> None:
     """Ticket 08: round-hall height/ribbon ring and library open roof tower."""
     hall_ok, hall_detail = hall_entry_signature(glb, center=(104.0, 204.0))
@@ -2341,6 +2437,12 @@ def verify_entry_landmarks(report: Report, glb: dict) -> None:
         hall_ok and tower_ok,
         f"round hall: {hall_detail}; library tower: {tower_detail}",
     )
+
+
+def verify_tower_bar_colour_order(report: Report, glb: dict) -> None:
+    """Ticket 02: entry tower crossbars read blue/yellow/red/green bottom -> top."""
+    ok, detail = tower_bar_colour_signature(glb)
+    report.add("model.tower_bar_colour_order", ok, detail)
 
 
 def verify_a_dorm(report: Report, glb: dict) -> None:
@@ -4334,6 +4436,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)
             verify_entry_landmarks(report, glb)
+            verify_tower_bar_colour_order(report, glb)
             verify_a_dorm(report, glb)
             verify_dorm_facade(report, glb)
             verify_dorm_bands(report, glb)
@@ -4484,6 +4587,7 @@ def gate_closeup_layout(glb: dict) -> tuple[bool, str]:
     hall_mid = inner_centre(hall)
     glass_mid = inner_centre(glass)
     hall_ok, hall_detail = hall_entry_signature(glb, center=(-56.0, 16.0))
+    tower_ok, tower_detail = tower_bar_colour_signature(glb)
     ring = model_xy_range(glb, "plaza_center_ring") if "plaza_center_ring" in glb["node_bounds"] else (0.0, 0.0, 0.0, 0.0)
     ring_mid = inner_centre(ring)
     ring_w, _, ring_d = (part_size(glb["node_bounds"], "plaza_center_ring")
@@ -4510,6 +4614,7 @@ def gate_closeup_layout(glb: dict) -> tuple[bool, str]:
         and glass_mid[1] < 20.0
         and hall_ok
         and ring_ok
+        and tower_ok
     )
     return ok, (
         f"gate wall x {gate[0]:.1f}..{gate[1]:.1f} y {gate_mid[1]:.1f}; "
@@ -4518,7 +4623,7 @@ def gate_closeup_layout(glb: dict) -> tuple[bool, str]:
         f"({glass_mid[0]:.1f},{glass_mid[1]:.1f}); ring "
         f"({ring_mid[0]:.1f},{ring_mid[1]:.1f}) {ring_w:.1f} m -> main "
         f"({48.0 - ring_mid[0]:.1f},{220.0 - ring_mid[1]:.1f}); "
-        f"mirrored hall: {hall_detail}"
+        f"mirrored hall: {hall_detail}; crossbars: {tower_detail}"
     )
 
 
