@@ -121,5 +121,25 @@ planner.achieve 产物落地目录 `goal-planner-*/<work-*>/products/<goal>/`；
 _Avoid_: 输出目录、产物目录
 
 **证据渲染链**:
-`docs/bake/` 下五张仅作参考/证据的渲染（jolteon 日/暮/夜 + hullyeah 校门 AO/ORM），交付页从不加载，由 `scripts/bake-evidence.py` 经 planner.achieve DAG 复现；无字节门槛，工具链漂移只记录不改门（ADR 0011）。
+`docs/bake/` 下仅作参考/证据的渲染（jolteon 日/暮/夜全景 + 三个改动主体特写 + hullyeah 校门 AO/ORM），交付页从不加载，由 `scripts/bake-evidence.py` 经 planner.achieve DAG 复现；无字节门槛，工具链漂移只记录不改门（ADR 0011、ADR 0012）。
 _Avoid_: 参考渲染、证据图
+
+**标语东翼**:
+入口综合体（zong）东端的矩形体块 `zong_east_wing`，与西侧「自尊自信/自立自强」由中央玻璃大堂连成一体；屋顶出挑承载橙字标语 `zong_slogan_banner`（「教育要面向现代化 面向世界 面向未来」）。照片读定标语属于综合体东翼、不是独立体块（ADR 0012）。
+_Avoid_: 独立标语楼、东附楼
+
+**创新创业玻璃楼**:
+`(38, 143)` 的最小玻璃体块（`glass_innov_*` 6 节点，20×14 m、高 15.7 m），正面贴「大众创业 万众创新」横幅；照片 11 只见背景幕墙与横幅，无平面依据，位置与横幅等级保持 `[?]`，装饰级、不进碰撞清单（ADR 0012）。
+_Avoid_: 创业中心、确认楼体
+
+**小提琴雕像**:
+入口广场草坪上的站立女性青铜像（`violin_statue_*` 9 节点，`(12, 156)`），与现有坐姿吹笛像 `flute_*` 是不同雕塑、分开命名；存在性 `[V]`、位置 `[I]` 近似（ADR 0012）。
+_Avoid_: 第二尊雕塑、音乐雕像
+
+**宿舍双条带**:
+宿舍每层的两条红橙带：下线 `dorm_bands_*`（z0 3.6 m）与上线 `dorm_bands_b_*`（z0 4.4 m，高出 0.18 m），仍在 `dorm_body_*` 的 z 区间内，故宿舍包围盒与碰撞盒不变。C 形 `dorm_c_band_seam_*` 保持单条缝，是声明的偏离项（ADR 0012）。
+_Avoid_: 楼层线、腰线
+
+**塔楼色序**:
+彩色塔楼横档自底向顶的颜色顺序，照片 03 近景读定为蓝/黄/红/绿（照片 06 全景低分辨率冲突，以近景为准）；`gzwpc.sculta` 与 `gate.sculta` 同步（镜像规则）。
+_Avoid_: 彩旗顺序、竖条色
