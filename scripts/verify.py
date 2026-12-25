@@ -2013,6 +2013,72 @@ def verify_landscape_detail(report: Report, glb: dict) -> None:
     )
 
 
+# The violin statue ships as a separate named component so it can be counted and
+# guard-tested independently of the seated flute player (flute_*).
+VIOLIN_STATUE_NODES = (
+    "violin_statue_base", "violin_statue_dress", "violin_statue_waist",
+    "violin_statue_shoulders", "violin_statue_head", "violin_statue_arm_l",
+    "violin_statue_violin", "violin_statue_arm_r", "violin_statue_bow",
+)
+
+
+def musician_statue_signature(glb: dict) -> tuple[bool, str]:
+    """Ticket real-photo-05: both musician statues are present and grounded.
+
+    The 2026 official photo 11 settles a standing female violinist (full-length
+    dress, violin at the cheek, bow in the right hand) as a second musician
+    statue on the entrance-plaza lawn.  The seated flute player (flute_*) already
+    exists; this guard asserts BOTH named figure families exist (musician statue
+    count == 2), that the violin figure's named parts are all present, that it is
+    grounded on its base, sized like the flute figure and placed on the front
+    lawn south-west of the entrance amphitheater (position approximate, design
+    section 02).
+    """
+    bounds = glb["node_bounds"]
+    missing = missing_parts(bounds, VIOLIN_STATUE_NODES)
+    if missing:
+        return False, "violin statue missing: " + ", ".join(missing)
+
+    flute_present = any(n.startswith("flute_") for n in bounds)
+    violin_present = any(n.startswith("violin_statue_") for n in bounds)
+    musicians = int(flute_present) + int(violin_present)
+    if musicians != 2:
+        return False, (
+            f"musician statue count={musicians} (flute={flute_present}, "
+            f"violin={violin_present}); expected 2"
+        )
+
+    base_bottom = part_bottom(bounds, "violin_statue_base")
+    figure_top = max(
+        part_top(bounds, "violin_statue_head"),
+        part_top(bounds, "violin_statue_violin"),
+    )
+    if not (0.40 <= base_bottom <= 0.75):
+        return False, f"violin base bottom {base_bottom:.2f} not grounded (0.40-0.75)"
+    if not (2.0 <= figure_top <= 3.2):
+        return False, f"violin figure top {figure_top:.2f} m outside 2.0-3.2"
+
+    vx, vy = inner_centre(model_xy_range(glb, "violin_statue_base"))
+    if not (0.0 <= vx <= 40.0 and 140.0 <= vy <= 172.0):
+        return False, f"violin statue at ({vx:.1f},{vy:.1f}) off the plaza lawn"
+
+    # The two statues must be distinct figures, not collocated.
+    fx, fy = inner_centre(model_xy_range(glb, "flute_base"))
+    if abs(vx - fx) < 2.0 and abs(vy - fy) < 2.0:
+        return False, f"violin statue at ({vx:.1f},{vy:.1f}) collocated with flute"
+
+    return True, (
+        f"musician statues=2 (flute + violin); violin at ({vx:.1f},{vy:.1f}), "
+        f"base {base_bottom:.2f}-{figure_top:.2f} m"
+    )
+
+
+def verify_musician_statue_count(report: Report, glb: dict) -> None:
+    """Ticket real-photo-05: model carries both musician statues (count == 2)."""
+    ok, detail = musician_statue_signature(glb)
+    report.add("model.musician_statue_count", ok, detail)
+
+
 def verify_plaza_radial(report: Report, glb: dict) -> None:
     """Ticket 04 (batch 3): [V] radial bands on the fan plaza (0.3 m, 6 deg).
 
@@ -4432,6 +4498,7 @@ def verify_model(report: Report, metrics: dict) -> None:
             verify_landscape(report, glb)
             verify_sign_geometry(report, glb)
             verify_landscape_detail(report, glb)
+            verify_musician_statue_count(report, glb)
             verify_plaza_radial(report, glb)
             verify_title_compass(report, glb)
             verify_a_detail(report, glb)
