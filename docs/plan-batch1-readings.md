@@ -1,6 +1,6 @@
 # 批次 1 图纸读数（ticket 02 交付物）
 
-本文记录批次 1 在官方总平面图上的读数与像素→米换算，是 `scripts/verify.py` 的 `model.plan_overlay`（`PLAN_*` 常量）与 `docs/plan-batch1-compare.png` 的证据来源。只读图纸，不改几何；几何修改见 `gzwpc.sculta` / `teach-closeup.sculta`。
+本文记录批次 1 在官方总平面图上的读数与像素→米换算，是 `scripts/verify.py` 的 `model.plan_overlay`（`PLAN_*` 常量）与 `docs/plan-batch1-compare.jpg` 的证据来源。只读图纸，不改几何；几何修改见 `gzwpc.sculta` / `teach-closeup.sculta`。
 
 - 图纸：`research/gzwpc-photos/campus-plan-official-correct.jpg`（4356×2888，右北，ADR 0005 坐标源）。
 - 读数副本：`research/gzwpc-photos/campus-plan-official-correct-north-up.jpg`（2888×4356，90° 逆时针派生，仅读图用，非独立证据）。`u = x` 东西、`v = y` 南北，0 = 北。

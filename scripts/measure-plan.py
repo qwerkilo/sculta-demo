@@ -25,35 +25,11 @@ try:
 except ImportError:  # pragma: no cover - manual tool
     sys.exit("measure-plan.py needs numpy (manual evidence tool, not CI)")
 
+# Masks and the component scan are shared with plan-compare.py so the two plan
+# evidence tools cannot drift apart (see plan_masks.py).
+from plan_masks import brick_red, components, green, pink
+
 PLAN = Path("research/gzwpc-photos/campus-plan-official-correct-north-up.jpg")
-
-
-def components(mask, min_px):
-    """4-connected components, largest first: (px, x0, x1, y0, y1)."""
-    height, width = mask.shape
-    seen = np.zeros_like(mask, dtype=bool)
-    out = []
-    ys, xs = np.nonzero(mask)
-    for y0, x0 in zip(ys.tolist(), xs.tolist()):
-        if seen[y0, x0]:
-            continue
-        stack = [(y0, x0)]
-        seen[y0, x0] = True
-        points = []
-        while stack:
-            y, x = stack.pop()
-            points.append((y, x))
-            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                ny, nx = y + dy, x + dx
-                if 0 <= ny < height and 0 <= nx < width and mask[ny, nx] and not seen[ny, nx]:
-                    seen[ny, nx] = True
-                    stack.append((ny, nx))
-        if len(points) >= min_px:
-            py = [p[0] for p in points]
-            px = [p[1] for p in points]
-            out.append((len(points), min(px), max(px), min(py), max(py)))
-    out.sort(reverse=True)
-    return out
 
 
 def main() -> int:
@@ -61,28 +37,17 @@ def main() -> int:
 
     image = Image.open(PLAN).convert("RGB")
     a = np.asarray(image).astype(np.int16)
-    r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
 
     # brick-red track band; the court block shares the hue but sits north of it
-    track = (
-        (r > 110) & (r < 210) & (g > 50) & (g < 140) & (b > 45) & (b < 135)
-        & (r - g > 40) & (r - b > 40)
-    )
-    pink = (
-        (r > 160) & (r < 250) & (g > 100) & (g < 195) & (b > 90) & (b < 180)
-        & (r - g > 28) & (r - b > 22)
-    )
-    green = (
-        (g > 105) & (g < 205) & (r > 85) & (r < 195) & (b > 65) & (b < 155)
-        & (g - r > 18) & (g - b > 18)
-    )
+    track = brick_red(a)
+    court = pink(a) | green(a)
 
     print("plan", image.size, "frame", FRAME_PX)
     oval = components(track, 5000)[0]
     print(f"track oval   px x {oval[1]}..{oval[2]} ({oval[2] - oval[1]}) "
           f"y {oval[3]}..{oval[4]} ({oval[4] - oval[3]})")
     block = [
-        c for c in components(pink | green, 800)
+        c for c in components(court, 800)
         if 2000 < c[3] and c[4] < oval[3] and 400 < c[1] and c[2] < 1600
     ]
     x0 = min(c[1] for c in block)
