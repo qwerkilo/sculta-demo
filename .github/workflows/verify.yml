@@ -34,6 +34,10 @@ jobs:
           python3 scripts/check-tickets.py --base origin/main
       - name: Browser evidence paths
         run: python3 scripts/check-evidence-paths.py
+      - name: Source path portability (test files must be CI-portable)
+        run: |
+          git fetch --no-tags origin main
+          python3 scripts/check-source-paths.py --base origin/main
       - name: Acceptance counts (docs/current-state.md is the only source)
         run: python3 scripts/check-counts.py
       - name: Viewer build deps (pinned package-lock.json)
