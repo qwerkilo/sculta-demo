@@ -133,7 +133,7 @@ MAIN_TEXTURE_CONTRACT = {
     "textures": 15,
     "tile_textures": 8,
     "sign_textures": 7,
-    "uv_primitives": 318,
+    "uv_primitives": 320,
 }
 CLOSEUP_TEXTURE_CONTRACT = {
     "gate": {"textures": 10, "sign_textures": 3, "uv_primitives": 52},
@@ -250,13 +250,15 @@ MAIN_REQUIRED_PARTS = [
     "canteen_roof_ac",
     # east gate + walls + drive (ticket 04)
     "east_drive", "east_wall_n", "east_wall_s",
-    # sports (ticket 05): gym wave eave/truss/glass/red base, pool lanes,
-    # six track lanes + goals + stand canopy, third court + lines + fitness
-    # equipment, and the long low clinic.
-    "gym", "gym_base", "gym_roof", "gym_roof_east", "gym_glass", "gym_ribs",
+    # sports (ticket 05): gym vault roof, eave truss, glass curtain walls,
+    # red NW corner volume, pool lanes, six track lanes + goals + stand canopy,
+    # third court + lines + fitness equipment, and the long low clinic.
+    "gym", "gym_base", "gym_roof", "gym_glass", "gym_ribs",
+    "gym_glass_w", "gym_ribs_w",
     "gym_fascia_n", "gym_fascia_s", "gym_eave_truss", "gym_truss_top",
     "gym_truss_top_east",
-    "gym_green_band", "gym_steps", "gym_door",
+    "gym_red_volume", "gym_red_win", "gym_red_louver",
+    "gym_steps", "gym_door",
     "pool_deck", "pool_water", "pool_lanes", "pool_start_block", "pool_end_strip",
     "pool_c_gutter", "pool_c_touch_pad", "pool_c_start_rail", "pool_c_ladder",
     "pool_c_lane_tile",
@@ -297,10 +299,10 @@ MAIN_REQUIRED_PARTS = [
     "canteen_wing_parapet", "canteen_roof_hood",
     "canteen_wing_roof_ac",
     "gym_mullion_diag_l", "gym_mullion_diag_r", "gym_transom",
-    "gym_louver_band", "gym_louver_slats", "gym_eave_frame_n",
-    "gym_eave_frame_s", "gym_roof_ribs", "gym_corner_glass", "gym_corner_band",
-    # ticket 07: red-brown end-wall panels + white horizontal facade bands
-    "gym_end_panel_n", "gym_end_panel_s",
+    "gym_eave_frame_n", "gym_eave_frame_s", "gym_roof_ribs",
+    "gym_corner_glass", "gym_corner_band",
+    # ticket 07: brick-red end-wall panel + white horizontal facade bands
+    "gym_end_panel_s",
     "gym_white_band_low", "gym_white_band_high", "gym_sign",
     "art_glass_strip_e", "art_glass_strip_s", "art_slot_window",
     "art_parapet", "art_coping", "art_roof_ac", "art_tower_glass", "art_tower_band",
@@ -1362,12 +1364,18 @@ def admin_building_signature(glb: dict) -> tuple[bool, str]:
 
     The 2026-12-16 cleanup removed the admin building (ADR 0007); the plan
     correction P0-10 places it south/south-west of teach_3 with a ~80x20 m
-    long axis E-W.  Main scene only -- the teaching close-up copies the
-    cluster but not this block, so it is deliberately not part of
+    long axis E-W.  The 2026-12-28 photo revision (行政楼正面) raised the
+    block from 3.5 to ~5 storeys (body ~18 m) and added the central white
+    horizontal louver grille on the north face plus the south glass entrance,
+    canopy and broad stone steps.  Main scene only -- the teaching close-up
+    copies the cluster but not this block, so it is deliberately not part of
     ``teaching_cluster_layout``.
     """
     bounds = glb["node_bounds"]
-    missing = missing_parts(bounds, ("admin_body", "admin_cornice", "admin_roof"))
+    missing = missing_parts(bounds, (
+        "admin_body", "admin_cornice", "admin_roof",
+        "admin_louver", "admin_canopy", "admin_steps",
+    ))
     if missing:
         return False, "missing: " + ", ".join(missing)
     rect = model_xy_range(glb, "admin_body")
@@ -1380,11 +1388,18 @@ def admin_building_signature(glb: dict) -> tuple[bool, str]:
         and 14.0 <= nd <= 18.0
         and mid[1] < t3[1] - 20.0
         and mid[0] < t3[0] + 10.0
-        and 13.5 <= part_top(bounds, "admin_body") <= 15.5
-        and 13.0 <= part_top(bounds, "admin_roof") <= 16.0
+        and 17.0 <= part_top(bounds, "admin_body") <= 18.5
+        and 17.8 <= part_top(bounds, "admin_roof") <= 19.4
+        and 11.6 <= part_bottom(bounds, "admin_louver") <= 12.1
+        and 13.1 <= part_top(bounds, "admin_louver") <= 13.8
+        and 0.1 <= part_bottom(bounds, "admin_steps") <= 0.5
+        and 5.5 <= part_top(bounds, "admin_canopy") <= 6.3
     )
     return ok, (
         f"admin ({mid[0]:.1f},{mid[1]:.1f}) {lw:.0f}x{nd:.0f} m E-W, "
+        f"~5 storeys (top {part_top(bounds, 'admin_body'):.1f} m), louver grille "
+        f"z {part_bottom(bounds, 'admin_louver'):.1f}-"
+        f"{part_top(bounds, 'admin_louver'):.1f}, "
         f"{t3[1] - mid[1]:.1f} m south of teach_3"
     )
 
@@ -2960,13 +2975,13 @@ def verify_a_canteen(report: Report, glb: dict) -> None:
 
 
 def verify_a_gym(report: Report, glb: dict) -> None:
-    """Ticket 02: gym truss, glass, louver and eave detail."""
+    """Ticket 02: gym truss, glass, red corner volume and eave detail."""
     bounds = glb["node_bounds"]
 
     # --- gymnasium ---------------------------------------------------------
     gym_required = (
         "gym_mullion_diag_l", "gym_mullion_diag_r", "gym_transom",
-        "gym_louver_band", "gym_louver_slats", "gym_eave_frame_n",
+        "gym_red_volume", "gym_red_louver", "gym_eave_frame_n",
         "gym_eave_frame_s", "gym_roof_ribs", "gym_corner_glass", "gym_corner_band",
     )
     missing = missing_parts(bounds, gym_required)
@@ -2979,9 +2994,11 @@ def verify_a_gym(report: Report, glb: dict) -> None:
             54.8 <= mass_w <= 55.2 and 69.8 <= mass_d <= 70.2 and 15.8 <= mass_h <= 16.2
             and 1.8 <= part_bottom(bounds, "gym_mullion_diag_l") <= 2.2
             and part_top(bounds, "gym_mullion_diag_l") <= 14.3
-            and 13.9 <= part_bottom(bounds, "gym_louver_band") <= 14.1
-            and 16.3 <= part_top(bounds, "gym_louver_band") <= 16.7
-            and 17.7 <= part_top(bounds, "gym_roof_ribs") <= 18.3
+            and 17.2 <= part_bottom(bounds, "gym_red_louver") <= 17.6
+            and 18.6 <= part_top(bounds, "gym_red_louver") <= 19.0
+            and 0.6 <= part_bottom(bounds, "gym_red_volume") <= 1.0
+            and 18.2 <= part_top(bounds, "gym_red_volume") <= 19.0
+            and 20.0 <= part_top(bounds, "gym_roof_ribs") <= 20.9
             and 1.8 <= part_bottom(bounds, "gym_corner_glass") <= 2.2
             and 13.8 <= part_top(bounds, "gym_corner_glass") <= 14.3
             and 20.2 <= part_top(bounds, "gym_eave_frame_n") <= 21.0
@@ -2990,36 +3007,43 @@ def verify_a_gym(report: Report, glb: dict) -> None:
             "model.a_gym",
             geom_ok,
             f"massing {mass_w:.0f}x{mass_d:.0f}x{mass_h:.0f} m (unchanged); "
-            f"diag mullions + {part_size(bounds, 'gym_transom')[0]:.0f} m transoms; louver band "
-            f"z {part_bottom(bounds, 'gym_louver_band'):.1f}-{part_top(bounds, 'gym_louver_band'):.1f}; "
-            f"outriggers to {part_top(bounds, 'gym_eave_frame_n'):.1f}; roof ribs top {part_top(bounds, 'gym_roof_ribs'):.1f}",
+            f"diag mullions + {part_size(bounds, 'gym_transom')[0]:.0f} m transoms; "
+            f"red volume z {part_bottom(bounds, 'gym_red_volume'):.1f}-"
+            f"{part_top(bounds, 'gym_red_volume'):.1f}, top louver "
+            f"z {part_bottom(bounds, 'gym_red_louver'):.1f}-"
+            f"{part_top(bounds, 'gym_red_louver'):.1f}; "
+            f"outriggers to {part_top(bounds, 'gym_eave_frame_n'):.1f}; "
+            f"roof ribs top {part_top(bounds, 'gym_roof_ribs'):.1f}",
         )
 
 
 def verify_gym_refinement(report: Report, glb: dict) -> None:
-    """Ticket 07 + review fix: thin roof/fascia, dense trusses, original span.
+    """Ticket 07 + photo revision: vault roof, dense trusses, red NW volume.
 
-    Git history (b7df37f^) proves the original gym body was 55 E-W x 70 N-S m
-    and the original roof slab 66 E-W x 80 N-S m; ticket 07 thinned the roof
-    but trimmed its N-S length to 75 m.  This guard restores the 80 m N-S roof
-    span at the original centre with the existing split NE corner, keeps the
-    body at 55 x 70 m, and checks refined parts against obstacles by 3D node
-    volume so the 2 m pool-deck overhang at z 17.6 m is not misreported as a
-    solid overlap.
+    Git history (b7df37f^) proves the original gym body was 55 E-W x 70 N-S m.
+    The 2026-12-28 photo revision (three 体育馆 reference photos) replaced the
+    flat wave roof with a single-curvature N-S asymmetric vault sheet 66 E-W x
+    80 N-S m (south low ~14 m, north high ~20.5 m, ~6.7 m rise), added the red
+    terracotta corner volume at the NW corner with a top horizontal louver
+    band, added the west glass curtain wall + white ribs (the west facade had
+    no wall above its 1.4 m red base), and removed the fabricated green/louver
+    facade stripes.  Refined parts are checked against obstacles by 3D node
+    volume so the pool-deck overhang is not misreported as a solid overlap.
     """
     bounds = glb["node_bounds"]
     verts = glb.get("node_vertices", {})
     mats = glb.get("node_materials", {})
     parts = (
-        "gym", "gym_sign", "gym_roof", "gym_roof_east",
+        "gym", "gym_sign", "gym_roof",
         "gym_fascia_n", "gym_fascia_s",
         "gym_truss_top", "gym_truss_top_east", "gym_truss", "gym_eave_truss",
         "gym_eave_frame_n", "gym_eave_frame_s", "gym_roof_ribs",
         "gym_mullion_diag_l", "gym_mullion_diag_r",
-        "gym_louver_band", "gym_louver_slats",
+        "gym_red_volume", "gym_red_louver",
         "gym_white_band_low", "gym_white_band_high",
+        "gym_glass_w", "gym_ribs_w",
         "gym_corner_glass", "gym_corner_band",
-        "gym_end_panel_n", "gym_end_panel_s",
+        "gym_end_panel_s",
     )
     missing = missing_parts(bounds, parts)
     if missing:
@@ -3036,30 +3060,26 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         and 15.8 <= part_size(bounds, "gym")[1] <= 16.2
     )
 
-    # Thin roof slabs: main 55.5 E-W x 80 N-S + 10.5 E-W x 78 N-S east strip
-    # (combined 66 x 80 m at the original centre; the 10.5 x 2 m NE overhang
-    # corner is absent).  The wave fascia stays thin: east 78 m, west 80 m.
+    # Single vault sheet 66 E-W x 80 N-S m (z extent is the ~6.7 m arch rise,
+    # not a slab thickness).  The fascia follows the vault as a 6.6 m tall band
+    # on the east/west edges; the old split east strip is gone.
     roof_size = part_size(bounds, "gym_roof")
-    east_roof_size = part_size(bounds, "gym_roof_east")
-    roof_union = _union_rect(glb, ["gym_roof", "gym_roof_east"]) or (0.0, 0.0, 0.0, 0.0)
-    roof_span_ew = roof_union[1] - roof_union[0]
-    roof_span_ns = roof_union[3] - roof_union[2]
+    roof_rect = model_xy_range(glb, "gym_roof")
+    roof_span_ew = roof_rect[1] - roof_rect[0]
+    roof_span_ns = roof_rect[3] - roof_rect[2]
     fascia_n = part_size(bounds, "gym_fascia_n")
     fascia_s = part_size(bounds, "gym_fascia_s")
     roof_ok = (
-        0.20 <= roof_size[1] <= 0.50
-        and 0.20 <= east_roof_size[1] <= 0.50
-        and 17.7 <= part_top(bounds, "gym_roof") <= 18.3
-        and 17.7 <= part_top(bounds, "gym_roof_east") <= 18.3
+        abs(roof_size[0] - 66.0) <= 0.1
         and abs(roof_size[2] - 80.0) <= 0.1
-        and abs(east_roof_size[2] - 78.0) <= 0.1
+        and 6.0 <= roof_size[1] <= 7.2
+        and 19.9 <= part_top(bounds, "gym_roof") <= 21.1
         and abs(roof_span_ew - 66.0) <= 0.1
         and abs(roof_span_ns - 80.0) <= 0.1
         and "roof" in mats.get("gym_roof", set())
-        and "roof" in mats.get("gym_roof_east", set())
         and fascia_n[0] <= 0.60 and fascia_s[0] <= 0.60
-        and 1.50 <= fascia_n[1] <= 2.20 and 1.50 <= fascia_s[1] <= 2.20
-        and 77.9 <= fascia_n[2] <= 80.1 and 79.5 <= fascia_s[2] <= 80.1
+        and 5.8 <= fascia_n[1] <= 7.2 and 5.8 <= fascia_s[1] <= 7.2
+        and 77.9 <= fascia_n[2] <= 80.1 and 77.9 <= fascia_s[2] <= 80.1
         and verts.get("gym_fascia_n", 0) >= 5 * 24
         and verts.get("gym_fascia_s", 0) >= 5 * 24
         and "white" in mats.get("gym_fascia_n", set())
@@ -3078,7 +3098,7 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
     eave_diag_count = round(verts.get("gym_eave_truss", 0) / 24.0)
     truss_ok = (
         12 <= truss_n <= 14 and 4.0 <= truss_pitch <= 6.0
-        and part_size(bounds, "gym_truss")[1] <= 0.32
+        and 5.4 <= part_size(bounds, "gym_truss")[1] <= 6.8
         and "white" in mats.get("gym_truss", set())
         and 12 <= frame_n_count <= 14 and 12 <= frame_s_count <= 14
         and 4.0 <= frame_n_pitch <= 6.0 and 4.0 <= frame_s_pitch <= 6.0
@@ -3086,51 +3106,51 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         and 20.2 <= part_top(bounds, "gym_eave_frame_s") <= 21.0
         and eave_diag_count >= 30
         and "white" in mats.get("gym_eave_truss", set())
-        and 1.50 <= part_size(bounds, "gym_truss_top")[1] <= 2.10
-        and 1.50 <= part_size(bounds, "gym_truss_top_east")[1] <= 2.10
+        and 5.8 <= part_size(bounds, "gym_truss_top")[1] <= 7.2
+        and 5.8 <= part_size(bounds, "gym_truss_top_east")[1] <= 7.2
         and abs(part_size(bounds, "gym_truss_top")[2] - 80.0) <= 0.1
-        and abs(part_size(bounds, "gym_truss_top_east")[2] - 78.0) <= 0.1
-        and 20.5 <= part_top(bounds, "gym_truss_top") <= 21.1
-        and 20.5 <= part_top(bounds, "gym_truss_top_east") <= 21.1
+        and abs(part_size(bounds, "gym_truss_top_east")[2] - 80.0) <= 0.1
+        and 20.3 <= part_top(bounds, "gym_truss_top") <= 21.1
+        and 20.3 <= part_top(bounds, "gym_truss_top_east") <= 21.1
         and "white" in mats.get("gym_truss_top", set())
         and "white" in mats.get("gym_truss_top_east", set())
     )
 
     diag_l_count = round(verts.get("gym_mullion_diag_l", 0) / 24.0)
     diag_r_count = round(verts.get("gym_mullion_diag_r", 0) / 24.0)
-    slat_count = round(verts.get("gym_louver_slats", 0) / 24.0)
-    louver_bottom = part_bottom(bounds, "gym_louver_band")
-    louver_top = part_top(bounds, "gym_louver_band")
     louver_ok = (
         diag_l_count >= 9 and diag_r_count >= 9
         and "white" in mats.get("gym_mullion_diag_l", set())
         and "white" in mats.get("gym_mullion_diag_r", set())
-        and "louver" in mats.get("gym_louver_band", set())
-        and part_size(bounds, "gym_louver_band")[2] >= 58.0
-        and slat_count >= 7 and "white" in mats.get("gym_louver_slats", set())
+        and "louver" in mats.get("gym_red_louver", set())
+        and part_size(bounds, "gym_red_louver")[0] >= 24.0
+        and "gym_glass" in mats.get("gym_glass_w", set())
+        and part_size(bounds, "gym_glass_w")[2] >= 58.0
         and part_size(bounds, "gym_white_band_low")[2] >= 58.0
         and part_size(bounds, "gym_white_band_high")[2] >= 58.0
         and "white" in mats.get("gym_white_band_low", set())
         and "white" in mats.get("gym_white_band_high", set())
         and 13.4 <= part_bottom(bounds, "gym_white_band_low") <= 13.9
-        and part_top(bounds, "gym_white_band_low") <= louver_bottom + 0.05
-        and louver_top - 0.15 <= part_bottom(bounds, "gym_white_band_high") <= 16.7
+        and part_top(bounds, "gym_white_band_low") <= 14.0
+        and 16.3 <= part_bottom(bounds, "gym_white_band_high") <= 16.7
         and part_top(bounds, "gym_white_band_high") <= 17.0
     )
 
-    n_rect = model_xy_range(glb, "gym_end_panel_n")
+    n_rect = model_xy_range(glb, "gym_red_volume")
     s_rect = model_xy_range(glb, "gym_end_panel_s")
     end_ok = (
-        "brick_red" in mats.get("gym_end_panel_n", set())
+        "brick_red" in mats.get("gym_red_volume", set())
         and "brick_red" in mats.get("gym_end_panel_s", set())
-        and part_size(bounds, "gym_end_panel_n")[1] >= 4.0
+        and part_size(bounds, "gym_red_volume")[1] >= 16.0
         and part_size(bounds, "gym_end_panel_s")[1] >= 4.0
-        and (n_rect[1] - n_rect[0]) >= 20.0
+        and (n_rect[1] - n_rect[0]) >= 24.0
         and (s_rect[1] - s_rect[0]) >= 20.0
-        and (n_rect[3] - n_rect[2]) <= 0.60
+        and (n_rect[3] - n_rect[2]) <= 3.0
         and (s_rect[3] - s_rect[2]) <= 0.60
         and n_rect[3] > gym_rect[3] and s_rect[2] < gym_rect[2]
-        and n_rect[0] >= gym_rect[0] - 0.2 and n_rect[1] <= gym_rect[1] + 0.2
+        # The NW corner volume stands slightly proud of the west facade
+        # (~0.5 m), so the west inset allows 1 m rather than a flush face.
+        and n_rect[0] >= gym_rect[0] - 1.0 and n_rect[1] <= gym_rect[1] + 0.2
         and s_rect[0] >= gym_rect[0] - 0.2 and s_rect[1] <= gym_rect[1] + 0.2
     )
 
@@ -3160,14 +3180,15 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
         if name in bounds:
             obstacles[name] = model_xy_range(glb, name)
     refined = (
-        "gym_roof", "gym_roof_east", "gym_fascia_n", "gym_fascia_s",
+        "gym_roof", "gym_fascia_n", "gym_fascia_s",
         "gym_truss_top", "gym_truss_top_east", "gym_truss", "gym_eave_truss",
         "gym_eave_frame_n", "gym_eave_frame_s", "gym_roof_ribs",
         "gym_mullion_diag_l", "gym_mullion_diag_r",
-        "gym_louver_band", "gym_louver_slats",
+        "gym_red_volume", "gym_red_louver",
         "gym_white_band_low", "gym_white_band_high",
+        "gym_glass_w", "gym_ribs_w",
         "gym_corner_glass", "gym_corner_band",
-        "gym_end_panel_n", "gym_end_panel_s",
+        "gym_end_panel_s",
     )
     hits = []
     for part in refined:
@@ -3186,17 +3207,17 @@ def verify_gym_refinement(report: Report, glb: dict) -> None:
     )
     detail = (
         f"body {gym_w:.0f}x{gym_d:.0f} m at ({gym_cx:.1f},{gym_cy:.1f}); "
-        f"roof {roof_span_ew:.1f}x{roof_span_ns:.1f} m "
-        f"(main {roof_size[0]:.1f} E-W + east {east_roof_size[0]:.1f} E-W, "
-        f"{roof_size[1]:.2f} m thick, NE notch); "
-        f"fascia E{ fascia_n[2]:.1f}/W{fascia_s[2]:.1f} m, {fascia_n[0]:.2f} m deep; "
+        f"vault roof {roof_span_ew:.1f}x{roof_span_ns:.1f} m, "
+        f"{roof_size[1]:.2f} m rise (N-S asymmetric shed); "
+        f"fascia E{fascia_n[2]:.1f}/W{fascia_s[2]:.1f} m, {fascia_n[0]:.2f} m deep; "
         f"{truss_n} trusses @ {truss_pitch:.1f} m, eave frames "
         f"{frame_n_count}/{frame_s_count} @ {frame_n_pitch:.1f} m, "
         f"{eave_diag_count} eave diagonals; diag mullions "
-        f"{diag_l_count}+{diag_r_count}, slats {slat_count}; "
+        f"{diag_l_count}+{diag_r_count}; "
+        f"red NW volume {n_rect[1] - n_rect[0]:.0f} m, west glass wall "
+        f"{part_size(bounds, 'gym_glass_w')[2]:.0f} m; "
         f"corner bay projects E+{corner_rect[1] - gym_rect[1]:.1f} "
-        f"S{gym_rect[2] - corner_rect[2]:.1f} m; brick-red end panels "
-        f"{n_rect[1] - n_rect[0]:.0f}/{s_rect[1] - s_rect[0]:.0f} m; "
+        f"S{gym_rect[2] - corner_rect[2]:.1f} m; "
         f"no 3D volume overlap with pool/roads={clear_ok}"
         + (f" hits: {', '.join(hits[:4])}" if hits else "")
     )

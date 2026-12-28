@@ -513,7 +513,7 @@ class AdminBuildingTest(unittest.TestCase):
     committed scene.
     """
 
-    def _glb(self, width=77.0, height=14.5, roof_top=15.5,
+    def _glb(self, width=77.0, height=18.0, roof_top=18.8,
              mid_x=-30.0, mid_y=-10.0, depth=16.0):
         x0, x1 = mid_x - width / 2, mid_x + width / 2
         # box() = (x, height, -model_y): model y south of teach_3 is negative.
@@ -524,6 +524,14 @@ class AdminBuildingTest(unittest.TestCase):
             "admin_body": box(x0, 0.0, i2_0, x1, height, i2_1),
             "admin_cornice": box(x0, 0.0, i2_0, x1, height + 0.4, i2_1),
             "admin_roof": box(x0, 0.0, i2_0, x1, roof_top, i2_1),
+            # Photo revision: central white louver grille on the north face.
+            "admin_louver": box(mid_x - 10.0, 11.85, i2_0 + 0.2,
+                                mid_x + 10.0, 13.45, i2_1 - 0.2),
+            # South glass entrance canopy + broad stone steps.
+            "admin_canopy": box(mid_x - 8.0, 4.1, i2_1 - 0.2,
+                                mid_x + 8.0, 5.9, i2_1 + 0.6),
+            "admin_steps": box(mid_x - 12.0, 0.2, i2_1 - 0.6,
+                               mid_x + 12.0, 0.9, i2_1 + 0.2),
         }
         return {"names": list(bounds), "node_bounds": bounds}
 
