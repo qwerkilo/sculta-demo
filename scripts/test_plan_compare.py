@@ -15,9 +15,9 @@ from pathlib import Path
 import numpy as np
 
 _HERE = Path(__file__).resolve().parent
-ROOT = _HERE.parent
 sys.path.insert(0, str(_HERE))
 from plan_masks import brick_red, components
+from plan_readings import PLAN_NORTH_UP
 
 SPEC = importlib.util.spec_from_file_location("plan_compare", _HERE / "plan-compare.py")
 PC = importlib.util.module_from_spec(SPEC)
@@ -91,7 +91,7 @@ class OvalAnchorTest(unittest.TestCase):
         """The real sheet's oval vs the real model track complex: the registration
         must come out near-isotropic (within the plan's schematic reading error)."""
         from PIL import Image
-        plan = ROOT / "research/gzwpc-photos/campus-plan-official-correct-north-up.jpg"
+        plan = PLAN_NORTH_UP
         a = np.asarray(Image.open(plan).convert("RGB")).astype(np.int16)
         c = PC.calibrate(a, (-114.35, -39.0, -210.0, -63.0))
         self.assertAlmostEqual(c.sx, 9.6749, delta=0.05)

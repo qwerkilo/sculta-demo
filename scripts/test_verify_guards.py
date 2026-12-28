@@ -454,5 +454,54 @@ class GlassInnovationTest(unittest.TestCase):
 
 
 
+class DormBandCountTest(unittest.TestCase):
+    """Real-photo ticket 06: two red-orange bands per floor on each dorm body.
+
+    The other four real-photo guards each carry a red/green class; this one was
+    the exception, proven end-to-end only.  The in-memory GLB proves the same
+    transitions -- delete a family, collapse the pair gap, push a band past the
+    body top -- without touching the committed scene.
+    """
+
+    def _glb(self):
+        bounds, verts = {}, {}
+        for i in range(8):
+            bounds[f"dorm_body_{i}"] = box(0, 0.5, -50, 40, 23.5, -10)
+            # band height = 5*pitch + band_h = 18.62 m spanning the 6 slabs
+            bounds[f"dorm_bands_{i}"] = box(0, 3.6, -50, 40, 3.6 + 18.62, -10)
+            # upper band +0.80 m = band_h 0.62 + 0.18 m clear gap
+            bounds[f"dorm_bands_b_{i}"] = box(0, 4.40, -50, 40, 4.40 + 18.62, -10)
+            verts[f"dorm_body_{i}"] = 24          # one sculta box
+            verts[f"dorm_bands_{i}"] = 6 * 24     # 6 slabs
+            verts[f"dorm_bands_b_{i}"] = 6 * 24
+        return {"names": list(bounds), "node_bounds": bounds, "node_vertices": verts}
+
+    def test_both_band_families_pass(self):
+        ok, detail = V.dorm_band_signature(self._glb())
+        self.assertTrue(ok, detail)
+        self.assertIn("8 bodies x 2 red-orange bands", detail)
+
+    def test_deleted_upper_band_reddens(self):
+        glb = self._glb()
+        del glb["node_bounds"]["dorm_bands_b_0"]
+        ok, detail = V.dorm_band_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("missing", detail)
+
+    def test_pair_gap_collapse_reddens(self):
+        glb = self._glb()
+        glb["node_bounds"]["dorm_bands_b_0"] = box(0, 3.6, -50, 40, 3.6 + 18.62, -10)
+        ok, detail = V.dorm_band_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("pair gap", detail)
+
+    def test_band_outside_body_z_reddens(self):
+        glb = self._glb()
+        glb["node_bounds"]["dorm_bands_b_0"] = box(0, 24.0, -50, 40, 24.0 + 18.62, -10)
+        ok, detail = V.dorm_band_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("outside body z-range", detail)
+
+
 if __name__ == "__main__":
     unittest.main()

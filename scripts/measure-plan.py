@@ -18,10 +18,9 @@ part of the acceptance run.
 
     python scripts/measure-plan.py
 """
-from pathlib import Path
 import sys
 
-from plan_readings import FRAME_PX
+from plan_readings import FRAME_PX, PLAN_NORTH_UP
 
 try:
     import numpy as np
@@ -32,7 +31,7 @@ except ImportError:  # pragma: no cover - manual tool
 # evidence tools cannot drift apart (see plan_masks.py).
 from plan_masks import brick_red, components, green, pink
 
-PLAN = Path("research/gzwpc-photos/campus-plan-official-correct-north-up.jpg")
+PLAN = PLAN_NORTH_UP
 
 
 def main() -> int:

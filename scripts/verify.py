@@ -39,8 +39,8 @@ from types import SimpleNamespace
 
 from glb_json import GlbFormatError, read_glb, read_glb_json
 from engine_pin import SCULTA, SCULTA_VERSION
-from plan_readings import (COURTS_PX, FRAME_PX, PLAN_COMPARE_OUT_WIDTH, TRACK_PX,
-                           TRACK_TO_WALL_PX, WALLS)
+from plan_readings import (COURTS_PX, FRAME_PX, PLAN_NORTH_UP, TRACK_PX,
+                           TRACK_TO_WALL_PX, WALLS, plan_compare_out_size)
 from acceptance_contracts import (
     SHOWCASE_CONTRACT,
     WALK_CONTRACT,
@@ -72,7 +72,6 @@ COMPRESSED_GLB = ROOT / "gzwpc.compressed.glb"
 WALK_GLB = ROOT / "gzwpc-walk.compressed.glb"
 BAKE_DIR = ROOT / "assets" / "bake"
 BAKE_MANIFEST = BAKE_DIR / "bake-manifest.json"
-PLAN_NORTH_UP = ROOT / "research/gzwpc-photos/campus-plan-official-correct-north-up.jpg"
 PLAN_COMPARE_OUT = ROOT / "docs" / "plan-batch1-compare.jpg"
 VIEWER_SOURCE = ROOT / "scripts" / "campus-viewer.js"
 VIEWER_BUNDLE = ROOT / "assets" / "campus-viewer.bundle.js"
@@ -2823,7 +2822,7 @@ def verify_dorm_facade(report: Report, glb: dict) -> None:
     )
 
 
-def verify_dorm_bands(report: Report, glb: dict) -> None:
+def dorm_band_signature(glb: dict) -> tuple[bool, str]:
     """Ticket real-photo-06: two red-orange bands per floor on each dorm body.
 
     The 2026 official photo 01 shows the dorm facade carrying a paired red-orange
@@ -2841,8 +2840,7 @@ def verify_dorm_bands(report: Report, glb: dict) -> None:
     required = [f"{fam}_{i}" for i in range(8) for fam in ("dorm_bands", "dorm_bands_b")]
     missing = missing_parts(bounds, required)
     if missing:
-        report.add("model.dorm_band_count", False, "missing: " + ", ".join(missing[:10]))
-        return
+        return False, "missing: " + ", ".join(missing[:10])
 
     problems: list[str] = []
     box_verts = verts.get("dorm_body_0", 0)  # one sculta box = 24 vertices
@@ -2871,13 +2869,18 @@ def verify_dorm_bands(report: Report, glb: dict) -> None:
         body_low, body_high = bounds[f"dorm_body_{i}"]
         if not (body_low[1] <= a_low[1] and b_high[1] <= body_high[1]):
             problems.append(f"body{i} bands outside body z-range")
-    report.add(
-        "model.dorm_band_count",
-        not problems,
+    detail = (
         "8 bodies x 2 red-orange bands x 6 floors "
         f"(upper band +0.18 m, both inside body z-range)"
-        + ("; " + "; ".join(problems[:4]) if problems else ""),
+        + ("; " + "; ".join(problems[:4]) if problems else "")
     )
+    return not problems, detail
+
+
+def verify_dorm_bands(report: Report, glb: dict) -> None:
+    """Real-photo ticket 06: two red-orange bands per floor on each dorm body."""
+    ok, detail = dorm_band_signature(glb)
+    report.add("model.dorm_band_count", ok, detail)
 
 
 def verify_a_canteen(report: Report, glb: dict) -> None:
@@ -7209,7 +7212,7 @@ def verify_plan_compare_artifact(report: Report) -> None:
     except OSError as exc:
         report.add("docs.plan-compare-artifact", False, f"{rel} unreadable: {exc}")
         return
-    expected = (PLAN_COMPARE_OUT_WIDTH, int(PLAN_COMPARE_OUT_WIDTH * sheet_h / sheet_w))
+    expected = plan_compare_out_size(sheet_w, sheet_h)
     report.add(
         "docs.plan-compare-artifact",
         size == expected,

@@ -40,10 +40,9 @@ except ImportError:  # pragma: no cover - manual tool
     sys.exit("plan-compare.py needs numpy (manual evidence tool, not CI)")
 
 ROOT = _HERE.parent
-PLAN_NORTH_UP = ROOT / "research/gzwpc-photos/campus-plan-official-correct-north-up.jpg"
 DEFAULT_BASE = "c12a376"  # batch-1 base commit on integration/research-plan-webgpu
 
-from plan_readings import PLAN_COMPARE_OUT_WIDTH
+from plan_readings import PLAN_NORTH_UP, plan_compare_out_size
 
 
 @dataclass(frozen=True)
@@ -184,8 +183,7 @@ def main() -> int:
                    outline=(0, 160, 0, 255), width=6)
 
     out = ROOT / "docs/plan-batch1-compare.jpg"
-    w = PLAN_COMPARE_OUT_WIDTH
-    h = int(w * img.size[1] / img.size[0])
+    w, h = plan_compare_out_size(img.size[0], img.size[1])
     small = img.resize((w, h), Image.LANCZOS).convert("RGB")
     d = ImageDraw.Draw(small, "RGBA")
     # caption goes on the downscaled canvas so the default font stays legible

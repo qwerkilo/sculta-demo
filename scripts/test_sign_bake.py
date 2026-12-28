@@ -11,6 +11,7 @@ reddens here first.
 import hashlib
 import importlib.util
 import shutil
+import sys
 import unittest
 from pathlib import Path
 
@@ -105,10 +106,31 @@ class IsolatedBakeTest(unittest.TestCase):
             shutil.rmtree(tmp)
 
     def test_cli_only_flag_plumbed(self):
-        """The CLI exposes --only and forwards it to bake_signs."""
-        src = (SCRIPTS / "texture-glb.py").read_text(encoding="utf-8")
-        self.assertIn('"--only"', src)
-        self.assertIn("only=only", src)
+        """The CLI parses --only and forwards it to bake_signs as only=.
+
+        Drives main() with bake_signs stubbed so no committed sign PNG is
+        written: parse_args -> set(only) -> forward is the whole contract.
+        """
+        captured = {}
+
+        def fake_bake_signs(font_path, out_dir, only=None):
+            captured["font"] = font_path
+            captured["out_dir"] = out_dir
+            captured["only"] = only
+            return []
+
+        argv = sys.argv
+        original = TG.bake_signs
+        TG.bake_signs = fake_bake_signs
+        sys.argv = ["texture-glb.py", "--regen-signs", "--only",
+                    "sign_gate_cn", "--font", str(PINNED_FONT)]
+        try:
+            self.assertEqual(TG.main(), 0)
+        finally:
+            TG.bake_signs = original
+            sys.argv = argv
+        self.assertEqual(captured["only"], {"sign_gate_cn"})
+        self.assertEqual(captured["out_dir"], TG.SIGN_ASSETS)
 
 
 if __name__ == "__main__":
