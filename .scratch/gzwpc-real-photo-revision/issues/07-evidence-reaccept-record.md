@@ -10,7 +10,7 @@
 - [x] 全量重新接受：`verify.py` PASS、`rebuild.py --check` MATCH、`npm run check:viewer`、real-browser review `--both`、check-eol/tickets/evidence-paths/counts、unittest、npm test。
 - [x] ADR 0012（决策 + 证据等级 + 近似项 + 镜像规则）+ `CONTEXT.md` + `GLOSSARY.md`（标语东翼、玻璃创新创业楼、小提琴雕像、宿舍双条带、塔楼色序）。
 - [x] 本票 `Status: resolved` + `## Answer`（记录决策、证据等级、近似项、门禁证据）。
-- [ ] 推送等用户 `合并推送`（主分支 fast-forward + 在线 Pages 字节比对）。
+- [x] 推送至用户 `合并推送`（integration → main fast-forward + 在线 Pages 字节比对，2026-12-28）。
 
 ## Answer
 
@@ -89,5 +89,9 @@ verify 总数 **未变**（236）：本票不新增 verify 检查项，5 条几�
 仅计时与截图像素等工具链噪声变化；页面与 GLB 字节未变（rebuild MATCH）。按仓库纪律恢复已提交的规范证据文件、
 不把本次漂移提交——本次改动是证据渲染与文档，与展示页无关。
 
-**未做**：推送（第 5 项待用户 `合并推送`）；`research/正门 3.jpg`（含零宽字符的历史遗留未跟踪文件）留在
-磁盘上，不 stage、不提交。
+**未做**：`research/正门 3.jpg`（含零宽字符的历史遗留未跟踪文件）留在磁盘上，不 stage、不提交。
+
+**推送完成（2026-12-28）**：`合并推送` 已执行——integration 推送 `dab8509..783f243`，CI 3 作业全绿
+（verify 236 / rebuild-drift MATCH / browser-review 48+35），`main` fast-forward 到 `783f243`，
+线上 `https://qwerkilo.github.io/sculta-demo/index.html` 字节比对 **MATCH**（6,907,311 B，
+sha256 `4BA96A0D…` 与本地 `index.html` 一致）。
