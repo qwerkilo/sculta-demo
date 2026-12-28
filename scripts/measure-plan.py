@@ -6,8 +6,11 @@ connected components on the north-up copy of the official sheet:
     research/gzwpc-photos/campus-plan-official-correct-north-up.jpg  (2888 x 4356)
 
 ``u = x`` runs E-W and ``v = y`` runs N-S with 0 = north, so the printed boxes
-are directly comparable to ``gzwpc.glb`` footprints once the model wall
-rectangle is mapped onto the sheet's 2360 x 3829 px site frame.
+are directly comparable to ``gzwpc.glb`` footprints in plan metres.  The
+numbers are read off the sheet's native pixels and never rescaled onto the
+model wall rectangle: ``plan-compare.py`` registers the model track complex on
+the plan's own athletics oval, because whole-sheet scaling squashed the sheet
+aspect and shifted every mapped footprint.
 
 The output feeds ``PLAN_*`` in ``scripts/verify.py`` (``model.plan_overlay``) and
 ``docs/plan-batch1-readings.md``.  numpy is needed; it is a manual tool and not

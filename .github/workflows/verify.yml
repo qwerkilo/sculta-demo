@@ -23,7 +23,7 @@ jobs:
         with:
           node-version: '24'
       - name: Python deps
-        run: python3 -m pip install 'pillow==12.3.0'
+        run: python3 -m pip install 'pillow==12.3.0' 'numpy'
       - name: Line-ending policy (.gitattributes)
         run: |
           git fetch --no-tags origin main
