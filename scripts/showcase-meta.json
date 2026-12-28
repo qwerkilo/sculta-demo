@@ -1,9 +1,9 @@
 {
-  "parts": 662,
+  "parts": 668,
   "insts": 1676,
-  "glb_kb": 5791,
-  "glb_compressed_kb": 2885,
-  "glb_walk_compressed_kb": 5245,
+  "glb_kb": 5785,
+  "glb_compressed_kb": 2882,
+  "glb_walk_compressed_kb": 5242,
   "glb_ratio_pct": 49.8,
   "textures": 15,
   "uv_primitives": 318,

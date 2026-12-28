@@ -503,5 +503,62 @@ class DormBandCountTest(unittest.TestCase):
         self.assertIn("outside body z-range", detail)
 
 
+class AdminBuildingTest(unittest.TestCase):
+    """P0-10: the admin office block south/south-west of teach_3.
+
+    ADR 0007 removed the old wrong-position admin building on 2026-12-16; the
+    plan correction P0-10 places it south/south-west of teach_3, E-W long axis,
+    ~80x20 m.  The in-memory GLB proves the red/green transition -- missing
+    body, wrong size, wrong side, wrong height -- without touching the
+    committed scene.
+    """
+
+    def _glb(self, width=77.0, height=14.5, roof_top=15.5,
+             mid_x=-30.0, mid_y=-10.0, depth=16.0):
+        x0, x1 = mid_x - width / 2, mid_x + width / 2
+        # box() = (x, height, -model_y): model y south of teach_3 is negative.
+        i2_0, i2_1 = -mid_y - depth / 2, -mid_y + depth / 2
+        # teach_3 measured centre (-16.068, 35.641), 60x15 m at 33 deg (approx).
+        bounds = {
+            "teach_3": box(-46.068, 0.5, -43.141, 13.932, 20.0, -28.141),
+            "admin_body": box(x0, 0.0, i2_0, x1, height, i2_1),
+            "admin_cornice": box(x0, 0.0, i2_0, x1, height + 0.4, i2_1),
+            "admin_roof": box(x0, 0.0, i2_0, x1, roof_top, i2_1),
+        }
+        return {"names": list(bounds), "node_bounds": bounds}
+
+    def test_admin_building_passes(self):
+        ok, detail = V.admin_building_signature(self._glb())
+        self.assertTrue(ok, detail)
+        self.assertIn("south of teach_3", detail)
+
+    def test_missing_body_reddens(self):
+        glb = self._glb()
+        del glb["node_bounds"]["admin_body"]
+        ok, detail = V.admin_building_signature(glb)
+        self.assertFalse(ok)
+        self.assertIn("missing: admin_body", detail)
+
+    def test_too_narrow_reddens(self):
+        ok, detail = V.admin_building_signature(self._glb(width=60.0))
+        self.assertFalse(ok)
+
+    def test_too_north_reddens(self):
+        ok, detail = V.admin_building_signature(self._glb(mid_y=20.0))
+        self.assertFalse(ok)
+
+    def test_too_east_reddens(self):
+        ok, detail = V.admin_building_signature(self._glb(mid_x=0.0))
+        self.assertFalse(ok)
+
+    def test_too_tall_reddens(self):
+        ok, detail = V.admin_building_signature(self._glb(height=16.5))
+        self.assertFalse(ok)
+
+    def test_roof_too_low_reddens(self):
+        ok, detail = V.admin_building_signature(self._glb(roof_top=12.0))
+        self.assertFalse(ok)
+
+
 if __name__ == "__main__":
     unittest.main()

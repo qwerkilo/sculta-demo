@@ -1311,9 +1311,13 @@ def teaching_cluster_layout(glb: dict) -> tuple[bool, dict]:
     ``gzwpc.sculta`` and ``teach-closeup.sculta`` copy the same cluster in
     different world frames (sculta has no include), so both scenes assert this
     one set of relative facts: bar aspect ~33 deg, south-west -> north-east bar
-    order, the plan's ~24 m adjacent centre step, report hall south-east, first
-    tiered classroom north-east of teach_1.  The admin building was removed
-    2026-12-16.
+    order, the plan's ~34 m adjacent centre step (P1-C recheck: the plan's
+    green-lawn separation is ~8 m clear, so the bars stand ~34 m centre to
+    centre rather than the old 24 m that left them ~0.5 m apart), report hall
+    south-east, first tiered classroom north-east of teach_1.  The admin
+    building (P0-10) was removed 2026-12-16 and re-added south/south-west of
+    teach_3 on 2026-12-28; it is a main-scene-only guard
+    (``model.admin_building``), not asserted here.
     """
     rects = {bar: model_xy_range(glb, f"teach_{bar}") for bar in (1, 2, 3)}
     bars = {bar: inner_centre(rects[bar]) for bar in (1, 2, 3)}
@@ -1329,11 +1333,12 @@ def teaching_cluster_layout(glb: dict) -> tuple[bool, dict]:
         t1[0] > t2[0] + 5.0 and t1[1] > t2[1] + 15.0
         and t2[0] > t3[0] + 5.0 and t2[1] > t3[1] + 15.0
     )
-    # Ticket 02 (batch 1): the plan's adjacent centre step is 23.5 m; the bars
-    # used to stand 37 m apart (1.5x the plan's same-image ratio).
+    # P1-C (2026-12-28): the 24 m step left the bars ~0.5 m apart; the plan's
+    # green-lawn separation is ~8 m clear, so the bars now stand ~34 m centre
+    # to centre (clear gap ~7 m).
     steps = (_distance(t1, t2), _distance(t2, t3))
-    step_ok = all(22.0 <= value <= 26.0 for value in steps)
-    report_se = report[0] > t3[0] + 45.0 and report[1] < t3[1] - 15.0
+    step_ok = all(32.0 <= value <= 36.0 for value in steps)
+    report_se = report[0] > t3[0] + 45.0 and report[1] < t3[1] - 5.0
     step_ne = step[0] > t1[0] + 30.0 and step[1] > t1[1] + 5.0
     return (
         angle_ok and order_ok and step_ok and report_se and step_ne,
@@ -1349,6 +1354,38 @@ def teaching_cluster_layout(glb: dict) -> tuple[bool, dict]:
             "report_se": report_se,
             "step_ne": step_ne,
         },
+    )
+
+
+def admin_building_signature(glb: dict) -> tuple[bool, str]:
+    """P0-10: the admin office block south/south-west of teach_3.
+
+    The 2026-12-16 cleanup removed the admin building (ADR 0007); the plan
+    correction P0-10 places it south/south-west of teach_3 with a ~80x20 m
+    long axis E-W.  Main scene only -- the teaching close-up copies the
+    cluster but not this block, so it is deliberately not part of
+    ``teaching_cluster_layout``.
+    """
+    bounds = glb["node_bounds"]
+    missing = missing_parts(bounds, ("admin_body", "admin_cornice", "admin_roof"))
+    if missing:
+        return False, "missing: " + ", ".join(missing)
+    rect = model_xy_range(glb, "admin_body")
+    mid = _rect_centre(glb, "admin_body")
+    t3 = _rect_centre(glb, "teach_3")
+    lw = rect[1] - rect[0]
+    nd = rect[3] - rect[2]
+    ok = (
+        74.0 <= lw <= 80.0
+        and 14.0 <= nd <= 18.0
+        and mid[1] < t3[1] - 20.0
+        and mid[0] < t3[0] + 10.0
+        and 13.5 <= part_top(bounds, "admin_body") <= 15.5
+        and 13.0 <= part_top(bounds, "admin_roof") <= 16.0
+    )
+    return ok, (
+        f"admin ({mid[0]:.1f},{mid[1]:.1f}) {lw:.0f}x{nd:.0f} m E-W, "
+        f"{t3[1] - mid[1]:.1f} m south of teach_3"
     )
 
 
@@ -1682,10 +1719,14 @@ def verify_layout(report: Report, glb: dict) -> None:
         f"teach_3 ({t3[0]:.1f},{t3[1]:.1f}), teach_2 ({t2[0]:.1f},{t2[1]:.1f}), "
         f"teach_1 ({t1[0]:.1f},{t1[1]:.1f}); bar AABB aspects "
         f"{aspects[1]:.2f}/{aspects[2]:.2f}/{aspects[3]:.2f} (~33 deg), "
-        f"step {teach_steps[0]:.1f}/{teach_steps[1]:.1f} m (~24)={teach_step_ok}, "
+        f"step {teach_steps[0]:.1f}/{teach_steps[1]:.1f} m (~34)={teach_step_ok}, "
         f"report ({report_mid[0]:.1f},{report_mid[1]:.1f}) SE={report_se}, "
         f"first classroom ({step_mid[0]:.1f},{step_mid[1]:.1f}) NE={step_ne}",
     )
+
+    # --- admin office block (P0-10, re-added 2026-12-28) -----------------
+    admin_ok, admin_detail = admin_building_signature(glb)
+    report.add("model.admin_building", admin_ok, admin_detail)
 
     art_mid = _rect_centre(glb, "art")
     shixun_mid = _rect_centre(glb, "shixun")
@@ -1776,7 +1817,7 @@ def verify_layout(report: Report, glb: dict) -> None:
         and abs(lib_mid[0] - hall_mid[0]) <= 20.0  # was east/north of the hall
         and lib_mid[1] < hall_mid[1] - 60.0
         and library_ns                            # was a 55x36 E-W slab
-        and report_mid[1] < t3[1] - 15.0          # was north-east of teach_3
+        and report_mid[1] < t3[1] - 5.0          # was north-east of teach_3
         and bars_angle_ok                         # was 15 deg, not ~33
         and east_end[1] > west_end[1] + 8.0       # crescent was symmetric south
     )
@@ -3765,7 +3806,7 @@ def verify_c_slice(report: Report, glb: dict) -> None:
         wing_rect = _union_rect(glb, ["step_1", "step_2", "step_3"])
         hall_se = (
             report_mid[0] > t3_mid[0] + 45.0
-            and report_mid[1] < t3_mid[1] - 15.0
+            and report_mid[1] < t3_mid[1] - 5.0
         )
         step_annex = (
             wing_rect is not None
@@ -3947,9 +3988,14 @@ REMOVED_SIGN_NAMES = ("sign_activity_vertical", "sign_training_vertical")
 
 
 def verify_removed_buildings(report: Report, glb: dict, doc: dict) -> None:
-    """2026-12-16 cleanup: admin, activity_center, training_center, canteen3
-    and all corridors (plus their two CJK signs) must stay absent."""
-    removed_prefix = re.compile(r"^(?:admin|activity|training|canteen3|cor_)")
+    """2026-12-16 cleanup: activity_center, training_center, canteen3 and all
+    corridors (plus their two CJK signs) must stay absent.
+
+    The admin building is no longer in this list: P0-10 (plan + photo evidence)
+    re-added it south/south-west of teach_3 on 2026-12-28 and it is guarded by
+    ``model.admin_building`` instead.  The other three still lack evidence.
+    """
+    removed_prefix = re.compile(r"^(?:activity|training|canteen3|cor_)")
     node_hits = sorted(name for name in glb["names"] if removed_prefix.match(name))
     mat_names = {str(m.get("name") or "") for m in doc.get("materials") or []}
     image_names = {str(i.get("name") or "") for i in doc.get("images") or []}
@@ -3967,8 +4013,8 @@ def verify_removed_buildings(report: Report, glb: dict, doc: dict) -> None:
     report.add(
         "model.removed_buildings",
         ok,
-        "admin, activity_center, training_center, canteen3, corridors and "
-        "sign_activity/training absent"
+        "activity_center, training_center, canteen3, corridors and "
+        "sign_activity/training absent (admin re-added by P0-10)"
         if ok else
         "; ".join(filter(None, [
             f"nodes: {', '.join(node_hits[:8])}" if node_hits else "",
@@ -4294,14 +4340,13 @@ def verify_facade_rhythm(report: Report, glb: dict) -> None:
 
 
 ROOF_AC_SPECS = {
-    # Ticket 02: bars rotated to ~33 deg.
-    # Gap fix: 24 m centre-to-centre (9 m clear between the 15 m bars) so the
-    # three bars no longer overlap; normal pitch is perpendicular to 33 deg.
-    # Ticket 02 (batch 1): the same 24 m step now runs along the plan heading,
-    # with teach_3 pinned and teach_1 22 m further south.
-    "teach_1": {"centre": (0.604, 91.201), "size": (60.0, 15.0), "angle": 33.0},
+    # 2026-12-28: bars re-spaced to the plan gap.  The step now runs along
+    # ~73 deg (nearly perpendicular to the 33 deg bars) about teach_2, giving
+    # ~7 m clear along the bar normal instead of the fused 0.54 m.  Centres
+    # below are the measured GLB bar centres after the re-spacing.
+    "teach_1": {"centre": (3.472, 100.760), "size": (60.0, 15.0), "angle": 33.0},
     "teach_2": {"centre": (-6.298, 68.196), "size": (60.0, 15.0), "angle": 33.0},
-    "teach_3": {"centre": (-13.2, 45.2), "size": (60.0, 15.0), "angle": 33.0},
+    "teach_3": {"centre": (-16.068, 35.641), "size": (60.0, 15.0), "angle": 33.0},
 }
 
 

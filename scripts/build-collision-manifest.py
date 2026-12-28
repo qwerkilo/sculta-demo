@@ -10,8 +10,8 @@ Only named volumes that a visitor should not walk through are exported
 
   building  art, teach_1..3, library, canteen (+ wing), canteen_c, clinic,
             conn_1..3, dorm_body_0..7, gym, hall_body, hall_report, shixun,
-            stand1..3 (+ canopy), step_first, tower_base, zong_seg_0..11,
-            gatehouse_l/r
+            admin, stand1..3 (+ canopy), step_first, tower_base,
+            zong_seg_0..11, gatehouse_l/r
   wall      perimeter walls, the north-gate wall and fence, the side-gate
             piers and the west piers
   canopy    tree_round_*, tree_pine_*, palm_*, dorm_court_tree_* (one box per
@@ -64,6 +64,7 @@ VOLUMES: list[tuple[str, str, tuple[str, ...]]] = [
     ("building", "hall_report", ("hall_report",)),
     ("building", "zong_east_wing", ("zong_east_wing",)),
     ("building", "shixun", ("shixun",)),
+    ("building", "admin", ("admin_body", "admin_cornice", "admin_roof", "admin_win_1", "admin_win_2", "admin_win_3")),
     ("building", "stand", ("stand1", "stand2", "stand3", "stand_canopy")),
     ("building", "step_first", ("step_first",)),
     ("building", "tower_base", ("tower_base",)),
