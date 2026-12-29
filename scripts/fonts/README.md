@@ -24,7 +24,7 @@ fixture by default.
   license text is in `LICENSE-Apache-2.0.txt`.
 - Subset: 94 glyphs covering the exact caption lines and the sign texts in
   `glyphs.txt`; subset SHA-256
-  `96e8f5d185ea6815181781473ea01164fcba48a367b7fc6673f74419d86956d2`.
+  `87ee8f309dfa19d882888a56e363ff720bd93624702f5dba20a06565e0bbbec6`.
   The subset keeps the original outlines/metrics/hinting and renders
   byte-identically to the full Droid font (verified on Windows with Pillow
   12.2.0 and 12.3.0; CI pins Pillow 12.3.0).

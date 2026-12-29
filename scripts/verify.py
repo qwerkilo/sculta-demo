@@ -109,7 +109,7 @@ GALLERY_STEMS = ("overview", "top", "gate", "library", "teach")
 GALLERY_PAPER = (250, 249, 246)
 GALLERY_PAPER_TOLERANCE = 10
 PINNED_FONT = ROOT / "scripts" / "fonts" / "DroidSansFallbackFull-subset.ttf"
-PINNED_FONT_SHA256 = "96e8f5d185ea6815181781473ea01164fcba48a367b7fc6673f74419d86956d2"
+PINNED_FONT_SHA256 = "87ee8f309dfa19d882888a56e363ff720bd93624702f5dba20a06565e0bbbec6"
 # Official sculta entry point (scripts/engine_pin.py is the single source): the
 # Node CLI is only the launcher for the pinned sculta-3d engine, and the
 # `sculta` MCP in opencode.json is NOT equivalent to it.  This harness never
@@ -127,13 +127,15 @@ SIGN_MATERIAL_NAMES = (
     "sign_zong_left_cn", "sign_zong_right_cn", "sign_innov_cn",
     # Real-photo ticket 03 (photo 06): the east wing's slogan sign.
     "sign_zong_slogan_cn",
+    # 2026-12-29 user photos: 实训楼正门 金字 + 红竖牌
+    "sign_shixun_cn", "sign_shixun_red",
 )
 SIGN_ASSETS_DIR = ROOT / "assets" / "signs"
 MAIN_TEXTURE_CONTRACT = {
-    "textures": 15,
+    "textures": 17,
     "tile_textures": 8,
-    "sign_textures": 7,
-    "uv_primitives": 334,
+    "sign_textures": 9,
+    "uv_primitives": 335,
 }
 CLOSEUP_TEXTURE_CONTRACT = {
     "gate": {"textures": 10, "sign_textures": 3, "uv_primitives": 52},
@@ -230,7 +232,7 @@ MAIN_REQUIRED_PARTS = [
     "art_windows", "art_windows_s", "art_end_white",
     "shixun_end_w", "shixun_end_e", "shixun_court_louvers",
     "shixun_court_lawn", "shixun_bridge", "shixun_bridge_col",
-    "shixun_louver_back", "shixun_court_louver_back",
+    "shixun_glass_front", "shixun_court_louver_back",
     "shixun_court_louver_mullion", "shixun_brick_corner",
     # west gate + parking (ticket 03)
     "west_wall_n", "west_wall_s", "west_drive", "parking", "park_lines",
@@ -309,7 +311,7 @@ MAIN_REQUIRED_PARTS = [
     # ticket 05: projecting white circulation tower + deeper orange facade ribs
     "art_tower_core", "art_tower_cap", "art_tower_band_side", "art_tower_side_glass",
     "art_c_panel_rib_s", "art_c_panel_rib_e", "art_c_orange_seam_e",
-    "shixun_louver_slats", "shixun_louver_mullion",
+    "shixun_glass_front", "shixun_brick_pillar",
     "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
     "shixun_roof_pergola", "shixun_roof_ac",
     "east_pier_cap_1", "east_pier_cap_2", "east_beam_cap",
@@ -469,7 +471,7 @@ SHIXUN_COURTYARD_PARTS = [
     "shixun_bridge", "shixun_bridge_col",
     "shixun_c_bridge_deck", "shixun_c_bridge_rail",
     "shixun_c_bridge_col_cap",
-    "shixun_louver_back", "shixun_court_louver_back",
+    "shixun_glass_front", "shixun_court_louver_back",
     "shixun_court_louver_mullion", "shixun_brick_corner",
 ]
 
@@ -3232,7 +3234,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
     west_required = (
         "art_glass_strip_e", "art_glass_strip_s", "art_slot_window",
         "art_parapet", "art_coping", "art_roof_ac", "art_tower_glass", "art_tower_band",
-        "shixun_louver_slats", "shixun_louver_mullion",
+        "shixun_glass_front", "shixun_brick_pillar",
         "shixun_brick_band_w", "shixun_brick_band_e", "shixun_cornice",
         "shixun_roof_pergola", "shixun_roof_ac", "shixun_bridge_col",
     )
@@ -3249,7 +3251,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
             and part_top(bounds, "art_glass_strip_e") <= 21.0
             and 24.6 <= part_top(bounds, "art_parapet") <= 25.0
             and 1.0 <= part_bottom(bounds, "art_tower_glass") <= 2.2
-            and 21.8 <= part_top(bounds, "shixun_louver_slats") <= 22.8
+            and 21.8 <= part_top(bounds, "shixun_brick_pillar") <= 22.8
             and 22.6 <= part_top(bounds, "shixun_cornice") <= 23.3
             and part_top(bounds, "shixun_roof_pergola") <= 26.5
             and 0.5 <= part_bottom(bounds, "shixun_bridge_col") <= 0.8
@@ -3260,7 +3262,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
             geom_ok,
             f"art {art_w:.0f}x{art_d:.0f} m, glass strips z {part_bottom(bounds, 'art_glass_strip_e'):.1f}-"
             f"{part_top(bounds, 'art_glass_strip_e'):.1f}, parapet {part_top(bounds, 'art_parapet'):.1f}; "
-            f"shixun {shixun_w:.0f}x{shixun_d:.0f} m, slats top {part_top(bounds, 'shixun_louver_slats'):.1f}, "
+            f"shixun {shixun_w:.0f}x{shixun_d:.0f} m, slats top {part_top(bounds, 'shixun_brick_pillar'):.1f}, "
             f"bridge columns {part_size(bounds, 'shixun_bridge_col')[0]:.1f} m across",
         )
 
@@ -3382,7 +3384,7 @@ def verify_shixun_courtyard(report: Report, glb: dict) -> None:
         "shixun_bridge", "shixun_bridge_col", "shixun_c_bridge_deck",
         "shixun_c_bridge_rail", "shixun_c_bridge_col_cap",
     )
-    facade_names = ("shixun_louver_back", "shixun_court_louver_back")
+    facade_names = ("shixun_glass_front", "shixun_court_louver_back")
     inside = all(
         rect[0] >= body_rect[0] - 0.05 and rect[1] <= body_rect[1] + 0.05
         and rect[2] >= body_rect[2] - 0.05 and rect[3] <= body_rect[3] + 0.05
@@ -3425,14 +3427,11 @@ def verify_shixun_courtyard(report: Report, glb: dict) -> None:
         and "cream" in col_mats
     )
 
-    louver_back = bounds["shixun_louver_back"]
-    slats = bounds["shixun_louver_slats"]
     court_back = bounds["shixun_court_louver_back"]
     court_slats = bounds["shixun_court_louvers"]
     louver_ok = (
-        "glass" in mats.get("shixun_louver_back", set())
-        and -98.7 <= louver_back[0][0] <= -77.3
-        and louver_back[0][2] < slats[0][2]
+        "glass" in mats.get("shixun_glass_front", set())
+        and -92.5 <= bounds["shixun_glass_front"][0][0] <= -83.5
         and "glass" in mats.get("shixun_court_louver_back", set())
         and -89.1 <= court_back[0][0] <= -89.0
         and court_back[0][0] > court_slats[1][0]
@@ -4364,7 +4363,7 @@ def verify_facade_rhythm(report: Report, glb: dict) -> None:
                    if problems else "orange body + full-height white strip glazing + glazed tower")
 
     # --- training building: louver curtain + brick end walls + bridge ---------
-    shixun_required = ("shixun_end_e", "shixun_end_w", "shixun_louver_slats",
+    shixun_required = ("shixun_end_e", "shixun_end_w", "shixun_glass_front", "shixun_brick_pillar",
                        "shixun_c_bridge_deck", "shixun_c_bridge_rail",
                        "shixun_c_roof_rail")
     missing = missing_parts(bounds, shixun_required)
@@ -4375,7 +4374,7 @@ def verify_facade_rhythm(report: Report, glb: dict) -> None:
         if "brick_red" not in mats.get("shixun_end_e", set()) or \
            "brick_red" not in mats.get("shixun_end_w", set()):
             problems.append("brick end walls not brick_red")
-        if part_top(bounds, "shixun_louver_slats") < 21.0:
+        if part_top(bounds, "shixun_brick_pillar") < 21.0:
             problems.append("louver curtain too short")
         # Elevated connector deck spans the two blocks; roof rail runs the roof.
         # 2026-12-29: shixun rotated -90 deg (U opening west), so the long axis

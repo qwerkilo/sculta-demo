@@ -121,6 +121,9 @@ SIGNS = {
     "sign_library_vertical": ("图书馆", "vertical", (256, 1024), 138, 36),
     "sign_gym_cn": ("体育馆", "horizontal", (640, 160), 120, 24),
     "sign_innov_cn": ("大众创业 万众创新", "horizontal", (1500, 200), 128, 30),
+    # 2026-12-29 user photos: 实训楼正门 金字「实训大楼」+ 红竖牌「服务中心」
+    "sign_shixun_cn": ("实训大楼", "horizontal", (640, 160), 120, 24),
+    "sign_shixun_red": ("服务中心", "vertical", (160, 400), 90, 20),
 }
 SIGN_MATERIALS = set(SIGNS)
 
@@ -141,13 +144,14 @@ SIGN_COLORS = {
     # #E8720C from the photo) against the east wing's roof overhang.
     "sign_zong_slogan_cn": (232, 114, 12, 255),
     "sign_innov_cn": (255, 255, 255, 255),  # white glyphs on the red banner
+    "sign_shixun_cn": (212, 175, 55, 255),  # gold per 2026-12-29 photo
 }
 
 # Photo 11 shows the 创新创业 glass building carrying a red 「大众创业
 # 万众创新」 banner, so that one sign bakes a solid ground with white glyphs
 # instead of glyphs on transparency.  Every unlisted sign keeps the transparent
 # convention and stays byte-identical.
-BANNER_SIGNS = {"sign_innov_cn"}
+BANNER_SIGNS = {"sign_innov_cn", "sign_shixun_red"}
 BANNER_GROUND = (172, 34, 28, 255)
 
 def _font_path(explicit: str | None = None) -> str:

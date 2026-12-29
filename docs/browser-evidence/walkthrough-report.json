@@ -6,7 +6,7 @@
     {
       "name": "walkthrough-entry",
       "ok": true,
-      "detail": "head link \"进入第一人称漫游\" (aria-label=yes, target=same tab); click -> walkthrough.html in same tab, walk ready in 715 ms"
+      "detail": "head link \"进入第一人称漫游\" (aria-label=yes, target=same tab); click -> walkthrough.html in same tab, walk ready in 768 ms"
     },
     {
       "name": "walkthrough-load",
@@ -16,7 +16,7 @@
     {
       "name": "walkthrough-webgl-ready",
       "ok": true,
-      "detail": "ready=true, canvas=1440x840, renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11), file:// ready in 409 ms"
+      "detail": "ready=true, canvas=1440x840, renderer=ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11), file:// ready in 491 ms"
     },
     {
       "name": "walkthrough-eye-height",
@@ -71,17 +71,17 @@
     {
       "name": "walkthrough-keyboard-forward",
       "ok": true,
-      "detail": "W held 479 ms: z -208.00 -> -206.55 (delta 1.45 m), 22 frames (45.93 fps)"
+      "detail": "W held 462 ms: z -208.00 -> -206.50 (delta 1.50 m), 24 frames (51.95 fps)"
     },
     {
       "name": "walkthrough-keyboard-strafe",
       "ok": true,
-      "detail": "D held until strafe: x 46.00 -> 45.30 (delta 0.70 m)"
+      "detail": "D held until strafe: x 46.00 -> 45.35 (delta 0.65 m)"
     },
     {
       "name": "walkthrough-keyboard-sprint",
       "ok": true,
-      "detail": "Shift+W: currentSpeed 6.00 m/s (walk 3 -> run 6), sprinting=true, moved 2.18 m"
+      "detail": "Shift+W: currentSpeed 6.00 m/s (walk 3 -> run 6), sprinting=true, moved 2.28 m"
     },
     {
       "name": "walkthrough-mouse-look",
@@ -141,7 +141,7 @@
     {
       "name": "walkthrough-mobile-sprint",
       "ok": true,
-      "detail": "edge joystick: currentSpeed 6.00 m/s (run 6), sprinting=true, magnitude 1.00, moved 2.57 m"
+      "detail": "edge joystick: currentSpeed 6.00 m/s (run 6), sprinting=true, magnitude 1.00, moved 2.47 m"
     },
     {
       "name": "walkthrough-mobile-look",
@@ -171,7 +171,7 @@
     {
       "name": "walkthrough-performance",
       "ok": true,
-      "detail": "desktop load=95 ms / walk-ready=409 ms (<=5000), mobile load=103 ms / walk-ready=465 ms (<=8000), interaction=45.93 fps (>=30); thresholds recorded/advisory, within=true"
+      "detail": "desktop load=124 ms / walk-ready=491 ms (<=5000), mobile load=96 ms / walk-ready=405 ms (<=8000), interaction=51.95 fps (>=30); thresholds recorded/advisory, within=true"
     },
     {
       "name": "walkthrough-diagnostics",
@@ -187,7 +187,7 @@
     "navigated": true,
     "ready": true,
     "sameTab": true,
-    "entry_ready_ms": 715,
+    "entry_ready_ms": 768,
     "url": "walkthrough.html"
   },
   "desktop": {
@@ -201,7 +201,7 @@
       "renderer": "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 vs_5_0 ps_5_0, D3D11)",
       "config": {
         "glb": "gzwpc-walk.compressed.glb",
-        "glbKb": 5314,
+        "glbKb": 5318,
         "bundle": "assets/campus-viewer.bundle.js",
         "bundleKb": 659,
         "mode": "walk",
@@ -220,19 +220,19 @@
       }
     },
     "load_timing": {
-      "dom_content_loaded_ms": 95,
-      "load_event_ms": 95,
+      "dom_content_loaded_ms": 124,
+      "load_event_ms": 124,
       "response_end_ms": 1,
-      "first_paint_ms": 72,
-      "first_contentful_paint_ms": 72,
-      "viewer_ready_ms": 409
+      "first_paint_ms": 92,
+      "first_contentful_paint_ms": 92,
+      "viewer_ready_ms": 491
     },
     "performance": {
-      "load_ms": 95,
-      "walk_ready_ms": 409,
-      "interaction_ms": 479,
-      "interaction_frames": 22,
-      "interaction_fps": 45.93
+      "load_ms": 124,
+      "walk_ready_ms": 491,
+      "interaction_ms": 462,
+      "interaction_frames": 24,
+      "interaction_fps": 51.95
     },
     "walk": {
       "eye_height_m": 1.6,
@@ -293,16 +293,16 @@
   },
   "mobile": {
     "load_timing": {
-      "dom_content_loaded_ms": 102,
-      "load_event_ms": 103,
+      "dom_content_loaded_ms": 96,
+      "load_event_ms": 96,
       "response_end_ms": 1,
-      "first_paint_ms": 68,
-      "first_contentful_paint_ms": 68,
-      "viewer_ready_ms": 465
+      "first_paint_ms": 72,
+      "first_contentful_paint_ms": 72,
+      "viewer_ready_ms": 405
     },
     "performance": {
-      "load_ms": 103,
-      "walk_ready_ms": 465
+      "load_ms": 96,
+      "walk_ready_ms": 405
     },
     "bucket": {
       "page_errors": [],
@@ -364,31 +364,31 @@
   },
   "threshold_results": {
     "desktop_load_ms": {
-      "value": 95,
+      "value": 124,
       "threshold": 5000,
       "comparator": "max",
       "within": true
     },
     "desktop_walk_ready_ms": {
-      "value": 409,
+      "value": 491,
       "threshold": 5000,
       "comparator": "max",
       "within": true
     },
     "mobile_load_ms": {
-      "value": 103,
+      "value": 96,
       "threshold": 8000,
       "comparator": "max",
       "within": true
     },
     "mobile_walk_ready_ms": {
-      "value": 465,
+      "value": 405,
       "threshold": 8000,
       "comparator": "max",
       "within": true
     },
     "interaction_fps": {
-      "value": 45.93,
+      "value": 51.95,
       "threshold": 30,
       "comparator": "min",
       "within": true
@@ -396,15 +396,15 @@
   },
   "performance": {
     "desktop": {
-      "load_ms": 95,
-      "walk_ready_ms": 409,
-      "interaction_ms": 479,
-      "interaction_frames": 22,
-      "interaction_fps": 45.93
+      "load_ms": 124,
+      "walk_ready_ms": 491,
+      "interaction_ms": 462,
+      "interaction_frames": 24,
+      "interaction_fps": 51.95
     },
     "mobile": {
-      "load_ms": 103,
-      "walk_ready_ms": 465
+      "load_ms": 96,
+      "walk_ready_ms": 405
     }
   },
   "diagnostics": {
@@ -468,7 +468,7 @@
     },
     {
       "name": "walkthrough-mobile-390x844.png",
-      "bytes": 257534
+      "bytes": 257320
     },
     {
       "name": "walkthrough-fallback-no-webgl.png",
