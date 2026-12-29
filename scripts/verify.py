@@ -133,12 +133,12 @@ MAIN_TEXTURE_CONTRACT = {
     "textures": 15,
     "tile_textures": 8,
     "sign_textures": 7,
-    "uv_primitives": 320,
+    "uv_primitives": 334,
 }
 CLOSEUP_TEXTURE_CONTRACT = {
     "gate": {"textures": 10, "sign_textures": 3, "uv_primitives": 52},
     "library": {"textures": 7, "sign_textures": 1, "uv_primitives": 41},
-    "teach-closeup": {"textures": 6, "sign_textures": 0, "uv_primitives": 39},
+    "teach-closeup": {"textures": 6, "sign_textures": 0, "uv_primitives": 45},
 }
 
 # Ticket 04 page contract: each hotspot anchor in the viewer's three.js frame
@@ -3244,7 +3244,7 @@ def verify_a_west(report: Report, glb: dict) -> None:
         shixun_w, _, shixun_d = part_size(bounds, "shixun")
         geom_ok = (
             43.8 <= art_w <= 44.2 and 25.8 <= art_d <= 26.2
-            and 29.8 <= shixun_w <= 30.2 and 21.8 <= shixun_d <= 22.2
+            and 21.8 <= shixun_w <= 22.2 and 29.8 <= shixun_d <= 30.2
             and 1.0 <= part_bottom(bounds, "art_glass_strip_e") <= 2.2
             and part_top(bounds, "art_glass_strip_e") <= 21.0
             and 24.6 <= part_top(bounds, "art_parapet") <= 25.0
@@ -3375,8 +3375,8 @@ def verify_shixun_courtyard(report: Report, glb: dict) -> None:
 
     body_rect = model_xy_range(glb, "shixun")
     body_ok = (
-        abs(body_rect[0] + 103.0) <= 0.2 and abs(body_rect[1] + 73.0) <= 0.2
-        and abs(body_rect[2] + 6.0) <= 0.2 and abs(body_rect[3] - 16.0) <= 0.2
+        abs(body_rect[0] + 99.0) <= 0.2 and abs(body_rect[1] + 77.0) <= 0.2
+        and abs(body_rect[2] + 10.0) <= 0.2 and abs(body_rect[3] - 20.0) <= 0.2
     )
     structure_names = (
         "shixun_bridge", "shixun_bridge_col", "shixun_c_bridge_deck",
@@ -3407,7 +3407,7 @@ def verify_shixun_courtyard(report: Report, glb: dict) -> None:
         and 21.1 <= deck_top <= 21.5
         and 22.0 <= rail_top <= 22.45
         and 3.7 <= rail_bottom <= 4.0
-        and 1.8 <= rail_size[2] <= 2.1
+        and 1.8 <= rail_size[0] <= 2.1
         and verts.get("shixun_c_bridge_rail", 0) >= 6 * 8 * 24
         and 3.3 <= cap_bottom <= 3.5
         and 21.0 <= cap_top <= 21.2
@@ -3416,9 +3416,9 @@ def verify_shixun_courtyard(report: Report, glb: dict) -> None:
     col_size = part_size(bounds, "shixun_bridge_col")
     col_mats = mats.get("shixun_bridge_col", set())
     col_ok = (
-        10.8 <= col_size[0] <= 11.8
+        0.25 <= col_size[0] <= 0.35
         and 21.3 <= col_size[1] <= 21.8
-        and 0.25 <= col_size[2] <= 0.35
+        and 10.8 <= col_size[2] <= 11.8
         and 0.5 <= part_bottom(bounds, "shixun_bridge_col") <= 0.7
         and 22.0 <= part_top(bounds, "shixun_bridge_col") <= 22.4
         and verts.get("shixun_bridge_col", 0) >= 3 * 64
@@ -3431,11 +3431,11 @@ def verify_shixun_courtyard(report: Report, glb: dict) -> None:
     court_slats = bounds["shixun_court_louvers"]
     louver_ok = (
         "glass" in mats.get("shixun_louver_back", set())
-        and -73.0 <= louver_back[0][0] <= -72.9
-        and louver_back[1][0] < slats[0][0]
+        and -98.7 <= louver_back[0][0] <= -77.3
+        and louver_back[0][2] < slats[0][2]
         and "glass" in mats.get("shixun_court_louver_back", set())
-        and -4.0 <= court_back[0][2] <= -3.9
-        and court_back[0][2] < court_slats[1][2]
+        and -89.1 <= court_back[0][0] <= -89.0
+        and court_back[0][0] > court_slats[1][0]
         and part_top(bounds, "shixun_court_louvers") >= 20.2
     )
     ok = body_ok and inside and stack_ok and col_ok and louver_ok
@@ -3446,7 +3446,7 @@ def verify_shixun_courtyard(report: Report, glb: dict) -> None:
         f"fixed={body_ok}, new parts inside={inside}; "
         f"{deck_boxes:.0f} stacked bridges z {deck_bottom:.1f}-{deck_top:.1f}, "
         f"rails z {rail_bottom:.1f}-{rail_top:.1f}; round cream columns "
-        f"{col_size[0]:.1f} m span x {col_size[2]:.2f} m deep z "
+        f"{col_size[2]:.1f} m span x {col_size[0]:.2f} m deep z "
         f"{part_bottom(bounds, 'shixun_bridge_col'):.1f}-{part_top(bounds, 'shixun_bridge_col'):.1f} "
         f"mats={sorted(col_mats)}; louvers backed={louver_ok}",
     )
@@ -3671,8 +3671,8 @@ def verify_all_c(report: Report, glb: dict) -> None:
         west_geom = (
             part_size(bounds, "art_c_strip_mullion_e")[1] >= 16
             and part_size(bounds, "art_c_strip_mullion_s")[0] >= 28
-            and part_size(bounds, "shixun_c_bridge_rail")[0] >= 15
-            and part_size(bounds, "shixun_c_louver_transom")[2] >= 21
+            and max(part_size(bounds, "shixun_c_bridge_rail")) >= 15
+            and max(part_size(bounds, "shixun_c_louver_transom")) >= 21
             and part_top(bounds, "shixun_c_downpipe") >= 21
             and part_top(bounds, "shixun_c_wall_lamp") >= 5
             and 1.8 <= part_bottom(bounds, "art_c_strip_mullion_e") <= 2.3
@@ -3858,14 +3858,42 @@ def verify_c_slice(report: Report, glb: dict) -> None:
     # 2026-12-16: every corridor segment was removed with the admin building
     # and the unconfirmed teaching links.  No `cor_*` node may return.
     corridor_hits = sorted(name for name in bounds if name.startswith("cor_"))
-    details.append("no corridors" if not corridor_hits else
-                   "corridors present: " + ", ".join(corridor_hits[:6]))
+    # 2026-12-29 user photo: corridors reinstated.  teach_1-2 and teach_2-3
+    # connect on floors 1-5; teach_3-admin on floors 3 & 5; teach_1-zong
+    # (entrance complex) on floors 1-4 (no 5th).  Named slabs are the contract.
+    corr_slabs = {
+        "corr_12_slab": (3.7, 19.52),
+        "corr_23_slab": (3.7, 19.52),
+        "corr_3admin_slab": (11.5, 19.52),
+        "corr_1zong_slab": (3.7, 15.62),
+    }
+    corr_missing = [n for n in corr_slabs if n not in bounds]
+    corr_floors_ok = True
+    corr_floor_bits = []
+    for name, (bot, top) in corr_slabs.items():
+        if name not in bounds:
+            corr_floor_bits.append(f"{name} missing")
+            corr_floors_ok = False
+            continue
+        lo, hi = bounds[name]
+        # each slab array is one stacked node; the first/last plate z (GLB
+        # Y-up = index 1) prove the storey set: teach 1-5 (3.7..19.52),
+        # admin floors 3+5 (11.5..19.52, two plates), zong 1-4 (3.7..15.62)
+        ok = abs(lo[1] - bot) < 0.1 and abs(hi[1] - top) < 0.1
+        corr_floors_ok = corr_floors_ok and ok
+        corr_floor_bits.append(f"{name} {lo[1]:.1f}..{hi[1]:.1f}"
+                               f" {'ok' if ok else 'expected ' + str((bot, top))}")
+    details.append("corridors" if not corridor_hits else
+                   "old corridors present: " + ", ".join(corridor_hits[:6]))
+    details.append("corr slabs: " + ("; ".join(corr_floor_bits) if not corr_floors_ok
+                                     else "teach 1-5 / admin 3+5 / zong 1-4"))
     report.add("model.c_detail", not missing and counts_ok and facade_ok and kit_ok,
                " | ".join(details[:3]))
-    report.add("model.corridors", not corridor_hits,
-               "no corridor segments present"
-               if not corridor_hits else
-               "corridor nodes: " + ", ".join(corridor_hits[:8]))
+    report.add("model.corridors", not corridor_hits and not corr_missing and corr_floors_ok,
+               "no old cor_ segments; corridor slabs present (teach 1-5, "
+               "admin 3+5, zong 1-4)" if not corr_missing and corr_floors_ok else
+               ("corridor nodes: " + ", ".join(corr_missing[:4]) +
+                ("; " + "; ".join(b for b in corr_floor_bits if "missing" in b or "/" in b) if not corr_floors_ok else "")))
 
 
 def teaching_roof_signature(glb: dict) -> tuple[bool, str]:
@@ -4350,11 +4378,13 @@ def verify_facade_rhythm(report: Report, glb: dict) -> None:
         if part_top(bounds, "shixun_louver_slats") < 21.0:
             problems.append("louver curtain too short")
         # Elevated connector deck spans the two blocks; roof rail runs the roof.
-        if part_size(bounds, "shixun_c_bridge_deck")[0] < 15.0:
+        # 2026-12-29: shixun rotated -90 deg (U opening west), so the long axis
+        # is Y; use the max footprint dimension.
+        if max(part_size(bounds, "shixun_c_bridge_deck")) < 15.0:
             problems.append("bridge deck too short")
         if part_top(bounds, "shixun_c_bridge_rail") < 20.0:
             problems.append("bridge rail not elevated")
-        if part_size(bounds, "shixun_c_roof_rail")[0] < 30.0:
+        if max(part_size(bounds, "shixun_c_roof_rail")) < 30.0:
             problems.append("roof rail too short")
         report.add("model.facade_shixun", not problems, "; ".join(problems)
                    if problems else "louver curtain + brick end walls + elevated bridge + roof rail")

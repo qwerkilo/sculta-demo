@@ -893,3 +893,63 @@ _tree_pine = cyl(0.3, 4, segs=20)
   | mat("pine", color=(0.24, 0.38, 0.26), roughness=0.95)
 
 inst(_tree_pine, at=[(-58, 46, 0), (74, 60, 0), (-38, -40, 0)])
+
+# corridor corr_12 (photo: open corridor, floors 1-5 teach-teach)
+
+corr_12_slab = box(10.99, 3.5, 0.22)
+  | align_z0(3.7)
+  | array(5, (0, 0, 3.90))
+  | rot(0, 0, 123)
+  | move(-1.41, 84.48, 0)
+  | mat("white", color=(0.99, 0.99, 0.96), roughness=0.6)
+
+corr_12_rail_p = box(10.99, 0.08, 0.95)
+  | align_z0(3.9200000000000004)
+  | array(5, (0, 0, 3.90))
+  | rot(0, 0, 123)
+  | move(0.05, 85.43, 0)
+  | mat("metal", color=(0.55, 0.56, 0.58), roughness=0.45)
+
+corr_12_rail_m = box(10.99, 0.08, 0.95)
+  | align_z0(3.9200000000000004)
+  | array(5, (0, 0, 3.90))
+  | rot(0, 0, 123)
+  | move(-2.88, 83.52, 0)
+  | mat("metal", color=(0.55, 0.56, 0.58), roughness=0.45)
+
+corr_12_col = box(0.35, 0.35, 20)
+  | align_z0(0.5)
+  | move(0.05, 85.43, 0)
+  | mat("wall_white", color=(1.0, 0.99, 0.96), roughness=0.7)
+  | add(box(0.35, 0.35, 20) | align_z0(0.5) | move(-2.88, 83.52, 0), at=(0,0,0))
+
+
+# corridor corr_23 (photo: open corridor, floors 1-5 teach-teach)
+
+corr_23_slab = box(10.33, 3.5, 0.22)
+  | align_z0(3.7)
+  | array(5, (0, 0, 3.90))
+  | rot(0, 0, 123)
+  | move(-10.35, 52.85, 0)
+  | mat("white", color=(0.99, 0.99, 0.96), roughness=0.6)
+
+corr_23_rail_p = box(10.33, 0.08, 0.95)
+  | align_z0(3.9200000000000004)
+  | array(5, (0, 0, 3.90))
+  | rot(0, 0, 123)
+  | move(-8.88, 53.80, 0)
+  | mat("metal", color=(0.55, 0.56, 0.58), roughness=0.45)
+
+corr_23_rail_m = box(10.33, 0.08, 0.95)
+  | align_z0(3.9200000000000004)
+  | array(5, (0, 0, 3.90))
+  | rot(0, 0, 123)
+  | move(-11.82, 51.89, 0)
+  | mat("metal", color=(0.55, 0.56, 0.58), roughness=0.45)
+
+corr_23_col = box(0.35, 0.35, 20)
+  | align_z0(0.5)
+  | move(-8.88, 53.80, 0)
+  | mat("wall_white", color=(1.0, 0.99, 0.96), roughness=0.7)
+  | add(box(0.35, 0.35, 20) | align_z0(0.5) | move(-11.82, 51.89, 0), at=(0,0,0))
+
